@@ -2,14 +2,6 @@
 
 Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` for documentation ownership and retention rules.
 
-### D093 — Optional Pomodoro notch, break screens and repeating audio (2026-10-15)
-
-- [USER] Add optional notch-style Pomodoro timing and a separately switchable completion animation, optional blurred break screens, and completion sounds that repeat either until dismissed or a fixed number of times.
-- [CODE] All new options default off and persist in validated local settings and portable backups, with compatible defaults for older archives. The app-owned native presenter uses the existing workspace refresh and public AppKit screen/panel APIs: camera space is reserved on a notched display, otherwise the timer uses the main display's top center. Running/paused readouts and focus/break completion notices have independent visibility; dismissals do not replay consumed completions.
-- [CODE] Native behind-window material covers connected screens during running breaks, with a solid Reduce Transparency fallback and reduced animations under Reduce Motion. Escape/Dismiss hides that break's overlay while time continues; Skip break starts focus through WorkspaceModel without resetting the cycle or interrupting Flow. No screen capture, notification permission, private API or dependency was added. This user-requested screen blur extends style.md's earlier limited blur scope without editing the read-only guide.
-- [CODE] Repetition supports 2–20 total plays or until dismissed, with a two-second gap and queued Flow/habit cues. Completion acknowledgement, next interval, reset, mute, repeat-setting changes, restore gating and shutdown cancel repeated audio. Stop controls remain available in Settings and the menu bar even when visual timers are hidden. Live presentation/completion state is never backed up.
-- [TOOL] Ad hoc Xcode build and 349 focused/regression checks passed across overlays, finite/indefinite native audio playback, preferences/backups, Pomodoro completion and recording. Thirty-six native layouts covered default/narrow/wide sizes, light/dark Settings and notched/plain timer geometry; inspected camera-safe break padding and controls. Native panels were exercised in an isolated app identity, including settings changes, paused breaks and completion-only mode. Live click-through was blocked by the computer-use service failing to start; macOS 15 execution, full-screen Spaces and distribution signing remain unverified.
-
 ### D094 — Automatic break screens at focus completion (2026-10-15)
 
 - [USER] Start the break overlay automatically when Pomodoro focus ends, using it as the visual notifier without expanding the notch first.
@@ -70,3 +62,9 @@ Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` f
 - [ASSUMPTION] Legacy duplicate colors are reassigned deterministically from free colors while preserving unique choices, identities and recorded time. Legacy catalogs already above 30 are preserved rather than deleting saved projects; creation stays blocked until slots are freed.
 - [CODE] Optional validated Decimal rates and ISO currencies persist with project metadata and portable data/backups. The searchable currency picker uses Foundation’s common ISO currency list and localized names with shared keyboard-accessible menu controls. Stats estimates selected recorded sessions at current project rates, honors date/project/task filters and totals currencies separately without conversion. Deleted history retains its last rate; clearing a rate excludes the project. Stats ZIP exports include project_costs.csv with rates and estimates.
 - [TOOL] Ad hoc Xcode build and 799 checks passed across project editing, migration/caps, rates, Stats/cache, timer attribution, goals, imports, backups and exports. Thirty native layouts covered default/narrow/wide sizes and light/dark; inspected actions, editor and cost presentation. Live isolated UI verified disabled colors, no Habits delete action, currency search/selection, invalid-rate errors, Return saving and separate EUR/USD Stats totals. Rebuilt and rerendered the 22 project layouts after improving picker accessibility. macOS 15 execution and distribution signing remain unverified.
+
+### D103 — Nordic Calm native app style (2026-12-28)
+
+- [USER] Adopt the supplied Focus and frosted Timesheet designs in `docs/style.md`. Preserve the existing Habits feature set.
+- [CODE] The guide defines the target. Native views and theme assets remain unchanged.
+- [ASSUMPTION] Exact color values, dark variants and sizing are starting points for visual and contrast checks.

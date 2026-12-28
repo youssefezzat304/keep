@@ -1,103 +1,94 @@
-# Keep — Visual Style Guide
+# Keep — Visual style guide
 
-Keep follows a cozy, friendly direction: warm paper, autumn colors, clear typography, softly rounded cards, and generous quiet space. `reference/main-theme.jpg` informs atmosphere and palette, not a prescribed page layout.
+**Nordic Calm** is the design direction for the native macOS app. The approved Focus and Dashboard Timesheet mockups establish the hierarchy, palette and treatment of wallpaper. Use the same visual language across the app. The current SwiftUI views and color assets still reflect earlier designs. This guide describes the target, and the source defines available actions and behavior.
 
-## 1. Visual hierarchy
+## 1. Window and navigation
 
-Typography, warm neutrals, spacing, and restrained accents carry the identity. The active target and timers are the primary anchors; tasks and music support them. Use a cream workspace over a heavily blurred artwork backdrop. Keep the normal panel opaque with a quiet tint from the same image, so controls remain readable during long focus sessions.
+Use an edge-to-edge porcelain workspace with near-black type, pine green actions and a landscape that fades into the workspace. Keep the area behind reading and editing tasks quiet. Remove the inset peach frame, decorative slogans and large blocks of saturated color. Use alignment, spacing and fine rules to separate regions.
 
-Terracotta identifies important actions and active selections. Sage, butter, mist blue, and existing project accents provide variation without turning every region into a competing accent. Let content and hierarchy determine emphasis. Avoid adding decorative copy, badges, illustrations, or controls solely to fill empty space.
+- Keep native window controls at the leading edge, followed by the pine leaf and lowercase **keep** wordmark.
+- Center **Focus**, **Dashboard**, **Habits** and **Stats** in a single top bar. Mark the current destination with a short pine underline along the bottom rule and expose its selected state to accessibility.
+- Put Settings and the expand control at the trailing edge. Give icon buttons accessible names, help and visible keyboard focus. Preserve the native title bar drag area.
+- Keep the toolbar and content bounds stable across destinations. Align page titles to the leading margin and page actions to the trailing margin. On Focus the active task serves as the heading.
 
-## 2. Color palette
+## 2. Color and identity
 
-Use semantic tokens rather than independent colors in each view.
+Use named asset colors through shared design-system tokens. The light values below approximate the supplied images. The dark values are proposed counterparts for review. These are implementation targets, not a catalog of shipped assets. Some roles will need new or remapped tokens. Keep color literals out of feature views.
 
-| Token | Light value | Role |
-| --- | --- | --- |
-| `background` | `#F7D2B8` | Soft peach fallback beneath the artwork backdrop |
-| `paper` | `#FCF7EB` | Warm cream primary workspace |
-| `surface` | `#FFFCF6` | Lighter cards, fields, and transient surfaces |
-| `foreground` | `#332D29` | Warm charcoal primary ink |
-| `secondaryForeground` | `#51463E` | Supporting text and icons |
-| `mutedForeground` | `#74665B` | Metadata and helper text on light surfaces |
-| `mutedWarm` | `#E8D7BF` | Neutral chips, inactive fills, and quiet details |
-| `warmHighlight` | `#F4DEA4` | Butter-yellow emphasis and selected content |
-| `accent` | `#E77D59` | Terracotta/coral primary action and active emphasis |
-| `accentForeground` | `#332D29` | Dark labels and icons on terracotta |
-| `accentStrong` | `#A3472F` | Dark terracotta text, links, or an alternate filled action |
-| `accentStrongForeground` | `#FFFCF6` | Light content on the darker terracotta fill |
-| `sage` | `#C6D8BE` | Gentle supporting card fill or completion background |
-| `sageForeground` | `#43563C` | Text and icons on sage |
-| `mistBlue` | `#D6E6E7` | Quiet secondary panel or informational fill |
-| `mistBlueForeground` | `#405A5C` | Text and icons on mist blue |
-| `border` | `#DECDBB` | Decorative card separators and subtle frames |
-| `controlBorder` | `#95816F` | Boundaries needed to identify interactive controls |
-| `focusRing` | `#6E3022` | Visible keyboard focus on light surfaces |
-| `danger` | `#A13F32` | Destructive actions and error text on light surfaces |
+| Role | Light | Dark | Use |
+| --- | --- | --- | --- |
+| Background | `#F3F5F4` | `#111815` | Wallpaper fallback |
+| Paper | `#FAFAF9` | `#171D1A` | Main canvas, task pane and opaque panel fallback |
+| Surface | `#FFFFFF` | `#222B26` | Sheets, fields and raised selections |
+| Ink | `#121513` | `#F3F6F4` | Titles, numbers and primary text |
+| Secondary ink | `#434A46` | `#CDD6D0` | Supporting labels and controls |
+| Muted ink | `#606963` | `#A7B5AC` | Dates, hints and metadata |
+| Pine accent | `#075333` | `#94DCB3` | Primary fill, links, selection marks and progress |
+| On accent | `#FFFFFF` | `#0B2518` | Text and symbols on solid accent fills |
+| Selection | `#E5F0E8` | `#243D30` | Active task and current day |
+| Border | `#D1D6D3` | `#39453E` | Decorative separators |
+| Control border | `#747E77` | `#909F96` | Essential outlines and unchecked controls |
+| Focus ring | `#08623D` | `#A2EAC3` | Keyboard focus on neutral surfaces |
+| Danger | `#A52B31` | `#FFACA9` | Destructive actions and errors |
 
-The base terracotta is intentionally soft. Use dark ink on it: small white text on the base coral does not provide enough contrast. Use the deeper `accentStrong` fill when a light foreground is needed.
+Keep pine for app actions and state. Preserve each project's saved hue through `FocusProjectStyle` across the picker, active target, Timesheet, Calendar and Projects. Use a colored folder outline beside a readable name. Adjust lightness for contrast. In the color picker, name each color, distinguish selection from keyboard focus and mark assigned colors with the used-color ring. Respect the catalog's uniqueness rules.
 
-Use `mutedForeground` primarily on `paper` and `surface`; use stronger ink for text on peach or colored fills. The quiet `border` is decorative, not a substitute for a sufficiently visible interactive boundary.
+Keep habit accents consistent across the icon, selected row, check-ins, goal bar and monthly history. Use soft tints sparingly for metrics. Pair color with text, shape or symbols throughout.
 
-## 3. Tokens and project identity
+## 3. Typography and controls
 
-Named asset-catalog colors are authoritative; KeepTheme exposes semantic references. Reuse shared tokens instead of scattered RGB literals, generic color fills, or independent feature palettes. Opacity must not weaken text or interactive boundaries.
+Use the native system sans serif and SF Symbols. Reserve bold type for page titles and important totals. Use medium weight for the active task, regular for lists and controls, and light tabular digits for the timer and week total. Keep digit widths stable as time changes. Increase weight if thin strokes lose contrast.
 
-Project identity uses the saved accent mapped by FocusProjectStyle. Match project names and folder marks across the active target, picker, Timesheet, Calendar, and project catalog. Preserve hue while adjusting lightness for readable Light/Dark shades. Other text/actions remain on the semantic palette. Color choices need names and an explicit selected state; color alone is insufficient.
+Start with 30–34 pt page titles, 22–28 pt task headings, 15–17 pt body text and 12–13 pt metadata. Scale timer digits to the available width, including hours. Keep units and labels readable. Use sentence case and direct action labels.
 
-Project management uses a standalone terracotta Add project button beside Dashboard’s view switch, matching Add habit. Row edit/delete controls retain accessible labels. Create/edit sheets share Keep’s rounded headings, paper surface and action styles; deletion uses the same treatment. A fixed dark charcoal `ProjectUsedColorRing` marks used colors in both appearances without disabling selection; selected checks and keyboard focus remain separate markers.
+Work on an 8 pt spacing rhythm with 16–24 pt panel padding and 24–32 pt between major regions. Use modest 8–12 pt corners for controls and about 20 pt for the main frosted panel. Keep primary actions solid pine with a symbol and label. Use quiet icon buttons for adjacent actions. Limit shadows to raised selections and transient surfaces. Avoid enclosing each value, row or timer in a separate card.
 
-Use stronger ink on peach or colored fills. Quiet borders separate decoration; essential controls need the stronger control-boundary token. Preserve the distinction between normal, selected, focused, disabled, and destructive states rather than relying on subtle hue shifts.
+## 4. Wallpaper and legibility
 
-## 4. Typography
+The reference landscape has misty ridges above dark evergreens. Preserve the user's chosen image or video. Position detail toward the bottom and fade the upper edge into the canvas. Maintain a solid reading surface when artwork is absent or loading.
 
-Use the native rounded system font through `KeepTheme.headingFont` for headings, the wordmark and occasional static statistics. Keep regular or medium weights for a light, friendly feel. Use system sans-serif for controls, tasks, navigation, and metadata. Running timers use clean, stable-width monospaced digits. Custom fonts need a visual reason, licensing, and fallbacks.
+- **Focus** confines artwork to the timer pane. Fade it into the canvas above the player. Add a dark readability layer behind white playback controls even on bright artwork. Keep the task pane opaque.
+- **Dashboard and Habits** use a full-width landscape behind one inset frosted surface. Apply strong background blur and a substantial light or dark neutral tint to the entire data region, including its controls and footer. Use a fine rim. Leave some clear landscape visible around the panel when space allows. Prioritize content height in short windows.
+- Blur only the backdrop. Keep text, checkmarks, dividers and focus rings sharp. Use shared native material with a controlled tint. Increase opacity when the backdrop compromises contrast. With Reduce Transparency use opaque paper and a solid dark player backing.
+- Check bright, dark, busy and changing wallpapers. Wallpaper changes must preserve layout, selection, input and keyboard focus. Decorative layers never capture clicks.
 
-Prefer calm expressive headings, regular/medium utility text, and few weights. Use subtle tracking for short labels, uppercase sparingly, and no decorative scripts or futuristic display fonts. Keep the interface relaxed and clear, without heavy or formal display type.
+## 5. Focus
 
-Ordinary content starts around 15–17 points; metadata around 12–13. These are starting ranges, not rigid sizes: preserve readability, wrapping, and comfortable line spacing. Do not shrink task or helper text to fit a fixed card. Timer digits adapt to their available column and should remain easy to scan. Do not animate every digit or announce every second to assistive technologies.
+On a wide window give the timer about two thirds of the width and **Today** the remaining third. Separate them with a fine vertical rule.
 
-## 5. Layout and surfaces
+1. Center the project folder, name and picker chevron above the active task. Allow long names to wrap. Keep selection available when no task is active.
+2. Make the active timer the largest element. For Pomodoro use a horizontal scale of fine ticks below the digits, pine for elapsed time and a taller position marker. Show the interval and cycle count below it. Flow shows elapsed time without a countdown scale.
+3. Center the primary timer action between secondary controls. In the reference Pomodoro is primary and Flow sits in a compact row with its own time and action. Preserve independent visibility, concurrent operation, shared controls and break actions. Give a lone visible timer the available space.
+4. Anchor Audius track information and playback controls along the landscape's lower edge. Keep existing music and Zen actions reachable.
+5. Align the Today heading with Add, then show date navigation and a simple task list. Use outlined completion circles, checked circles and struck-through text for completed tasks, and a pale active row with a distinct status symbol. Keep inline task entry and editing accessible.
 
-Use solid fills, quiet warm rules, clean shapes, and negative space. Paper comes from color and typography, without literal texture. Normal Focus progresses from navigation to target to timers to supporting cards. References do not authorize unrelated sidebars, profiles, illustrations, or new features.
+## 6. Dashboard and Habits
 
-Prefer an 8-point spacing rhythm, 16–24 points inside cards, and 24–32 between major regions. Soft rounding starts around 8 points for fields, 12 for buttons, 20 for cards, and 24–28 for large surfaces. Use pills for compact selections/statuses where useful, not every control.
+### Dashboard
 
-The shell keeps equal outer margins and a fixed viewport across tabs. Below the established breakpoints, reflow headings and stack paired cards; preserve horizontal scrolling for readable tables. Music/tasks grow into taller windows rather than leaving arbitrary empty space. Inner lists scroll without changing outer geometry. Check the default 1000 × 900, minimum 680 × 650, and wide 1710 × 1080 sizes, including long text, empty and error states.
+Pair the title with a segmented **Timesheet / Calendar / Projects** switch. Give the selected segment a raised surface and pine symbol. Timesheet and Calendar share week navigation and Today at the left of the panel, with Week total and large light digits at the right. Align seven weekday and date headings. Highlight today with a soft vertical tint and a filled date circle.
 
-Most cards need no shadow. Separate regions with surface colors, spacing and borders. Use a restrained warm shadow only for layering in menus/popovers/dialogs. Avoid heavy outlines and fake depth. Decorative borders and image layers must never intercept input.
+- **Timesheet** uses project rows, aligned tabular durations, quiet dashes for empty cells, fine horizontal rules, emphasized row and daily totals and a pine grand total. Place Add project below the rows. Provide hover and focus feedback for opening the day's recorded blocks.
+- **Calendar** uses a time gutter, fine hourly rules and seven day columns. Position recorded sessions by start time and size them by duration. Pair a lightly tinted block with a stronger project-colored leading edge, name and time range. Offer compact labels and accessible details for short sessions. Preserve time editing and deletion.
+- **Projects** retains project identity, creation, editing, removal, goals and optional rates. Keep destructive controls distinct from ordinary actions.
 
+### Habits
 
-## 6. Appearance and motion
+Pair the title with Add habit. Preserve the full tracker inside the frosted panel.
 
-Settings offers Light (default), Dark, and System. Its Updates section uses the same paper card, rounded heading, native switch and themed buttons, with a compact version/last-check display and wrapping status text. Update downloads/install prompts use Sparkle’s standard native UI; Keep’s restart confirmation follows the chosen appearance. Named assets supply dark variants, and sheets/popovers inherit the shell selection. System follows macOS independently of explicit window overrides; keep source implementation details in architecture.md.
+- Place the annual activity heatmap first, with year, month labels, daily goals met and a low-to-high intensity legend. Make individual dates and counts accessible.
+- Below a divider, place weekly progress on the left and selected habit details on the right. Include week navigation, dates, daily total rings, habit names, goal types and check-in controls. Distinguish the selected habit from completed days.
+- Show the selected habit's schedule, Edit and Delete actions, weekly progress against its goal, month and all-time totals, success rate, current and best streaks, and a navigable monthly completion calendar. Keep deletion confirmation and empty states available.
 
-| Semantic asset | Dark value |
-| --- | --- |
-| Background / Paper / Surface | `#211A17` / `#2C2522` / `#342C28` |
-| Foreground / SecondaryForeground / MutedForeground | `#F4ECDF` / `#D8C8B9` / `#B9A79A` |
-| MutedWarm / WarmHighlight | `#4C3E34` / `#584726` |
-| AccentColor / AccentStrong | `#864732` / `#E9A386` |
-| Sage / SageForeground / MistBlue | `#344B3A` / `#D9E8D0` / `#30484B` |
-| Border / ControlBorder / FocusRing | `#59483E` / `#AA8D76` / `#F3BD8F` |
+## 7. Adaptation, accessibility and verification
 
+Keep Light, Dark and System appearances consistent across windows, sheets and popovers. Apply the same type, colors and controls to Stats, Settings and menu-bar surfaces. Keep dense charts and forms readable. Preserve Zen's white overlay with adequate contrast.
 
-Dark uses espresso surroundings, brown paper, cream ink, and muted coral/sage. AccentStrong becomes light coral for readable links/actions. Never reuse light pastel panels behind cream text. Music retains enough warm tint for arbitrary artwork and an opaque Reduce Transparency fallback. Zen's white overlay intentionally stays consistent across appearance modes.
-
-Motion should explain selection, expansion or state changes through short, quiet transitions. Favor roughly 120–200 milliseconds; favorites can use a slightly longer gentle expansion. Respect Reduce Motion with immediate alternatives. Avoid bouncing, continuous decoration, or distracting countdown animations. Wallpaper loading and tint changes must not replace content or interrupt input.
-
-## 7. Accessibility and implementation
-
-Target 4.5:1 contrast for ordinary text and 3:1 for large text, essential icons/control boundaries, and focus indicators. Check actual foreground/background pairs, including arbitrary artwork, hover, disabled and selected states. Decorative pastels never excuse unreadable content or invisible controls.
-
-Keep controls keyboard-operable with meaningful labels/state descriptions, native shortcuts, selection and menu behavior. Preserve text selection where useful and respect Reduce Motion, Reduce Transparency, and Increase Contrast. No task completion, timer mode, selection or error may be encoded by color alone.
-
-Use shared SwiftUI components, flexible layouts and realistic long-name/state previews. Keep global styling in DesignSystem; avoid fixed heights that crop content or a parallel styling framework.
-
-Avoid neon, cold decorative gradients, gradient text, excessive badges/pills/icons, literal paper textures, ornate scripts, low-contrast reference text and unrelated page structures. Glass and readability fades are limited to the explicitly described music, backdrop and Zen uses. Before finishing, inspect relevant window sizes/appearances and confirm the active target/timers are clear while supporting areas stay comfortable and quiet.
+- Check 1000 × 900, 680 × 650 and 1710 × 1080 windows. Reflow title actions and stack split layouts when needed. Preserve readable table widths with horizontal scrolling. Let lists scroll within their regions. Keep controls reachable with long names, empty states and errors.
+- Target at least 4.5:1 for ordinary text and 3:1 for large text, essential symbols, control boundaries and focus indicators. Verify composited colors over actual backgrounds in both appearances and with Increase Contrast.
+- Use native keyboard navigation, shortcuts, accessible labels and selection states. Keep focus visible independently of selection. Preserve text selection where useful. Avoid announcing every timer tick.
+- Use brief 120–200 ms transitions for meaningful state changes. Respect Reduce Motion. Avoid bouncing digits, continuous decorative motion and moving layout during playback.
 
 ## 8. Product website
 
-The independent `website/` introduction uses Keep’s light cream and terracotta palette throughout, with self-hosted rounded Outfit typography and generous spacing. Actual native captures carry the product story; do not redraw app screens as HTML mockups or describe placeholders as shipped functionality. Keep the website and its app screenshots light regardless of system preference, with at least 7:1 contrast for body copy. Native theme assets remain the app’s source of truth; web CSS tokens do not replace them.
-
-Introduce features progressively through the sticky desktop screenshot tour, quiet entry reveals and small preview transforms. Preserve normal scrolling and anchor navigation. Mobile, Reduce Motion and disabled JavaScript show each feature screenshot inline. Use light native screenshots, reserve image dimensions, and supply responsive sizes. The page should feel alive while keeping the app itself central. Show Dashboard Timesheet/Calendar, goals and CSV/ZIP exports alongside Focus, habits, Stats, Zen and the menu bar. State that every Keep feature is free; download copy must reflect actual release availability.
+The independent website retains its existing light cream and terracotta branding, self-hosted Outfit typography and 7:1 body text contrast. Keep its screenshot tour grounded in actual native captures. Show Focus, Dashboard, goals, exports, Habits, Stats, Zen and the menu bar. Preserve inline screenshots on mobile, with reduced motion and without JavaScript. Describe all features as free without implying unverified release availability. Use redesigned screenshots only when the corresponding UI ships.
