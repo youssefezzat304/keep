@@ -2,13 +2,6 @@
 
 Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` for documentation ownership and retention rules.
 
-### D097 — Audius is the sole music source (2026-10-16)
-
-- [USER] Remove all Apple Music integration code and keep Audius as the only music source, with no future provider integrations planned.
-- [CODE] Removed the native Music controller, library/browser/cache, provider types/preferences/switches, access polling, native artwork-byte pipeline and permission UI. Focus, Zen, the menu bar and macOS media controls use the shared Audius player directly. Shutdown and backup restore stop local playback synchronously; saved channels, volume, artwork URLs, track-based wallpaper rotation and remote/output-device handling remain app-owned. Removed Apple Events usage text and Automation/scripting entitlements from both app configurations; retained existing network, file and update capabilities.
-- [CODE] Older local settings and portable backups ignore the retired selection field through normal Codable decoding and omit it when saved again. Updated runtime and test fixtures and removed the website's obsolete Music-library claim. The read-only architecture baseline and README still describe the retired integration; source and this decision supersede those descriptions without editing protected documentation.
-- [TOOL] Ad hoc Xcode build and 453 checks passed across Audius preferences/source selection, legacy settings/backups, system media keys/output changes, native mute shortcuts, wallpaper rotation, backup restore and remaining caches. Sixty native layouts rendered; inspected Focus, Zen, Settings and menu-bar controls at default/narrow sizes in light/dark. Website typecheck passed. Verified the signed app omits Apple Events usage text and Automation/scripting entitlements while retaining sandbox/network access. Playback used silent fixtures; live Audius streaming, macOS 15 execution and distribution signing were not exercised. Interactive desktop inspection was unavailable because the computer-use service failed to start.
-
 ### D098 — Remember the last folder wallpaper (2026-10-18)
 
 - [USER] Remember the last wallpaper in the music player.
@@ -66,3 +59,8 @@ Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` f
 
 - [USER] Replace Cozy corner with Forest throughout Keep and make the frosted Dashboard visible even with one project.
 - [CODE] Forest retains the existing bundled source's stored value for preferences and backups. Dashboard fits the selected wallpaper's pre-blurred image to the panel, preserving the opaque accessibility fallback.
+
+### D107 — Fixed Dashboard wallpaper (2026-12-28)
+
+- [USER] Changing the number of Timesheet projects should resize only the frosted panel.
+- [CODE] Supersedes D106’s panel-sized backdrop. The Dashboard sizes the wallpaper from the viewport and uses native material over it, retaining the opaque accessibility fallback.

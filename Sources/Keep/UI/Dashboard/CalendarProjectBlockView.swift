@@ -7,20 +7,21 @@ struct CalendarProjectBlockView: View {
     var body: some View {
         GeometryReader { bounds in
             ZStack(alignment: .topLeading) {
-                KeepTheme.Focus.canvas.overlay(block.project.accentColor.opacity(0.24))
+                let colors = block.project.accent.calendarColors
+                colors.fill
                 ForEach(Array(block.gaps.enumerated()), id: \.offset) { _, gap in
                     let height = CGFloat(gap.upperBound - gap.lowerBound) / 60 * hourHeight
                     CalendarGapFill()
                         .overlay {
                             if height >= 24 {
-                                Text("Gap").font(.system(size: 9)).foregroundStyle(KeepTheme.secondaryInk)
+                                Text("Gap").font(.system(size: 9)).foregroundStyle(KeepTheme.Focus.secondary)
                             }
                         }
                         .frame(height: height)
                         .offset(y: CGFloat(gap.lowerBound - block.startMinute) / 60 * hourHeight)
                         .accessibilityHidden(true)
                 }
-                Rectangle().fill(block.project.accentColor).frame(width: 4)
+                Rectangle().fill(colors.edge).frame(width: 4)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(block.project.name)
                         .font(.system(size: 13, weight: .semibold))
@@ -47,7 +48,7 @@ struct CalendarProjectBlockView: View {
 
 private struct CalendarGapFill: View {
     var body: some View {
-        KeepTheme.surface.overlay(KeepTheme.mutedInk.opacity(0.12))
+        KeepTheme.Focus.canvas.opacity(0.68)
             .overlay {
                 Canvas { context, size in
                     var path = Path()
@@ -55,7 +56,7 @@ private struct CalendarGapFill: View {
                         path.move(to: CGPoint(x: x, y: 0))
                         path.addLine(to: CGPoint(x: x + size.height, y: size.height))
                     }
-                    context.stroke(path, with: .color(KeepTheme.mutedInk.opacity(0.20)), lineWidth: 1)
+                    context.stroke(path, with: .color(KeepTheme.Focus.secondary.opacity(0.18)), lineWidth: 1)
                 }
             }
             .clipped().allowsHitTesting(false)
@@ -85,7 +86,7 @@ struct CalendarBlockEntries: View {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(session.title).font(.system(size: 14, weight: .medium)).fixedSize(horizontal: false, vertical: true)
                                     Text("\(session.startTime) – \(session.editableEndTime) · \(session.source.title)")
-                                        .font(.system(size: 11)).foregroundStyle(KeepTheme.secondaryInk)
+                                        .font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
                                 }
                                 Spacer(minLength: 0)
                                 Image(systemName: "pencil").accessibilityHidden(true)

@@ -20,3 +20,21 @@ extension FocusProject.Accent {
         }
     }
 }
+
+extension FocusProject.Accent {
+    // Calendar groups related catalog hues without changing saved project colors.
+    var calendarColors: (fill: Color, edge: Color) {
+        switch self {
+        case .sage, .teal, .seafoam, .eucalyptus, .olive, .moss, .fern:
+            (Color("CalendarMintFill"), Color("CalendarMintEdge"))
+        case .mistBlue, .periwinkle, .denim, .slate, .stone:
+            (Color("CalendarBlueFill"), Color("CalendarBlueEdge"))
+        case .butter, .apricot, .peach, .honey, .ochre, .sand, .taupe, .cocoa, .walnut:
+            (Color("CalendarGoldFill"), Color("CalendarGoldEdge"))
+        case .habits, .terracotta, .rust, .clay, .rose, .dustyRose, .mauve, .plum, .lavender, .lilac:
+            (Color("CalendarLilacFill"), Color("CalendarLilacEdge"))
+        case .neutral:
+            (KeepTheme.Focus.canvas, KeepTheme.Focus.secondary)
+        }
+    }
+}

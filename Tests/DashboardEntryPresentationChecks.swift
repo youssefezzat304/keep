@@ -18,20 +18,27 @@ import SwiftUI
         let today = workspace.today, day = TaskDay.id(for: today, calendar: workspace.calendar)
         _ = try habits.add(name: "Read and reflect", icon: .book, startDay: day, endDay: nil, goal: .amount(target: 30, unit: .minutes))
         let tasks = DailyTaskStore(archive: TaskArchive(days: [day: [FocusTask(title: "A little research", estimateMinutes: 30), FocusTask(title: "A little research", estimateMinutes: 45)]]), calendar: workspace.calendar, habits: habits)
-        let linked = WorkspaceModel(ledger: workspace.ledger, calendar: workspace.calendar, date: today, tasks: tasks, habits: habits)
+        var ledger = workspace.ledger
+        // Include all four Calendar color families and a block in today's highlighted column.
+        ledger.record(project: FocusProject.defaults[3], from: date.addingTimeInterval(-5 * 3600),
+                      seconds: 3600, calendar: calendar, sessionID: UUID(), task: "Research")
+        let linked = WorkspaceModel(ledger: ledger, calendar: workspace.calendar, date: today, tasks: tasks, habits: habits)
         defer { workspace.shutdown(); linked.shutdown() }
         let output = URL(fileURLWithPath: "/tmp/keep-dashboard-entry-renders")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let wallpapers = WallpaperLibrary()
         for appearance in [AppAppearance.light, .dark] {
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
-                for page in DashboardPage.allCases {
-                    let dashboard = VStack(spacing: 0) {
+                func dashboard(_ source: WorkspaceModel, _ page: DashboardPage) -> some View {
+                    VStack(spacing: 0) {
                         NavBar(selection: .dashboard, onSelectFocus: {}, onSelectDashboard: {}, onSelectHabits: {},
                                onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {}, onEnterZen: {})
-                        DashboardView(workspace: linked, wallpapers: wallpapers, initialPage: page)
+                        DashboardView(workspace: source, wallpapers: wallpapers, initialPage: page)
                     }
-                    try await render(dashboard.background(KeepTheme.Focus.canvas).keepAppearance(appearance),
+                    .background(KeepTheme.Focus.canvas).keepAppearance(appearance)
+                }
+                for page in DashboardPage.allCases {
+                    try await render(dashboard(linked, page),
                         size: size, to: output.appendingPathComponent("\(page.rawValue)-\(name)-\(appearance.rawValue).png"))
                 }
                 if name == "wide" {
@@ -39,7 +46,7 @@ import SwiftUI
                     ledger.setSeconds(3324, project: FocusProject.defaults[0], dayID: day)
                     let single = WorkspaceModel(ledger: ledger, calendar: calendar, date: today)
                     defer { single.shutdown() }
-                    try await render(DashboardView(workspace: single, wallpapers: wallpapers).keepAppearance(appearance),
+                    try await render(dashboard(single, .timesheet),
                         size: size, to: output.appendingPathComponent("single-\(appearance.rawValue).png"))
                 }
                 try await render(CalendarEntryDialog(workspace: linked, initialDate: today).keepAppearance(appearance),

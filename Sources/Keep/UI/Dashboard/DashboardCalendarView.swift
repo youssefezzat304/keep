@@ -26,11 +26,14 @@ struct DashboardCalendarView: View {
                         ScrollViewReader { reader in
                             KeepScrollView(.vertical) {
                                 timeline(width: width, columnWidth: column)
+                                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                             }
                             .onAppear { reader.scrollTo("hour-8", anchor: .top) }
                         }
                     }
                     .frame(width: width)
+                    // One continuous grid behind the fixed header and scrollable entries.
+                    .background { dayColumns(columnWidth: column) }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -76,7 +79,6 @@ struct DashboardCalendarView: View {
                 let isToday = calendar.isDate(day.date, inSameDayAs: today)
                 DashboardDayHeader(day: day, isToday: isToday, total: total(on: day.id))
                     .frame(width: columnWidth, height: 72)
-                    .background(isToday ? KeepTheme.Focus.selection : .clear)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted, calendar: calendar, timeZone: calendar.timeZone)))
                 .accessibilityValue("Recorded time: \(TimesheetDuration.total(total(on: day.id)))\(isToday ? ", today" : "")")
@@ -85,17 +87,21 @@ struct DashboardCalendarView: View {
         .overlay(alignment: .bottom) { Rectangle().fill(KeepTheme.Focus.secondary.opacity(0.22)).frame(height: 1) }
     }
 
+    private func dayColumns(columnWidth: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            Color.clear.frame(width: gutter)
+            ForEach(week.days) { day in
+                Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? KeepTheme.Focus.selection : .clear)
+                    .frame(width: columnWidth)
+                    .overlay(alignment: .leading) { KeepTheme.Focus.secondary.opacity(0.18).frame(width: 1) }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     private func timeline(width: CGFloat, columnWidth: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            HStack(spacing: 0) {
-                Color.clear.frame(width: gutter)
-                ForEach(week.days) { day in
-                    Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? KeepTheme.Focus.selection : .clear)
-                        .frame(width: columnWidth)
-                        .overlay(alignment: .leading) { Rectangle().fill(KeepTheme.Focus.secondary.opacity(0.18)).frame(width: 1) }
-                }
-            }
-            .accessibilityHidden(true)
             VStack(spacing: 0) {
                 ForEach(0..<24, id: \.self) { hour in
                     HStack(alignment: .top, spacing: 0) {

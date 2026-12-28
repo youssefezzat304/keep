@@ -63,7 +63,7 @@ struct DashboardView: View {
                 }
             }
             .scaledToFill()
-            .frame(width: size.width, height: max(size.height * 0.56, page == .timesheet ? size.height - sheetHeight - 80 : 0))
+            .frame(width: size.width, height: size.height * 0.8)
             .clipped()
             .overlay(LinearGradient(colors: [KeepTheme.Focus.canvas, .clear, .clear], startPoint: .top, endPoint: .bottom))
         }
@@ -115,27 +115,11 @@ struct DashboardView: View {
             if reduceTransparency || contrast == .increased {
                 shape.fill(KeepTheme.Focus.canvas)
             } else {
-                // Anchor the prepared blur to the panel so even a one-row week overlaps the forest.
-                ZStack {
-                    KeepTheme.Focus.canvas
-                    if let wash = wallpapers?.backdrop(for: preferences?.wallpaperSource ?? .forest) {
-                        GeometryReader { panel in
-                            Image(nsImage: wash).resizable().interpolation(.high)
-                                .frame(width: panel.size.width, height: panel.size.height * 1.48)
-                        }
-                    } else {
-                        Image("FocusForest").resizable().blur(radius: 32, opaque: true)
-                    }
-                    LinearGradient(stops: [
-                        .init(color: KeepTheme.Focus.canvas, location: 0),
-                        .init(color: KeepTheme.Focus.canvas.opacity(0.94), location: 0.34),
-                        .init(color: KeepTheme.Focus.canvas.opacity(0.64), location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
-                }
-                .clipShape(shape)
-                .overlay(shape.strokeBorder(.white.opacity(0.8), lineWidth: 1.5))
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                shape.fill(.ultraThinMaterial)
+                    .overlay(shape.fill(KeepTheme.Focus.canvas.opacity(0.35)))
+                    .overlay(shape.strokeBorder(.white.opacity(0.8), lineWidth: 1.5))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .sheet(isPresented: $showsProjectCreation) {
