@@ -91,7 +91,7 @@ struct DashboardCalendarView: View {
         HStack(spacing: 0) {
             Color.clear.frame(width: gutter)
             ForEach(week.days) { day in
-                Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? KeepTheme.Focus.selection : .clear)
+                Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? KeepTheme.Focus.pine.opacity(0.045) : .clear)
                     .frame(width: columnWidth)
                     .overlay(alignment: .leading) { KeepTheme.Focus.secondary.opacity(0.18).frame(width: 1) }
             }

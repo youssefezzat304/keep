@@ -24,11 +24,7 @@ struct MusicPlayerCard: View {
 
     private var focusPlayer: some View {
         ZStack(alignment: .bottom) {
-            MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: wallpaperIsActive)
-            LinearGradient(stops: [.init(color: KeepTheme.Focus.canvas, location: 0),
-                                   .init(color: .clear, location: 0.48)],
-                           startPoint: .top, endPoint: .bottom)
-                .allowsHitTesting(false)
+            Color.clear
             VStack(alignment: .leading, spacing: 3) {
                 status
                 HStack(spacing: 6) {

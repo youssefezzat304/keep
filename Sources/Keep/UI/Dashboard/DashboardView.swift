@@ -196,6 +196,7 @@ struct DashboardView: View {
                 Image(systemName: destination.symbol)
                     .foregroundStyle(selected ? KeepTheme.Focus.pine : KeepTheme.Focus.ink)
                 Text(destination.title)
+                    .underline(focusedPage == destination)
             }
             .font(.system(size: 14, weight: selected ? .semibold : .regular))
             .padding(.horizontal, 12).frame(height: 32)
@@ -206,11 +207,6 @@ struct DashboardView: View {
         .focusable()
         .focused($focusedPage, equals: destination)
         .focusEffectDisabled()
-        .overlay {
-            RoundedRectangle(cornerRadius: 7)
-                .strokeBorder(focusedPage == destination ? KeepTheme.Focus.pine : .clear, lineWidth: 2)
-                .allowsHitTesting(false)
-        }
         .onKeyPress(keys: [.space, .return]) { _ in
             select(destination)
             return .handled

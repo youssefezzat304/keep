@@ -2,12 +2,6 @@
 
 Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` for documentation ownership and retention rules.
 
-### D098 — Remember the last folder wallpaper (2026-10-18)
-
-- [USER] Remember the last wallpaper in the music player.
-- [CODE] Local preferences retain the filename only after an image or video loads successfully, including manual, timed and song changes. Folder loads restore that file in sequential or shuffle mode; missing/unreadable selections fall back through readable files and save the result. Folder changes/removal clear the selection, while refreshed access bookmarks and source switches preserve it. Older preferences default to no selection. This device-local filename stays outside portable backups alongside folder permissions.
-- [TOOL] Ad hoc Xcode build and 244 checks passed across wallpaper controls/restoration, native video playback, music preferences and backups. Six native music layouts rendered; inspected the narrow light layout. Verification used local media fixtures; live Audius playback, interactive relaunch and macOS 15 execution were not exercised.
-
 ### D099 — Confirmed habit deletion (2026-10-19)
 
 - [USER] Add a habit delete button and a warning before deletion.
@@ -64,3 +58,8 @@ Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` f
 
 - [USER] Changing the number of Timesheet projects should resize only the frosted panel.
 - [CODE] Supersedes D106’s panel-sized backdrop. The Dashboard sizes the wallpaper from the viewport and uses native material over it, retaining the opaque accessibility fallback.
+
+### D108 — Full-height Focus wallpaper (2026-12-28)
+
+- [USER] Keep the wallpaper visible through blur behind the timer, superseding the canvas fade in the Focus style guidance.
+- [CODE] The timer pane owns the artwork. A tinted, blurred still fades into the player area, with one live video layer and an opaque fallback for reduced transparency or increased contrast.
