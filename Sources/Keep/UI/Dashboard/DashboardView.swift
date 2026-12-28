@@ -6,17 +6,23 @@ struct DashboardView: View {
     let isVisible: Bool
     @State private var model = DashboardQueryModel()
     private let preferences: AppPreferences?
+    private let wallpapers: WallpaperLibrary?
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @State private var sheetHeight: CGFloat = 340
     @State private var localPage: DashboardPage
     private var page: DashboardPage { preferences?.dashboardPage ?? localPage }
+    @FocusState private var focusedPage: DashboardPage?
     @State private var weekOffset = 0
     @State private var showsProjectCreation = false
     @State private var showsProjectPicker = false
     @State private var showsEntryCreation = false
 
-    init(workspace: WorkspaceModel, preferences: AppPreferences? = nil, initialPage: DashboardPage = .timesheet, isVisible: Bool = true) {
+    init(workspace: WorkspaceModel, preferences: AppPreferences? = nil, wallpapers: WallpaperLibrary? = nil, initialPage: DashboardPage = .timesheet, isVisible: Bool = true) {
         self.workspace = workspace
         self.isVisible = isVisible
         self.preferences = preferences
+        self.wallpapers = wallpapers
         _localPage = State(initialValue: initialPage)
     }
 
@@ -27,30 +33,51 @@ struct DashboardView: View {
 
     var body: some View {
         GeometryReader { viewport in
-            dashboard(compact: viewport.size.width < 820)
+            let compact = viewport.size.width < 820
+            VStack(spacing: compact ? 12 : 18) {
+                HStack {
+                    Text("Dashboard").font(.system(size: compact ? 27 : 34, weight: .bold))
+                    Spacer(minLength: 8)
+                    pagePicker
+                }
+                .padding(.horizontal, compact ? 6 : 18)
+                panel(size: viewport.size)
+                    .padding(.bottom, page == .calendar ? max(0, (viewport.size.height - 660) * 0.26) : 0)
+                Spacer(minLength: 0)
+            }
+            .padding(compact ? 12 : 20)
+            .background { landscape(size: viewport.size) }
+            .coordinateSpace(name: "dashboardLandscape")
         }
+        .foregroundStyle(KeepTheme.Focus.ink)
+        .tint(KeepTheme.Focus.pine)
     }
 
-    private func dashboard(compact: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            if compact {
-                VStack(alignment: .leading, spacing: 12) { heading; headerActions }
-            } else {
-                HStack {
-                    heading
-                    Spacer(minLength: 12)
-                    headerActions
+    private func landscape(size: CGSize) -> some View {
+        ZStack(alignment: .bottom) {
+            KeepTheme.Focus.canvas
+            Group {
+                if let preferences, let wallpapers, preferences.wallpaperSource != .cozy, let image = wallpapers.image {
+                    Image(nsImage: image).resizable()
+                } else {
+                    Image("FocusForest").resizable()
                 }
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 20) {
-                    weekControls
-                    Spacer(minLength: 0)
-                    pagePicker
-                }
-                VStack(alignment: .leading, spacing: 14) {
-                    weekControls
-                    pagePicker
+            .scaledToFill()
+            .frame(width: size.width, height: size.height * 0.56)
+            .clipped()
+            .overlay(LinearGradient(colors: [KeepTheme.Focus.canvas, .clear, .clear], startPoint: .top, endPoint: .bottom))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func panel(size: CGSize) -> some View {
+        VStack(spacing: 12) {
+            if page != .projects {
+                ViewThatFits(in: .horizontal) {
+                    HStack { weekPicker; Spacer(minLength: 12); weekSummary }
+                    VStack(alignment: .leading) { weekPicker; weekSummary }
                 }
             }
             ZStack(alignment: .topLeading) {
@@ -58,6 +85,7 @@ struct DashboardView: View {
                     TimesheetView(workspace: workspace, week: week, projection: model.projection)
                         .frame(maxWidth: .infinity, alignment: .topLeading)
                         .padding(.bottom, 4)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sheetHeight = $0 }
                 }
                 // Ignoring inactive children also keeps nested native scroll controls out of the AX tree.
                 .accessibilityElement(children: page == .timesheet ? .contain : .ignore)
@@ -77,10 +105,32 @@ struct DashboardView: View {
                     .allowsHitTesting(page == .projects)
                     .accessibilityHidden(page != .projects)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: page == .timesheet ? sheetHeight : .infinity)
+            Divider()
+            footerActions
         }
-        .foregroundStyle(KeepTheme.ink)
-        .tint(KeepTheme.accentStrong)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: 20)
+            if reduceTransparency || contrast == .increased {
+                shape.fill(KeepTheme.Focus.canvas)
+            } else {
+                // Align a blurred still with the visible wallpaper, independent of window vibrancy.
+                GeometryReader { bounds in
+                    let origin = bounds.frame(in: .named("dashboardLandscape")).origin
+                    landscape(size: size)
+                        .frame(width: size.width, height: size.height)
+                        .blur(radius: 24, opaque: true)
+                        .offset(x: -origin.x, y: -origin.y)
+                }
+                .clipShape(shape)
+                .overlay(shape.fill(KeepTheme.Focus.canvas.opacity(0.76)))
+                .overlay(shape.strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
         .sheet(isPresented: $showsProjectCreation) {
             ProjectEditorDialog(usedColors: Set(workspace.projects.map(\.accent))) { name, accent, rate in
                 let project = try workspace.createProject(name: name, accent: accent, hourlyRate: rate)
@@ -103,28 +153,18 @@ struct DashboardView: View {
         .onChange(of: workspace.calendar.locale) { _, _ in refresh() }
     }
 
-    private var heading: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(page == .projects ? "Your projects." : "Your week, at a glance.")
-                .font(KeepTheme.headingFont(size: 36))
-                .fixedSize(horizontal: false, vertical: true)
-            Text(page == .projects ? "A place for each thing you’re working on." : page == .timesheet ? "Time spent across your projects, Monday to Sunday." : "A little room for everything you’re working on.")
-                .font(.system(size: 14)).foregroundStyle(KeepTheme.mutedInk)
-        }
-    }
-
-    private var headerActions: some View {
+    private var footerActions: some View {
         HStack(spacing: 12) {
             if page == .calendar {
                 Button { showsEntryCreation = true } label: { Label("Add entry", systemImage: "plus") }
-                    .buttonStyle(KeepButtonStyle(emphasis: .primary)).disabled(!workspace.canTrack)
+                    .disabled(!workspace.canTrack)
             }
             if page != .calendar {
                 Button { if page == .timesheet { showsProjectPicker = true } else { showsProjectCreation = true } } label: {
                     Label("Add project", systemImage: "plus")
                 }
-                .buttonStyle(KeepButtonStyle(emphasis: .primary)).disabled(!workspace.canTrack || (page == .projects && !workspace.canCreateProject))
-                .help(workspace.canCreateProject ? "Add project" : "All 30 project colors are assigned")
+                .disabled(!workspace.canTrack || (page == .projects && !workspace.canCreateProject))
+                .help(page == .timesheet || workspace.canCreateProject ? "Add project" : "All 30 project colors are assigned")
                 .popover(isPresented: $showsProjectPicker, arrowEdge: .bottom) {
                     ProjectPicker(projects: workspace.projects, selectedProject: nil, onCreate: workspace.canCreateProject ? {
                         showsProjectPicker = false
@@ -135,16 +175,13 @@ struct DashboardView: View {
                     }
                 }
             }
+            Spacer()
             status
-        }.frame(minHeight: 36)
-    }
-
-    private var weekControls: some View {
-        HStack(spacing: 20) { weekPicker; weekSummary }
-            .opacity(page == .projects ? 0 : 1)
-            .allowsHitTesting(page != .projects)
-            .disabled(page == .projects)
-            .accessibilityHidden(page == .projects)
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(KeepTheme.Focus.pine)
+        .font(.system(size: 16, weight: .medium))
+        .frame(minHeight: 36)
     }
 
     private var status: some View {
@@ -152,27 +189,53 @@ struct DashboardView: View {
               systemImage: page == .projects ? "folder" : workspace.isRecording() ? "record.circle" : "clock")
             .font(.system(size: 11, weight: .medium))
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(KeepTheme.highlight.opacity(0.6), in: Capsule())
+            .foregroundStyle(KeepTheme.Focus.secondary)
             .fixedSize()
+    }
+
+    private func select(_ destination: DashboardPage) {
+        if let preferences { preferences.dashboardPage = destination }
+        else { localPage = destination }
+    }
+
+    private func pageButton(_ destination: DashboardPage) -> some View {
+        let selected = page == destination
+        return Button { select(destination) } label: {
+            HStack(spacing: 7) {
+                Image(systemName: destination.symbol)
+                    .foregroundStyle(selected ? KeepTheme.Focus.pine : KeepTheme.Focus.ink)
+                Text(destination.title)
+            }
+            .font(.system(size: 14, weight: selected ? .semibold : .regular))
+            .padding(.horizontal, 12).frame(height: 32)
+            .background(selected ? KeepTheme.Focus.canvas : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focusable()
+        .focused($focusedPage, equals: destination)
+        .focusEffectDisabled()
+        .overlay {
+            RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(focusedPage == destination ? KeepTheme.Focus.pine : .clear, lineWidth: 2)
+                .allowsHitTesting(false)
+        }
+        .onKeyPress(keys: [.space, .return]) { _ in
+            select(destination)
+            return .handled
+        }
+        .accessibilityLabel("Dashboard \(destination.title)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var pagePicker: some View {
         HStack(spacing: 4) {
             ForEach(DashboardPage.allCases) { destination in
-                Button {
-                    if let preferences { preferences.dashboardPage = destination }
-                    else { localPage = destination }
-                } label: {
-                    Label(destination.title, systemImage: destination.symbol)
-                }
-                .buttonStyle(KeepButtonStyle(emphasis: page == destination ? .primary : .quiet))
-                .accessibilityLabel("Dashboard \(destination.title)")
-                .accessibilityAddTraits(page == destination ? .isSelected : [])
+                pageButton(destination)
             }
         }
         .padding(4)
-        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(KeepTheme.border, lineWidth: 1) }
+        .background(KeepTheme.Focus.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Dashboard view")
     }
@@ -180,32 +243,32 @@ struct DashboardView: View {
     private var weekPicker: some View {
         HStack(spacing: 10) {
             weekArrow("chevron.left", label: "Previous week", offset: -1)
-            Image(systemName: "calendar").foregroundStyle(KeepTheme.accentStrong).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(week.range).font(.system(size: 13, weight: .medium))
-                Text(week.number).font(.system(size: 10)).foregroundStyle(KeepTheme.mutedInk)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(week.range).font(.system(size: 16, weight: .medium))
+                Text(week.number).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
             }
             weekArrow("chevron.right", label: "Next week", offset: 1)
-            if weekOffset != 0 {
-                Button { weekOffset = 0 } label: { Image(systemName: "arrow.uturn.backward") }
-                    .buttonStyle(KeepButtonStyle(emphasis: .quiet)).accessibilityLabel("This week").help("Return to this week")
+            Button { weekOffset = 0 } label: {
+                Text("Today").padding(.horizontal, 10).padding(.vertical, 5).contentShape(Rectangle())
             }
+                .buttonStyle(.plain)
+                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(KeepTheme.Focus.secondary).allowsHitTesting(false) }
+                .accessibilityLabel("This week").help("Return to this week")
         }
-        .padding(.horizontal, 8).frame(height: 48)
-        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(KeepTheme.border, lineWidth: 1) }
-        .fixedSize(horizontal: true, vertical: false)
+        .fixedSize()
     }
 
     private var weekSummary: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(page == .calendar ? "SESSION TIME" : "WEEK TOTAL")
-                .font(.system(size: 9, weight: .medium)).tracking(1.3).foregroundStyle(KeepTheme.mutedInk)
-            Text(TimesheetDuration.total(page == .calendar ? model.projection.sessionTotal : model.projection.total))
-                .font(KeepTheme.headingFont(size: 25)).foregroundStyle(KeepTheme.accentStrong).monospacedDigit()
-            let count = page == .calendar ? model.projection.sessionProjectCount : model.projection.projects.count
-            Text("\(count) \(count == 1 ? "project" : "projects")")
-                .font(.system(size: 10)).foregroundStyle(KeepTheme.mutedInk)
+        let showsSessions = page == .calendar
+        let count = showsSessions ? model.projection.sessionProjectCount : model.projection.projects.count
+        return HStack(spacing: 14) {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(showsSessions ? "Session time" : "Week total").font(.system(size: 14))
+                Text("\(count) \(count == 1 ? "project" : "projects")").font(.system(size: 11))
+            }
+            .foregroundStyle(KeepTheme.Focus.secondary)
+            Text(TimesheetDuration.total(showsSessions ? model.projection.sessionTotal : model.projection.total))
+                .font(.system(size: 34, weight: .thin)).monospacedDigit()
         }
         .fixedSize().accessibilityElement(children: .combine)
     }
@@ -217,14 +280,14 @@ struct DashboardView: View {
 
     private func weekArrow(_ symbol: String, label: String, offset: Int) -> some View {
         Button { weekOffset += offset } label: {
-            Image(systemName: symbol).font(.system(size: 10, weight: .medium)).frame(width: 24, height: 32)
+            Image(systemName: symbol).font(.system(size: 14, weight: .medium)).frame(width: 24, height: 32)
         }
-        .buttonStyle(KeepButtonStyle(emphasis: .quiet))
+        .buttonStyle(.plain)
         .accessibilityLabel(label).help(label)
     }
 }
 
 #Preview("Dashboard calendar") {
     DashboardView(workspace: TimesheetPreviewData.workspace(), initialPage: .calendar)
-        .padding(24).frame(width: 1000, height: 820).background(KeepTheme.paper)
+        .frame(width: 1000, height: 820)
 }

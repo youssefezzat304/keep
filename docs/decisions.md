@@ -2,12 +2,6 @@
 
 Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` for documentation ownership and retention rules.
 
-### D095 — Break notification waits for manual timer start (2026-10-15)
-
-- [USER] Only the break screen should appear automatically when focus ends; the break timer must wait for an explicit start. This corrects D094's automatic timer behavior.
-- [CODE] Focus remains completed while the optional screen displays the full upcoming short/long break duration and Start break. Start break begins that full countdown through WorkspaceModel and acknowledges completion audio. Dismiss/Escape acknowledges the notice without starting rest; dismissing an already running break retains its existing countdown. The screen replaces focus completion's expanded notch, works with both notch options off, and does not replay after dismissal or later setting changes. Waiting, late refreshes and wake cannot advance the break cycle, emit break-complete cues or add recorded Pomodoro time.
-- [TOOL] Ad hoc Xcode build and 347 checks passed across pending-break delivery, explicit starts, native panel/action routing, sound repetition, completion cycles, recording and reminders. Fifteen native layouts rendered; inspected waiting screens at default/narrow/wide sizes, running breaks and light/dark Settings. Live keyboard/click-through remains unverified because the computer-use service failed to start; macOS 15 execution and full-screen Spaces remain unverified.
-
 ### D096 — Optional Flow readout beside the notch (2026-10-15)
 
 - [USER] Display Flow beside the notch like Pomodoro, with an option in Settings to turn it off.
@@ -67,3 +61,9 @@ Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` f
 - [USER] Match the supplied Focus reference while retaining existing functionality.
 - [CODE] Focus uses a frameless split layout, a horizontal Pomodoro scale, compact Flow controls and a task timer menu. Narrow windows stack the panes. The timer settings button occupies the reference's skip position.
 - [CODE] The bundled wallpaper choice shows a generated forest in Focus only. Folder and Audius artwork still use the shared wallpaper library. Other tabs retain their existing styling.
+
+### D105 — Nordic Calm Dashboard and Calendar (2026-12-28)
+
+- [USER] Match the frosted Timesheet and Calendar references while keeping existing Dashboard features.
+- [CODE] Dashboard shares Focus navigation and uses a tinted material panel with an opaque accessibility fallback. Week navigation, project actions, row removal, Undo, entry editing and zoom remain available. Calendar reports session time separately from adjusted Timesheet totals.
+- [CODE] The Dashboard landscape uses the forest or a prepared wallpaper image, including a still poster for video. This extends D104 to Dashboard.

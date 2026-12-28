@@ -13,18 +13,18 @@ struct TimesheetTimeCell: View {
 
     var body: some View {
         Button { isEditing = true } label: {
-            Text(seconds > 0 ? TimesheetDuration.clock(seconds) : "—")
-                .font(.system(size: 13))
+            Text(TimesheetDuration.gridValue(seconds))
+                .font(.system(size: 15))
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .foregroundStyle(seconds > 0 ? KeepTheme.ink : KeepTheme.mutedInk)
+                .minimumScaleFactor(0.68)
+                .foregroundStyle(seconds > 0 ? KeepTheme.Focus.ink : KeepTheme.Focus.secondary)
                 .frame(maxWidth: .infinity)
-                .frame(height: 34)
-                .background(seconds > 0 ? color.opacity(0.18) : KeepTheme.paper, in: RoundedRectangle(cornerRadius: 8))
+                .frame(height: 40).contentShape(Rectangle())
+                .background(isHovered ? color.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(isFocused || isEditing ? KeepTheme.focusRing : isHovered ? KeepTheme.accentStrong : KeepTheme.controlBorder, lineWidth: isFocused || isEditing ? 2 : 1)
+                        .strokeBorder(isFocused || isEditing ? KeepTheme.Focus.pine : isHovered ? KeepTheme.Focus.secondary : .clear, lineWidth: isFocused || isEditing ? 2 : 1)
                 }
         }
         .buttonStyle(.plain)

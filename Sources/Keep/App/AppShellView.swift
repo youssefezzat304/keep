@@ -6,6 +6,8 @@ enum WorkspaceTab {
     case habits
     case stats
     case settings
+
+    var usesLandscape: Bool { self == .focus || self == .dashboard }
 }
 
 struct AppShellView: View {
@@ -41,7 +43,7 @@ struct AppShellView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                VStack(spacing: selectedTab == .focus ? 0 : 24) {
+                VStack(spacing: selectedTab.usesLandscape ? 0 : 24) {
                     NavBar(
                         selection: selectedTab,
                         onSelectFocus: { selectedTab = .focus },
@@ -75,7 +77,7 @@ struct AppShellView: View {
                         .allowsHitTesting(selectedTab == .focus)
                         .accessibilityHidden(selectedTab != .focus)
 
-                        DashboardView(workspace: workspace, preferences: preferences, isVisible: selectedTab == .dashboard && !zen.isPresented)
+                        DashboardView(workspace: workspace, preferences: preferences, wallpapers: wallpapers, isVisible: selectedTab == .dashboard && !zen.isPresented)
                             .opacity(selectedTab == .dashboard ? 1 : 0)
                             .allowsHitTesting(selectedTab == .dashboard)
                             .accessibilityHidden(selectedTab != .dashboard)
@@ -101,10 +103,10 @@ struct AppShellView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .environment(\.musicArtworkViewport, geometry.size)
-                .padding(selectedTab == .focus ? 0 : 24)
+                .padding(selectedTab.usesLandscape ? 0 : 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background {
-                    if selectedTab == .focus {
+                    if selectedTab.usesLandscape {
                         KeepTheme.Focus.canvas
                     } else {
                         RoundedRectangle(cornerRadius: 28)
@@ -115,10 +117,10 @@ struct AppShellView: View {
                             .strokeBorder(KeepTheme.border.opacity(0.5))
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: selectedTab == .focus ? 0 : 28))
-                .padding(selectedTab == .focus ? 0 : 16)
+                .clipShape(RoundedRectangle(cornerRadius: selectedTab.usesLandscape ? 0 : 28))
+                .padding(selectedTab.usesLandscape ? 0 : 16)
                 .background {
-                    if selectedTab != .focus { ArtworkBackdrop(preferences: preferences, wallpapers: wallpapers) }
+                    if !selectedTab.usesLandscape { ArtworkBackdrop(preferences: preferences, wallpapers: wallpapers) }
                 }
                 .opacity(zen.isPresented ? 0 : 1)
                 .allowsHitTesting(!zen.isPresented)

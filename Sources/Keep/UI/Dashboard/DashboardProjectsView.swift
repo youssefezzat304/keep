@@ -14,7 +14,7 @@ struct DashboardProjectsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("PROJECT").font(.system(size: 12, weight: .medium)).tracking(1.2)
-                .foregroundStyle(KeepTheme.mutedInk).padding(20)
+                .foregroundStyle(KeepTheme.Focus.secondary).padding(20)
             separator
             if projects.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -27,7 +27,7 @@ struct DashboardProjectsView: View {
                     LazyVStack(spacing: 0) {
                         ForEach(projects) { project in
                             HStack(spacing: 12) {
-                                Image(systemName: "folder.fill").font(.system(size: 18))
+                                Image(systemName: "folder").font(.system(size: 18)).foregroundStyle(project.labelColor(in: environment))
                                     .frame(width: 24).accessibilityHidden(true)
                                 Text(project.name).font(.system(size: 16, weight: .medium))
                                     .lineLimit(1).help(project.name)
@@ -45,7 +45,6 @@ struct DashboardProjectsView: View {
                                         .disabled(!workspace.canTrack)
                                 }
                             }
-                            .foregroundStyle(project.labelColor(in: environment))
                             .padding(.horizontal, 20).frame(height: 64)
                             separator
                         }
@@ -53,10 +52,7 @@ struct DashboardProjectsView: View {
                 }.accessibilityLabel("Projects")
             }
         }
-        .foregroundStyle(KeepTheme.ink)
-        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: KeepTheme.cardRadius))
-        .clipShape(RoundedRectangle(cornerRadius: KeepTheme.cardRadius))
-        .overlay { RoundedRectangle(cornerRadius: KeepTheme.cardRadius).strokeBorder(KeepTheme.border, lineWidth: 1).allowsHitTesting(false) }
+        .foregroundStyle(KeepTheme.Focus.ink)
         .sheet(item: $editing) { project in
             ProjectEditorDialog(project: project, usedColors: Set(workspace.projects.map(\.accent))) { name, accent, rate in
                 try workspace.updateProject(project, name: name, accent: accent, hourlyRate: rate)
@@ -70,7 +66,7 @@ struct DashboardProjectsView: View {
         }
     }
 
-    private var separator: some View { Divider().overlay(KeepTheme.border).allowsHitTesting(false) }
+    private var separator: some View { Divider().allowsHitTesting(false) }
 }
 
 #Preview("Projects") {

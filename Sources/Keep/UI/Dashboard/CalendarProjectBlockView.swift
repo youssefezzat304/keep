@@ -7,7 +7,7 @@ struct CalendarProjectBlockView: View {
     var body: some View {
         GeometryReader { bounds in
             ZStack(alignment: .topLeading) {
-                block.project.accentColor.opacity(0.3)
+                KeepTheme.Focus.canvas.overlay(block.project.accentColor.opacity(0.24))
                 ForEach(Array(block.gaps.enumerated()), id: \.offset) { _, gap in
                     let height = CGFloat(gap.upperBound - gap.lowerBound) / 60 * hourHeight
                     CalendarGapFill()
@@ -21,30 +21,26 @@ struct CalendarProjectBlockView: View {
                         .accessibilityHidden(true)
                 }
                 Rectangle().fill(block.project.accentColor).frame(width: 4)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(block.sessions.count == 1 ? block.sessions[0].title : block.project.name)
-                        .font(.system(size: 11, weight: .medium)).lineLimit(bounds.size.height >= 90 ? 2 : 1)
-                    if bounds.size.height >= 74 {
-                        Text(block.sessions.count == 1 ? block.project.name : block.titles.joined(separator: " · "))
-                            .font(.system(size: 10)).lineLimit(2)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(block.project.name)
+                        .font(.system(size: 13, weight: .semibold))
+                    if bounds.size.height >= 38 {
+                        Text("\(calendarTime(block.startMinute)) – \(calendarTime(block.endMinute))")
+                            .font(.system(size: 11)).monospacedDigit()
                     }
-                    if bounds.size.height >= 48 {
-                        Spacer(minLength: 0)
-                        HStack {
-                            Text(calendarTime(block.startMinute)).font(.system(size: 9))
-                                .lineLimit(1).fixedSize()
-                            Spacer(minLength: 2)
-                            Text(TimesheetDuration.clock(block.seconds)).font(.system(size: 10, weight: .medium))
-                                .lineLimit(1).fixedSize()
-                        }.monospacedDigit()
+                    if bounds.size.height >= 56 {
+                        Text(block.titles.joined(separator: " · ")).font(.system(size: 11))
+                    }
+                    if bounds.size.height >= 76 {
+                        Text(TimesheetDuration.clock(block.seconds)).font(.system(size: 11)).monospacedDigit()
                     }
                 }
-                .padding(bounds.size.height < 48 ? 6 : 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .padding(.leading, 10).padding(.trailing, 4)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             }
-            .foregroundStyle(KeepTheme.ink)
+            .foregroundStyle(KeepTheme.Focus.ink)
             .clipShape(RoundedRectangle(cornerRadius: 9))
-            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(block.project.accentColor.opacity(0.7), lineWidth: 1) }
         }
     }
 }

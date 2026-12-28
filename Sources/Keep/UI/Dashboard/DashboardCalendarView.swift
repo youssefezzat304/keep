@@ -17,9 +17,8 @@ struct DashboardCalendarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-
             GeometryReader { viewport in
-                let width = max(viewport.size.width, 900)
+                let width = max(viewport.size.width, 846)
                 let column = (width - gutter) / 7
                 KeepScrollView(.horizontal) {
                     VStack(spacing: 0) {
@@ -33,31 +32,34 @@ struct DashboardCalendarView: View {
                     }
                     .frame(width: width)
                 }
-                .background(KeepTheme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: KeepTheme.cardRadius))
-                .overlay { RoundedRectangle(cornerRadius: KeepTheme.cardRadius).strokeBorder(KeepTheme.border, lineWidth: 1) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Weekly recorded entries")
+            .overlay(alignment: .top) {
+                if !projection.hasSessions {
+                    VStack(spacing: 6) {
+                        Text("No entries this week").font(.headline)
+                        Text("Start a timer or add an entry to fill your calendar.")
+                    }
+                    .padding(12)
+                    .background(KeepTheme.Focus.canvas, in: RoundedRectangle(cornerRadius: 10))
+                    .padding(.top, 94)
+                    .allowsHitTesting(false)
+                }
+            }
 
             HStack(spacing: 12) {
                 Label("Recorded entries", systemImage: "clock")
                     .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(KeepTheme.accentStrong)
+                    .foregroundStyle(KeepTheme.Focus.pine)
                 Text("Timer sessions and added entries. Daily total adjustments stay in Timesheet.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
                 Spacer(minLength: 0)
                 zoomButton("minus", label: "Zoom out calendar", disabled: hourHeight <= 48) { hourHeight = max(48, hourHeight - 12) }
                 zoomButton("plus", label: "Zoom in calendar", disabled: hourHeight >= 108) { hourHeight = min(108, hourHeight + 12) }
             }
             .accessibilityElement(children: .contain)
-
-            HStack(spacing: 7) {
-                Spacer()
-                Text("Week view · Monday to Sunday")
-            }
-            .font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
         }
         .sheet(item: $selection) { selected in
             switch selected {
@@ -69,29 +71,18 @@ struct DashboardCalendarView: View {
 
     private func dayHeaders(columnWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
-            Text("TIME").font(.system(size: 9, weight: .medium)).tracking(1)
-                .foregroundStyle(KeepTheme.mutedInk).frame(width: gutter)
+            Color.clear.frame(width: gutter, height: 72)
             ForEach(week.days) { day in
                 let isToday = calendar.isDate(day.date, inSameDayAs: today)
-                HStack(spacing: 8) {
-                    Text(day.number).font(KeepTheme.headingFont(size: 24))
-                        .foregroundStyle(isToday ? KeepTheme.surface : KeepTheme.ink)
-                        .frame(width: 38, height: 38)
-                        .background(isToday ? KeepTheme.accentStrong : .clear, in: RoundedRectangle(cornerRadius: 12))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(day.label).font(.system(size: 9, weight: .medium)).tracking(1)
-                        Text(TimesheetDuration.total(total(on: day.id)))
-                            .font(.system(size: 10)).foregroundStyle(KeepTheme.mutedInk).monospacedDigit()
-                    }
-                }
-                .frame(width: columnWidth, height: 68)
-                .background(day.isWeekend ? KeepTheme.paper : .clear)
+                DashboardDayHeader(day: day, isToday: isToday, total: total(on: day.id))
+                    .frame(width: columnWidth, height: 72)
+                    .background(isToday ? KeepTheme.Focus.selection : .clear)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(day.date.formatted(Date.FormatStyle(date: .complete, time: .omitted, calendar: calendar, timeZone: calendar.timeZone)))
                 .accessibilityValue("Recorded time: \(TimesheetDuration.total(total(on: day.id)))\(isToday ? ", today" : "")")
             }
         }
-        .overlay(alignment: .bottom) { Rectangle().fill(KeepTheme.border).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(KeepTheme.Focus.secondary.opacity(0.22)).frame(height: 1) }
     }
 
     private func timeline(width: CGFloat, columnWidth: CGFloat) -> some View {
@@ -99,9 +90,9 @@ struct DashboardCalendarView: View {
             HStack(spacing: 0) {
                 Color.clear.frame(width: gutter)
                 ForEach(week.days) { day in
-                    Rectangle().fill(day.isWeekend ? KeepTheme.paper : KeepTheme.surface)
+                    Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? KeepTheme.Focus.selection : .clear)
                         .frame(width: columnWidth)
-                        .overlay(alignment: .leading) { Rectangle().fill(KeepTheme.border.opacity(0.65)).frame(width: 1) }
+                        .overlay(alignment: .leading) { Rectangle().fill(KeepTheme.Focus.secondary.opacity(0.18)).frame(width: 1) }
                 }
             }
             .accessibilityHidden(true)
@@ -109,12 +100,12 @@ struct DashboardCalendarView: View {
                 ForEach(0..<24, id: \.self) { hour in
                     HStack(alignment: .top, spacing: 0) {
                         Text(String(format: "%02d:00", hour))
-                            .font(.system(size: 10)).monospacedDigit().foregroundStyle(KeepTheme.mutedInk)
+                            .font(.system(size: 12)).monospacedDigit().foregroundStyle(KeepTheme.Focus.secondary)
                             .frame(width: gutter, alignment: .center).padding(.top, 4)
                         VStack(spacing: 0) {
-                            Rectangle().fill(KeepTheme.border.opacity(0.8)).frame(height: 1)
+                            Rectangle().fill(KeepTheme.Focus.secondary.opacity(0.2)).frame(height: 1)
                             Spacer()
-                            Rectangle().fill(KeepTheme.border.opacity(0.35)).frame(height: 1)
+                            Rectangle().fill(KeepTheme.Focus.secondary.opacity(0.07)).frame(height: 1)
                             Spacer()
                         }
                     }
@@ -140,25 +131,22 @@ struct DashboardCalendarView: View {
                             y: min(hourHeight * 24 - 30, CGFloat(block.startMinute) / 60 * hourHeight + 2))
                     .accessibilityLabel("\(block.project.name): \(block.titles.joined(separator: ", "))")
                     .accessibilityValue("\(week.days[dayIndex].label), \(block.startTime) to \(block.endTime), \(block.sessions.count) entries, \(TimesheetDuration.clock(block.seconds)) recorded, \(block.gaps.count) gaps")
-                    .help(block.sessions.count == 1 ? "Edit or delete this recorded session" : "Choose a recorded entry to edit or delete. Shaded gaps contain no recorded time.")
+                    .help(blockHelp(block))
                 }
-            }
-            if !projection.hasSessions {
-                VStack(spacing: 8) {
-                    Text("Your focus finds its place here.").font(KeepTheme.headingFont(size: 22))
-                    Text("Start a timer or add an entry to fill your calendar.").font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
-                }
-                .frame(width: width - gutter, height: hourHeight * 2)
-                .offset(x: gutter, y: hourHeight * 8)
-                .allowsHitTesting(false)
             }
         }
         .frame(width: width, height: hourHeight * 24)
     }
 
+    private func blockHelp(_ block: CalendarProjectBlock) -> String {
+        let action = block.sessions.count == 1 ? "Edit or delete this recorded session" :
+            "Choose a recorded entry to edit or delete. Shaded gaps contain no recorded time."
+        return "\(block.project.name) · \(block.titles.joined(separator: ", "))\n\(block.startTime) – \(block.endTime) · \(TimesheetDuration.clock(block.seconds))\n\(action)"
+    }
+
     private func zoomButton(_ symbol: String, label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 10, weight: .medium)) }
-            .buttonStyle(KeepButtonStyle(emphasis: .quiet)).disabled(disabled)
+        Button(action: action) { Image(systemName: symbol).font(.system(size: 12, weight: .medium)).frame(width: 20, height: 20) }
+            .buttonStyle(.bordered).disabled(disabled)
             .accessibilityLabel(label).help(label)
     }
 }
@@ -168,7 +156,7 @@ private struct CalendarBlockStyle: ButtonStyle {
     @Environment(\.isFocused) private var focused
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? KeepTheme.focusRing : hovered ? KeepTheme.controlBorder : .clear, lineWidth: 2) }
+            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? KeepTheme.Focus.pine : hovered ? KeepTheme.Focus.secondary : .clear, lineWidth: 2) }
             .opacity(configuration.isPressed ? 0.75 : 1)
             .onHover { hovered = $0 }
     }

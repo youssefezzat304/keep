@@ -9,18 +9,28 @@ import SwiftUI
         withExtendedLifetime(delegate) {}
     }
     static func run() async throws {
-        let workspace = StatsPreviewData.workspace(), habits = HabitStore(calendar: workspace.calendar)
+        // A fixed Thursday keeps the browsed week populated even on Mondays.
+        let calendar = Calendar.current
+        guard let date = calendar.date(from: DateComponents(year: 2026, month: 10, day: 8, hour: 15)) else {
+            throw CocoaError(.coderInvalidValue)
+        }
+        let workspace = StatsPreviewData.workspace(now: date), habits = HabitStore(calendar: workspace.calendar)
         let today = workspace.today, day = TaskDay.id(for: today, calendar: workspace.calendar)
         _ = try habits.add(name: "Read and reflect", icon: .book, startDay: day, endDay: nil, goal: .amount(target: 30, unit: .minutes))
         let tasks = DailyTaskStore(archive: TaskArchive(days: [day: [FocusTask(title: "A little research", estimateMinutes: 30), FocusTask(title: "A little research", estimateMinutes: 45)]]), calendar: workspace.calendar, habits: habits)
-        let linked = WorkspaceModel(ledger: workspace.ledger, calendar: workspace.calendar, date: .now, tasks: tasks, habits: habits)
+        let linked = WorkspaceModel(ledger: workspace.ledger, calendar: workspace.calendar, date: today, tasks: tasks, habits: habits)
         defer { workspace.shutdown(); linked.shutdown() }
         let output = URL(fileURLWithPath: "/tmp/keep-dashboard-entry-renders")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         for appearance in [AppAppearance.light, .dark] {
-            for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650))] {
-                for page in [DashboardPage.calendar, .timesheet] {
-                    try await render(DashboardView(workspace: linked, initialPage: page).padding(24).background(KeepTheme.paper).keepAppearance(appearance),
+            for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
+                for page in DashboardPage.allCases {
+                    let dashboard = VStack(spacing: 0) {
+                        NavBar(selection: .dashboard, onSelectFocus: {}, onSelectDashboard: {}, onSelectHabits: {},
+                               onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {}, onEnterZen: {})
+                        DashboardView(workspace: linked, initialPage: page)
+                    }
+                    try await render(dashboard.background(KeepTheme.Focus.canvas).keepAppearance(appearance),
                         size: size, to: output.appendingPathComponent("\(page.rawValue)-\(name)-\(appearance.rawValue).png"))
                 }
                 try await render(CalendarEntryDialog(workspace: linked, initialDate: today).keepAppearance(appearance),
