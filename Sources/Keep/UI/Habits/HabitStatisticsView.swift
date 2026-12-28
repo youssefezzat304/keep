@@ -20,16 +20,16 @@ struct HabitStatisticsView: View {
                     VStack(alignment: .leading, spacing: 12) { heading(for: habit); actions(for: habit) }
                 }
                 if let targets = habit.weeklyTargets {
-                    WeeklyTargetsProgress(targets: targets, amount: Double(store.weeklyAmount(for: habit, today: today)), color: habit.icon.ink(in: environment)) { amount in
+                    WeeklyTargetsProgress(targets: targets, amount: Double(store.weeklyAmount(for: habit, today: today)), color: habit.icon.accent.calendarColors.edge) { amount in
                         habit.weeklyUnit == "minutes" ? TimesheetDuration.total(amount * 60) : "\(Int(amount)) \(habit.weeklyUnit)"
                     }
                 }
                 let stats = store.statistics(for: habit, month: month, today: today)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                    metric("Month total", value: "\(stats.monthlyCompletions)", suffix: "completed days", symbol: "checkmark.circle", accent: .teal, background: KeepTheme.sage)
-                    metric("All time", value: "\(stats.totalCompletions)", suffix: "completed days", symbol: "chart.bar", accent: .denim, background: KeepTheme.mistBlue)
-                    metric("Success rate", value: "\(Int((stats.monthlyRate * 100).rounded()))%", suffix: "\(stats.monthlyScheduled) days due", symbol: "circle.lefthalf.filled", accent: .ochre, background: KeepTheme.highlight)
-                    metric("Current streak", value: "\(stats.currentStreak)", suffix: "Best: \(stats.bestStreak) check-ins", symbol: "flame", accent: .rose, background: FocusProject.Accent.rose.color)
+                    metric("Month total", value: "\(stats.monthlyCompletions)", suffix: "completed days", symbol: "checkmark.circle")
+                    metric("All time", value: "\(stats.totalCompletions)", suffix: "completed days", symbol: "chart.bar")
+                    metric("Success rate", value: "\(Int((stats.monthlyRate * 100).rounded()))%", suffix: "\(stats.monthlyScheduled) days due", symbol: "circle.lefthalf.filled")
+                    metric("Current streak", value: "\(stats.currentStreak)", suffix: "Best: \(stats.bestStreak) check-ins", symbol: "flame")
                         .help("Consecutive scheduled check-ins. Rest days do not break a streak.")
                 }
                 HabitVisualStyle.divider().frame(height: 1)
@@ -39,10 +39,10 @@ struct HabitStatisticsView: View {
                     Text(HabitDates.label(month, calendar: store.calendar, style: .dateTime.month(.wide).year())).font(.system(size: 12, weight: .medium)).lineLimit(1)
                     Spacer(minLength: 0)
                     Button { monthOffset += 1 } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Next statistics month")
-                }.buttonStyle(KeepButtonStyle(emphasis: .quiet))
+                }.buttonStyle(WorkspaceGlassButton())
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 8) {
                     ForEach(Array(HabitDates.weekdayLabels(calendar: store.calendar).enumerated()), id: \.offset) { _, day in
-                        Text(day).font(.system(size: 11)).foregroundStyle(KeepTheme.secondaryInk)
+                        Text(day).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
                     }
                     ForEach(HabitDates.monthGrid(containing: month, calendar: store.calendar), id: \.self) { date in
                         if store.calendar.isDate(date, equalTo: month, toGranularity: .month) {
@@ -51,9 +51,9 @@ struct HabitStatisticsView: View {
                     }
                 }
             } else {
-                Text("Habit overview").font(KeepTheme.headingFont(size: 22))
+                Text("Habit overview").font(.system(size: 20, weight: .semibold))
                 Text("Completion totals, streaks, and a calendar will appear here.")
-                    .font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }.frame(maxWidth: .infinity, alignment: .topLeading)
         .sheet(item: $editingHabit) { habit in
@@ -64,9 +64,9 @@ struct HabitStatisticsView: View {
         HStack(spacing: 10) {
             Image(systemName: habit.icon.rawValue).font(.system(size: 21)).foregroundStyle(habit.icon.ink(in: environment))
             VStack(alignment: .leading, spacing: 4) {
-                Text(habit.name).font(KeepTheme.headingFont(size: 22)).fixedSize(horizontal: false, vertical: true)
+                Text(habit.name).font(.system(size: 20, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 Text(habit.goal.summary + " · " + habit.frequencySummary(calendar: store.calendar))
-                    .font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -80,16 +80,16 @@ struct HabitStatisticsView: View {
                 .disabled(!store.canEdit || !canDelete)
                 .accessibilityLabel("Delete \(habit.name)")
                 .help("Delete habit…")
-        }.buttonStyle(KeepButtonStyle(emphasis: .quiet)).fixedSize()
+        }.buttonStyle(WorkspaceGlassButton()).fixedSize()
     }
-    private func metric(_ title: String, value: String, suffix: String, symbol: String, accent: FocusProject.Accent, background: Color) -> some View {
+    private func metric(_ title: String, value: String, suffix: String, symbol: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Label(title, systemImage: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(KeepTheme.mutedInk)
-            Text(value).font(KeepTheme.headingFont(size: 30)).foregroundStyle(KeepTheme.readableAccent(accent.color, on: [KeepTheme.surface, background], environment: environment))
-            Text(suffix).font(.system(size: 11)).foregroundStyle(KeepTheme.secondaryInk)
+            Label(title, systemImage: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(KeepTheme.Focus.secondary)
+            Text(value).font(.system(size: 30, weight: .semibold)).foregroundStyle(KeepTheme.Focus.ink)
+            Text(suffix).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
         }
         .frame(maxWidth: .infinity, minHeight: 74, alignment: .topLeading)
-        .padding(12).background(background.opacity(0.45), in: RoundedRectangle(cornerRadius: 12))
+        .padding(12).background { WorkspaceGlass(radius: 12) }
         .accessibilityElement(children: .combine)
     }
 }

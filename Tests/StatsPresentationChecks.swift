@@ -83,10 +83,16 @@ import SwiftUI
         _ = NSApplication.shared
         let output = URL(fileURLWithPath: "/tmp/keep-stats-renders")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        // Include today's sessions even when the week has just started.
+        let chartWorkspace = StatsPreviewData.workspace(now: Date.now.addingTimeInterval(86400))
+        defer { chartWorkspace.shutdown() }
         for appearance in [AppAppearance.light, .dark] {
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
                 let prefs = AppPreferences(); prefs.appearance = appearance
-                try await render(AppShellView(initialTab: .stats, workspace: workspace, tasks: tasks, habits: habits, preferences: prefs), size: size,
+                try await render(AppShellView(initialTab: .habits, workspace: workspace, tasks: tasks, habits: habits, preferences: prefs), size: size,
+                    url: output.appendingPathComponent("habits-\(name)-\(appearance.rawValue).png"))
+                prefs.weeklyFocusGoalMinutes = 180
+                try await render(AppShellView(initialTab: .stats, workspace: chartWorkspace, tasks: tasks, habits: habits, preferences: prefs), size: size,
                     url: output.appendingPathComponent("stats-\(name)-\(appearance.rawValue).png"))
             }
         }
@@ -122,7 +128,7 @@ import SwiftUI
             habits: HabitStore(persistence: HabitPersistence(defaults: defaults, key: "bad-habits")), preferences: protected, isVisible: true).keepAppearance(.light).padding(24).background(KeepTheme.paper),
             size: NSSize(width: 680, height: 1500), url: output.appendingPathComponent("stats-errors.png"))
         workspace.shutdown()
-        print("Passed \(checks) Stats preference/model checks; rendered 16 native layouts in \(output.path)")
+        print("Passed \(checks) Stats preference/model checks; rendered 22 native layouts in \(output.path)")
     }
     static func render<V: View>(_ root: V, size: NSSize, url: URL) async throws {
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)

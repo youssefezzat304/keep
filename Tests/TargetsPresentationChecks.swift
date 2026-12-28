@@ -32,7 +32,14 @@ import SwiftUI
         }
         for appearance in [AppAppearance.light, .dark] {
             let preferences = AppPreferences(); preferences.appearance = appearance
+            preferences.weeklyFocusGoalMinutes = 120
             for (label, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
+                for section in [StatsView.Section.goals, .habits] {
+                    try await render(StatsView(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences,
+                                               isVisible: true, initialSection: section)
+                        .background(KeepTheme.Focus.canvas).keepAppearance(appearance),
+                        size: size, to: output.appendingPathComponent("section-\(section.rawValue)-\(label)-\(appearance.rawValue).png"))
+                }
                 try await render(AppShellView(initialTab: .stats, workspace: workspace, tasks: tasks, habits: habits, preferences: preferences), size: size, to: output.appendingPathComponent("stats-\(label)-\(appearance.rawValue).png"))
                 try await render(AppShellView(initialTab: .habits, workspace: workspace, tasks: tasks, habits: habits, preferences: preferences), size: size, to: output.appendingPathComponent("habits-\(label)-\(appearance.rawValue).png"))
             }
@@ -40,8 +47,10 @@ import SwiftUI
             try await render(StatsView(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, isVisible: true, initialQuery: query)
                 .padding(24).background(KeepTheme.paper).keepAppearance(appearance), size: NSSize(width: 1100, height: 3600), to: output.appendingPathComponent("stats-full-\(appearance.rawValue).png"))
             let calendar = StatsSnapshot.calendar(workspace.calendar)
+            var daily = [sampleDate: 8.0 * 3600]
+            daily[TaskDay.id(for: .now, calendar: calendar)] = 2 * 3600
             let activity = FocusActivitySnapshot(range: query.range(now: .now, calendar: calendar), now: .now, calendar: calendar)
-                .filling([sampleDate: 8 * 3600, TaskDay.id(for: .now, calendar: calendar): 2 * 3600])
+                .filling(daily)
             try await render(StatsActivityGrid(snapshot: activity, availableWidth: 620)
                 .padding(22).background(KeepTheme.surface).keepAppearance(appearance), size: NSSize(width: 620, height: 310),
                 to: output.appendingPathComponent("activity-monthly-\(appearance.rawValue).png"))

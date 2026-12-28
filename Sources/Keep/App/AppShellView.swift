@@ -7,7 +7,7 @@ enum WorkspaceTab {
     case stats
     case settings
 
-    var usesLandscape: Bool { self == .focus || self == .dashboard }
+    var usesLandscape: Bool { self != .settings }
 }
 
 struct AppShellView: View {
@@ -101,6 +101,22 @@ struct AppShellView: View {
                         .accessibilityHidden(selectedTab != .settings)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background {
+                        if selectedTab == .habits || selectedTab == .stats {
+                            let poster = MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: false)
+                            poster
+                                .overlay {
+                                    poster.blur(radius: 14, opaque: true).drawingGroup()
+                                        .mask(LinearGradient(stops: [
+                                            .init(color: .black, location: 0.88),
+                                            .init(color: .clear, location: 1)
+                                        ], startPoint: .top, endPoint: .bottom))
+                                }
+                                .overlay(LinearGradient(colors: [KeepTheme.Focus.canvas.opacity(0.96), KeepTheme.Focus.canvas.opacity(0.54), KeepTheme.Focus.canvas.opacity(0.25)],
+                                                        startPoint: .top, endPoint: .bottom))
+                                .allowsHitTesting(false)
+                        }
+                    }
                 }
                 .environment(\.musicArtworkViewport, geometry.size)
                 .padding(selectedTab.usesLandscape ? 0 : 24)

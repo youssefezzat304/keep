@@ -29,6 +29,30 @@ struct WeeklyTargetsFields: View {
     }
 }
 
+struct GoalRing: View {
+    let fraction: Double
+    let color: Color
+    var minimum: Double?
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(KeepTheme.Focus.ink.opacity(0.09), lineWidth: 6)
+            Circle().trim(from: 0, to: min(1, max(0, fraction)))
+                .stroke(color.gradient, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            if let minimum, minimum < 1 {
+                Circle().fill(KeepTheme.Focus.ink).frame(width: 5, height: 5)
+                    .overlay(Circle().stroke(KeepTheme.Focus.canvas, lineWidth: 1))
+                    .offset(y: -31).rotationEffect(.degrees(minimum * 360))
+            }
+            Text(fraction.formatted(.percent.precision(.fractionLength(0))))
+                .font(.system(size: 15, weight: .semibold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6).frame(width: 48)
+        }
+        .frame(width: 62, height: 62).padding(4)
+    }
+}
+
 struct WeeklyTargetsProgress: View {
     let targets: WeeklyTargets
     let amount: Double
@@ -36,26 +60,18 @@ struct WeeklyTargetsProgress: View {
     let format: (Double) -> String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("\(format(amount)) this week").font(.system(size: 14, weight: .medium)).monospacedDigit()
-            HStack {
-                Text("At least \(format(Double(targets.minimum)))")
-                Spacer()
+        HStack(spacing: 16) {
+            GoalRing(fraction: amount / Double(targets.goal), color: color,
+                     minimum: Double(targets.minimum) / Double(targets.goal))
+            VStack(alignment: .leading, spacing: 5) {
+                Text("\(format(amount)) this week").font(.system(size: 15, weight: .semibold))
                 Text("Goal \(format(Double(targets.goal)))")
-            }.font(.system(size: 12)).foregroundStyle(KeepTheme.secondaryInk).monospacedDigit()
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(KeepTheme.mutedWarm)
-                    Capsule().fill(color)
-                        .frame(width: geometry.size.width * min(1, max(0, amount / Double(targets.goal))))
-                    Rectangle().fill(KeepTheme.ink).frame(width: 2, height: 12)
-                        .offset(x: min(max(0, geometry.size.width - 2), geometry.size.width * Double(targets.minimum) / Double(targets.goal)))
+                Text("At least \(format(Double(targets.minimum)))").foregroundStyle(KeepTheme.Focus.secondary)
+                if amount >= Double(targets.minimum) {
+                    Text(amount >= Double(targets.goal) ? "Goal reached" : "Weekly minimum reached")
+                        .foregroundStyle(KeepTheme.Focus.pine)
                 }
-            }.frame(height: 8).accessibilityHidden(true)
-            if amount >= Double(targets.minimum) {
-                Text(amount >= Double(targets.goal) ? "Goal reached" : "Weekly minimum reached")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.secondaryInk)
-            }
+            }.font(.system(size: 12)).monospacedDigit()
         }.accessibilityElement(children: .combine)
     }
 }

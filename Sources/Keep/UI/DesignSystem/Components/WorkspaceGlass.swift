@@ -1,0 +1,43 @@
+import SwiftUI
+
+struct WorkspaceGlass: View {
+    var radius: CGFloat = 20
+    var emphasized = false
+    var tintOpacity: Double = 0.57
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let solid = opaque || contrast == .increased
+        let tint = KeepTheme.Focus.canvas
+        ZStack {
+            shape.fill(tint.opacity(solid ? 1 : emphasized ? 0.72 : tintOpacity))
+            shape.strokeBorder(solid ? KeepTheme.Focus.secondary : .white.opacity(scheme == .dark ? 0.24 : 0.82))
+        }
+        .shadow(color: .black.opacity(emphasized ? 0.13 : 0.06), radius: 5, y: 3)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+struct WorkspaceGlassButton: ButtonStyle {
+    var primary = false
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(primary ? KeepTheme.Focus.onPine : KeepTheme.Focus.ink)
+            .padding(.horizontal, 12).frame(minHeight: 34)
+            .background {
+                if primary { RoundedRectangle(cornerRadius: 9).fill(KeepTheme.Focus.pine) }
+                else { WorkspaceGlass(radius: 9, emphasized: hovered) }
+            }
+            .contentShape(Rectangle())
+            .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
+            .onHover { hovered = $0 }
+    }
+}

@@ -4,7 +4,6 @@ struct StatsActivityGrid: View {
     let snapshot: FocusActivitySnapshot
     let availableWidth: CGFloat
     @State private var inspected: String?
-    @Environment(\.self) private var environment
 
     private var inspection: String? {
         guard let inspected, let day = snapshot.weeks.lazy.flatMap(\.days).first(where: { $0.id == inspected }) else { return nil }
@@ -14,7 +13,7 @@ struct StatsActivityGrid: View {
         "\(day.label): \(TimesheetDuration.total(day.seconds)) recorded focus"
     }
 
-    private var ink: Color { HabitVisualStyle.ink(.fern, in: environment) }
+    private var ink: Color { KeepTheme.Focus.pine }
     private func fill(_ seconds: Double) -> Color {
         let level = FocusActivitySnapshot.intensity(seconds: seconds)
         return ActivityGridStyle.fill(level: level, ink: ink)
@@ -30,7 +29,7 @@ struct StatsActivityGrid: View {
                         VStack(spacing: ActivityGridStyle.tileSpacing) {
                             ForEach(week.days, id: \.id) { day in tile(day, size: size) }
                         }
-                        Text(week.month).font(.system(size: 10)).foregroundStyle(KeepTheme.mutedInk)
+                        Text(week.month).font(.system(size: 10)).foregroundStyle(KeepTheme.Focus.secondary)
                             .fixedSize().frame(width: size, alignment: .leading)
                     }
                 }
@@ -40,14 +39,14 @@ struct StatsActivityGrid: View {
                 HStack { total; Spacer(); legend }
                 VStack(alignment: .leading, spacing: 8) { total; legend }
             }
-            if let inspection { Text(inspection).font(.system(size: 12)).foregroundStyle(KeepTheme.secondaryInk) }
+            if let inspection { Text(inspection).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary) }
         }
         .onChange(of: snapshot.year) { inspected = nil }
     }
     private var title: some View {
-        HStack { Text("Focus activity").font(KeepTheme.headingFont(size: 24)); Text(String(snapshot.year)).font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk) }
+        HStack { Text("Focus activity").font(.system(size: 20, weight: .semibold)); Text(String(snapshot.year)).font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary) }
     }
-    private var total: some View { Text("\(TimesheetDuration.total(snapshot.seconds)) in \(String(snapshot.year))").font(.system(size: 12)).foregroundStyle(KeepTheme.secondaryInk) }
+    private var total: some View { Text("\(TimesheetDuration.total(snapshot.seconds)) in \(String(snapshot.year))").font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary) }
     private var legend: some View {
         HStack(spacing: 4) {
             Text("Less")
@@ -55,7 +54,7 @@ struct StatsActivityGrid: View {
                 RoundedRectangle(cornerRadius: 2).fill(ActivityGridStyle.fill(level: level, ink: ink)).frame(width: 9, height: 9)
             }
             Text("8+ h / day")
-        }.font(.system(size: 10)).foregroundStyle(KeepTheme.mutedInk)
+        }.font(.system(size: 10)).foregroundStyle(KeepTheme.Focus.secondary)
             .accessibilityElement(children: .ignore).accessibilityLabel("Intensity: zero, under two, two to four, four to eight, or eight or more hours per day")
     }
     private func tile(_ day: FocusActivitySnapshot.Day, size: CGFloat) -> some View {

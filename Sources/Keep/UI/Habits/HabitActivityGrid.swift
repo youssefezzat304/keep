@@ -6,7 +6,6 @@ struct HabitActivityGrid: View {
     let today: Date
     let onSelectDay: (Date) -> Void
     let availableWidth: CGFloat
-    @Environment(\.self) private var environment
 
     init(store: HabitStore, today: Date, availableWidth: CGFloat = 740, onSelectDay: @escaping (Date) -> Void) {
         self.store = store
@@ -16,7 +15,7 @@ struct HabitActivityGrid: View {
     }
     private var calendar: Calendar { store.calendar }
     private var year: Int { calendar.component(.year, from: today) }
-    private var color: Color { HabitVisualStyle.ink(.fern, in: environment) }
+    private var color: Color { KeepTheme.Focus.pine }
 
     var body: some View {
         let snapshot = store.activity(today: today)
@@ -25,8 +24,8 @@ struct HabitActivityGrid: View {
         let ink = color
         VStack(alignment: .leading, spacing: ActivityGridStyle.spacing) {
             HStack {
-                Text("Habit activity").font(KeepTheme.headingFont(size: 24))
-                Text(String(year)).font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
+                Text("Habit activity").font(.system(size: 20, weight: .semibold))
+                Text(String(year)).font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
                 Spacer(minLength: 12)
             }
             HStack(alignment: .top, spacing: ActivityGridStyle.tileSpacing) {
@@ -36,20 +35,20 @@ struct HabitActivityGrid: View {
                             ForEach(0..<7) { row in dailyTile(columns[index].days[row], size: size, ink: ink) }
                         }
                         Text(columns[index].month)
-                            .font(.system(size: 10)).foregroundStyle(KeepTheme.mutedInk)
+                            .font(.system(size: 10)).foregroundStyle(KeepTheme.Focus.secondary)
                             .fixedSize().frame(width: size, alignment: .leading)
                     }
                 }
             }.frame(maxWidth: .infinity, alignment: .center)
             HStack {
                 Text("\(snapshot.total) daily goals met in \(String(year))")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.secondaryInk)
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
                 Spacer()
                 HStack(spacing: 4) {
                     Text("Less").font(.system(size: 10))
                     ForEach(0..<5) { level in RoundedRectangle(cornerRadius: 2).fill(fill(level, ink: ink)).frame(width: 9, height: 9) }
                     Text("More").font(.system(size: 10))
-                }.foregroundStyle(KeepTheme.mutedInk)
+                }.foregroundStyle(KeepTheme.Focus.secondary)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Intensity: zero, one, two, three, or four or more habits completed per day")
             }

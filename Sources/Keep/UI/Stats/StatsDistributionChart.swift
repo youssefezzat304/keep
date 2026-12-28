@@ -9,20 +9,19 @@ struct StatsDistributionChart: View {
     @State private var hoveredID: String?
     @State private var inspectedID: String?
     @FocusState private var focused: Bool
-    @Environment(\.self) private var environment
 
     private var total: Double { rows.reduce(0) { $0 + $1.seconds } }
     private var selected: StatsSnapshot.Distribution? {
         rows.first { $0.id == (hoveredID ?? inspectedID) }
     }
-    private var title: String { showsTasks ? "Time by task" : "Where your time went" }
+    private var title: String { showsTasks ? "Time by task" : "Time by project" }
 
     var body: some View {
         let colors = segmentColors
         VStack(alignment: .leading, spacing: 20) {
-            Text(title).font(KeepTheme.headingFont(size: 23))
+            Text(title).font(.system(size: 20, weight: .semibold))
             if rows.isEmpty {
-                Text("Your recorded projects and tasks will appear here.").foregroundStyle(KeepTheme.mutedInk)
+                Text("Your recorded projects and tasks will appear here.").foregroundStyle(KeepTheme.Focus.secondary)
             } else {
                 if compact {
                     VStack(spacing: 20) { ring(colors: colors); legend(colors: colors) }
@@ -42,25 +41,25 @@ struct StatsDistributionChart: View {
 
     private func ring(colors: [String: Color]) -> some View {
         Chart(rows) { row in
-            SectorMark(angle: .value("Recorded focus", row.seconds), innerRadius: .ratio(0.76), outerRadius: .ratio(0.98), angularInset: 3)
-                .cornerRadius(10)
-                .foregroundStyle(colors[row.id] ?? KeepTheme.ink)
+            SectorMark(angle: .value("Recorded focus", row.seconds), innerRadius: .ratio(0.82), outerRadius: .ratio(0.98), angularInset: 1.5)
+                .cornerRadius(5)
+                .foregroundStyle((colors[row.id] ?? KeepTheme.Focus.ink).gradient)
                 .opacity(selected == nil || selected?.id == row.id ? 1 : 0.4)
         }
         .chartLegend(.hidden)
         .chartBackground { _ in
             VStack(spacing: 8) {
                 Text(selected?.name ?? "Total focus")
-                    .font(.system(size: 13, weight: .medium)).foregroundStyle(KeepTheme.secondaryInk)
+                    .font(.system(size: 13, weight: .medium)).foregroundStyle(KeepTheme.Focus.secondary)
                     .lineLimit(3).multilineTextAlignment(.center)
                 Text(TimesheetDuration.total(selected?.seconds ?? total))
-                    .font(KeepTheme.headingFont(size: 32)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+                    .font(.system(size: 25, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                 if let selected {
                     Text("\(percentage(selected))%")
-                        .font(.system(size: 13)).foregroundStyle(KeepTheme.secondaryInk).monospacedDigit()
+                        .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).monospacedDigit()
                 }
             }
-            .frame(width: 170)
+            .frame(width: compact ? 122 : 150)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
@@ -81,7 +80,7 @@ struct StatsDistributionChart: View {
                 }
             }
         }
-        .frame(width: compact ? 230 : 270, height: compact ? 230 : 270)
+        .frame(width: compact ? 180 : 218, height: compact ? 180 : 218)
         .focusable().focused($focused).focusEffectDisabled()
         .overlay {
             RoundedRectangle(cornerRadius: 12)
@@ -109,17 +108,17 @@ struct StatsDistributionChart: View {
             ForEach(rows) { row in
                 Button { onSelect(row) } label: {
                     HStack(spacing: 12) {
-                        Circle().fill(colors[row.id] ?? KeepTheme.ink).frame(width: 10, height: 10).accessibilityHidden(true)
+                        Circle().fill(colors[row.id] ?? KeepTheme.Focus.ink).frame(width: 10, height: 10).accessibilityHidden(true)
                         Text(row.name).font(.system(size: 14, weight: .medium))
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 12)
                         VStack(alignment: .trailing, spacing: 4) {
                             Text("\(percentage(row))%").font(.system(size: 14, weight: .medium))
-                            Text(TimesheetDuration.total(row.seconds)).font(.system(size: 12)).foregroundStyle(KeepTheme.secondaryInk)
+                            Text(TimesheetDuration.total(row.seconds)).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
                         }.monospacedDigit().fixedSize()
                     }
                     .padding(.horizontal, 10).padding(.vertical, 10)
-                    .background(selected?.id == row.id ? KeepTheme.mutedWarm : .clear, in: RoundedRectangle(cornerRadius: 12))
+                    .background(selected?.id == row.id ? KeepTheme.Focus.selection : .clear, in: RoundedRectangle(cornerRadius: 12))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -142,7 +141,7 @@ struct StatsDistributionChart: View {
         let accents: [FocusProject.Accent] = [.terracotta, .sage, .mistBlue, .butter, .plum, .teal, .rose, .honey, .denim, .olive]
         return Dictionary(uniqueKeysWithValues: rows.sorted { $0.id < $1.id }.enumerated().map { index, row in
             let accent = showsTasks ? accents[index % accents.count] : FocusProject.Accent(rawValue: row.accent) ?? .neutral
-            return (row.id, KeepTheme.readableAccent(accent.color, on: [KeepTheme.surface, KeepTheme.mutedWarm], environment: environment))
+            return (row.id, accent.calendarColors.edge)
         })
     }
 
@@ -156,7 +155,7 @@ struct StatsDistributionChart: View {
         let x = point.x - frame.midX, y = point.y - frame.midY
         let radius = min(frame.width, frame.height) / 2
         let distance = hypot(x, y)
-        guard radius > 0, distance >= radius * 0.76, distance <= radius * 0.98, total > 0 else { return nil }
+        guard radius > 0, distance >= radius * 0.82, distance <= radius * 0.98, total > 0 else { return nil }
         // Charts starts at twelve o’clock and proceeds clockwise.
         let angle = (atan2(y, x) + .pi / 2 + 2 * .pi).truncatingRemainder(dividingBy: 2 * .pi)
         let value = angle / (2 * .pi) * total

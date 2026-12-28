@@ -11,7 +11,7 @@ enum ActivityGridStyle {
     }
 
     static func fill(level: Int, ink: Color) -> Color {
-        level == 0 ? KeepTheme.mutedWarm : ink.opacity([0, 0.3, 0.5, 0.75, 1][min(4, max(0, level))])
+        level == 0 ? KeepTheme.Focus.secondary.opacity(0.10) : ink.opacity([0, 0.37, 0.59, 0.8, 1][min(4, max(0, level))])
     }
 }
 

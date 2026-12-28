@@ -18,10 +18,10 @@ struct HabitTrackerView: View {
             KeepScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     HStack {
-                        Text("Habit tracker").font(KeepTheme.headingFont(size: 36))
+                        Text("Habits").font(.system(size: 34, weight: .bold))
                         Spacer(minLength: 12)
                         Button { showsCreation = true } label: { Label("Add habit", systemImage: "plus") }
-                            .buttonStyle(KeepButtonStyle(emphasis: .primary)).disabled(!store.canEdit)
+                            .buttonStyle(WorkspaceGlassButton(primary: true)).disabled(!store.canEdit)
                     }
                     if let error = store.persistenceError ?? store.recordingError {
                         HStack {
@@ -35,14 +35,15 @@ struct HabitTrackerView: View {
                             weekSelection.select(date, today: today, calendar: store.calendar)
                         }
                         HabitVisualStyle.divider().frame(height: 1)
-                        if geometry.size.width >= 900 {
+                        if geometry.size.width >= 960 {
+                            let weekWidth = max(480, (geometry.size.width - 76) / 2)
                             HStack(alignment: .top, spacing: 36) {
-                                weekProgress.frame(width: 480)
-                                statistics.frame(maxWidth: 560, alignment: .topLeading)
+                                weekProgress.frame(width: weekWidth)
+                                statistics.frame(maxWidth: .infinity, alignment: .topLeading)
                             }
                             .overlay(alignment: .leading) {
                                 HabitVisualStyle.divider(vertical: true).frame(width: 1)
-                                    .padding(.vertical, 8).offset(x: 498)
+                                    .padding(.vertical, 8).offset(x: weekWidth + 18)
                             }
                             .frame(maxWidth: .infinity, alignment: .center)
                         } else {
@@ -51,16 +52,13 @@ struct HabitTrackerView: View {
                             statistics
                         }
                     }
-                    .cardStyle()
-                    .overlay {
-                        RoundedRectangle(cornerRadius: KeepTheme.cardRadius).strokeBorder(KeepTheme.border.opacity(0.6), lineWidth: 1)
-                            .allowsHitTesting(false)
-                    }
-
+                    .padding(20)
+                    .background { WorkspaceGlass() }
                 }.padding(.bottom, 4).frame(width: geometry.size.width, alignment: .topLeading)
             }
         }
-        .foregroundStyle(KeepTheme.ink).tint(KeepTheme.accentStrong)
+        .padding(20)
+        .foregroundStyle(KeepTheme.Focus.ink).tint(KeepTheme.Focus.pine)
         .sheet(isPresented: $showsCreation) { HabitCreationDialog(store: store, today: today) }
         .sheet(item: $logSelection) { selection in HabitAmountDialog(selection: selection, store: store, today: today) }
         .sheet(item: $deletion) { habit in

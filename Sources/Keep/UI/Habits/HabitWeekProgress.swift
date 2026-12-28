@@ -21,52 +21,49 @@ struct HabitWeekProgress: View {
             }
             if store.habits.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("No habits yet.").font(KeepTheme.headingFont(size: 22))
-                    Text("Add your first habit to start tracking daily progress.").font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
+                    Text("No habits yet.").font(.system(size: 20, weight: .semibold))
+                    Text("Add your first habit to start tracking daily progress.").font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
                 }.frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading).padding(.top, 12)
             } else {
-                KeepScrollView(.horizontal) {
-                    VStack(spacing: 8) {
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        Text("HABIT").font(.system(size: 10, weight: .medium)).tracking(1)
+                            .foregroundStyle(KeepTheme.Focus.secondary).frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
+                        ForEach(days, id: \.self) { date in dayHeader(date) }
+                    }.padding(.horizontal, 8).padding(.bottom, 8)
+                    ForEach(store.habits) { habit in
                         HStack(spacing: 8) {
-                            Text("HABIT").font(.system(size: 10, weight: .medium)).tracking(1)
-                                .foregroundStyle(KeepTheme.mutedInk).frame(minWidth: 160, maxWidth: .infinity, alignment: .leading)
-                            ForEach(days, id: \.self) { date in dayHeader(date) }
-                        }.padding(.horizontal, 8).padding(.bottom, 8)
-                        ForEach(store.habits) { habit in
-                            HStack(spacing: 8) {
-                                Button { onSelect(habit) } label: {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: habit.icon.rawValue).font(.system(size: 16)).foregroundStyle(habit.icon.ink(in: environment))
-                                            .frame(width: 32, height: 32)
-                                            .background(habit.icon.accent.color.opacity(0.22), in: Circle())
-                                        VStack(alignment: .leading, spacing: 4) {
-                                            Text(habit.name).font(.system(size: 14, weight: .medium)).lineLimit(2)
-                                            Text(habit.goal.summary).font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
-                                        }
-                                    }.frame(minWidth: 160, maxWidth: .infinity, minHeight: 48, alignment: .leading)
-                                }
-                                .buttonStyle(HabitLabelButtonStyle()).help("View \(habit.name) statistics")
-                                .accessibilityLabel("View statistics for \(habit.name)")
-                                .accessibilityAddTraits(selectedID == habit.id ? .isSelected : [])
-                                ForEach(days, id: \.self) { date in
-                                    HabitDayControl(store: store, habit: habit, date: date, today: today, onLogAmount: onLogAmount)
-                                }
+                            Button { onSelect(habit) } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: habit.icon.rawValue).font(.system(size: 16)).foregroundStyle(habit.icon.ink(in: environment))
+                                        .frame(width: 32, height: 32)
+                                        .background(habit.icon.accent.color.opacity(0.22), in: Circle())
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(habit.name).font(.system(size: 14, weight: .medium)).lineLimit(2)
+                                        Text(habit.goal.summary).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
+                                    }
+                                }.frame(minWidth: 160, maxWidth: .infinity, minHeight: 48, alignment: .leading)
                             }
-                            .padding(.vertical, 10).padding(.horizontal, 8)
-                            .background(habit.icon.accent.color.opacity(selectedID == habit.id ? 0.22 : 0.08), in: RoundedRectangle(cornerRadius: 12))
-                            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(selectedID == habit.id ? habit.icon.ink(in: environment).opacity(0.6) : KeepTheme.border.opacity(0.35), lineWidth: 1).allowsHitTesting(false) }
+                            .buttonStyle(HabitLabelButtonStyle()).help("View \(habit.name) statistics")
+                            .accessibilityLabel("View statistics for \(habit.name)")
+                            .accessibilityAddTraits(selectedID == habit.id ? .isSelected : [])
+                            ForEach(days, id: \.self) { date in
+                                HabitDayControl(store: store, habit: habit, date: date, today: today, onLogAmount: onLogAmount)
+                            }
                         }
-                    }.padding(2).frame(width: 480)
-                }
+                        .padding(.vertical, 10).padding(.horizontal, 8)
+                        .background { WorkspaceGlass(radius: 12, emphasized: selectedID == habit.id) }
+                    }
+                }.padding(2).frame(minWidth: 480, maxWidth: .infinity)
             }
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
     private var title: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(isCurrentWeek ? "Current week progress" : "Week progress").font(KeepTheme.headingFont(size: 23))
+            Text(isCurrentWeek ? "Current week progress" : "Week progress").font(.system(size: 20, weight: .semibold))
             if let first = days.first, let last = days.last {
                 Text(HabitDates.label(first, calendar: store.calendar, style: .dateTime.day().month(.abbreviated)) + " – " + HabitDates.label(last, calendar: store.calendar, style: .dateTime.day().month(.abbreviated)))
-                    .font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
+                    .font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
             }
         }
     }
@@ -75,7 +72,7 @@ struct HabitWeekProgress: View {
             Button(action: previousWeek) { Image(systemName: "chevron.left") }.accessibilityLabel("Previous habit week")
             if !isCurrentWeek { Button("Today", action: goToToday) }
             Button(action: nextWeek) { Image(systemName: "chevron.right") }.accessibilityLabel("Next habit week")
-        }.buttonStyle(KeepButtonStyle(emphasis: .quiet))
+        }.buttonStyle(WorkspaceGlassButton())
     }
     private func dayHeader(_ date: Date) -> some View {
         let day = TaskDay.id(for: date, calendar: store.calendar)
@@ -86,13 +83,13 @@ struct HabitWeekProgress: View {
             Text(HabitDates.label(date, calendar: store.calendar, style: .dateTime.weekday(.abbreviated))).font(.system(size: 9))
             Text(String(store.calendar.component(.day, from: date))).font(.system(size: 12, weight: .medium))
             ZStack {
-                Circle().stroke(KeepTheme.mutedWarm, lineWidth: 3)
+                Circle().stroke(KeepTheme.Focus.secondary.opacity(0.25), lineWidth: 3)
                 Circle().trim(from: 0, to: total > 0 ? CGFloat(completed) / CGFloat(total) : 0)
                     .stroke(HabitVisualStyle.ink(.teal, in: environment), style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
                 Text(total == 0 ? "—" : "\(completed)").font(.system(size: 9, weight: .medium))
             }.frame(width: 23, height: 23)
         }
-        .frame(width: 32).foregroundStyle(store.calendar.isDate(date, inSameDayAs: today) ? HabitVisualStyle.ink(.teal, in: environment) : KeepTheme.mutedInk)
+        .frame(width: 32).foregroundStyle(store.calendar.isDate(date, inSameDayAs: today) ? HabitVisualStyle.ink(.teal, in: environment) : KeepTheme.Focus.secondary)
         .accessibilityElement(children: .ignore).accessibilityLabel("\(HabitDates.label(date, calendar: store.calendar, style: .dateTime.weekday(.wide).day().month(.wide).year())), \(completed) of \(total) habits complete")
     }
 }
@@ -138,7 +135,7 @@ struct HabitDayControl: View {
                     Circle().strokeBorder(KeepTheme.controlBorder, lineWidth: 2)
                 }
             }
-            .foregroundStyle(complete ? KeepTheme.surface : KeepTheme.ink).frame(width: 30, height: 30)
+            .foregroundStyle(complete ? KeepTheme.surface : KeepTheme.Focus.ink).frame(width: 30, height: 30)
         }
         .buttonStyle(HabitCircleButtonStyle()).disabled(!enabled).opacity(enabled ? 1 : 0.6)
         .accessibilityLabel("\(habit.name), \(HabitDates.label(date, calendar: store.calendar, style: .dateTime.weekday(.wide).day().month(.wide).year()))")

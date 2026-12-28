@@ -2,19 +2,6 @@
 
 Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` for documentation ownership and retention rules.
 
-### D099 — Confirmed habit deletion (2026-10-19)
-
-- [USER] Add a habit delete button and a warning before deletion.
-- [CODE] The selected habit overview exposes Delete beside Edit with a responsive action row. A themed confirmation names the habit, warns that its check-ins/streaks and recurring task rows are removed permanently, and offers Cancel/Escape. Recorded focus time remains in Timesheet/Calendar. WorkspaceModel settles recording before deleting; an active habit becomes an unlinked task with its displayed name preserved, and timers continue. HabitStore removes the definition, manual logs and consumed completion markers, invalidates progress/activity caches and persists through the existing protected store.
-- [TOOL] Ad hoc Xcode build and 188 deletion, habit and task-integration checks passed, including persistence, protected corrupt archives, cache invalidation, concurrent timers and preserved historical recording. Ten native layouts rendered across default/narrow/wide and light/dark. Inspected default/narrow tracker layouts and both warning appearances; an isolated app verified the Delete route and Escape cancellation without touching live data. macOS 15 execution and distribution signing were not exercised.
-
-### D100 — Shared Calendar block editing and remembered Dashboard view (2026-10-22)
-
-- [USER] Thin the menu-bar scrollbar, tint Quit reddish, edit Timesheet time through Calendar blocks instead of daily duration entry, remove the duration-format helper, and persist the last Dashboard view. Preserve older untimed adjustments separately.
-- [CODE] Timesheet cells now open the day's project runs, grouped from the whole day using Calendar's rules before filtering by project. Blocks share Calendar's individual session editor/delete action; new entries preselect the cell's project/date. Older untimed positive/negative corrections remain visible separately and retain the existing delta semantics. No timestamps are inferred or saved time discarded.
-- [CODE] Dashboard page is an optional validated local preference shared across windows and reloads; older settings default to Timesheet. Navigation remains device-local through portable backup restore. Menu-bar lists use a three-point indicator over native SwiftUI scrolling, with a wider drag target and accessibility adjustment; the Quit icon uses the existing warm red accent.
-- [TOOL] Ad hoc Xcode build and 308 focused/regression checks passed across shared day blocks, session edits/deletion/addition, preserved positive/negative adjustments, reload, navigation migration/new-process persistence, corrected goals, Calendar grouping and menu-bar sizing/preferences. Forty-four native layouts rendered, including default/narrow and light/dark. Native input verified Timesheet-to-session editing and saved totals, plus Calendar selection after Dashboard recreation. Inspected the slim indicator and its exposed accessibility actions. Drag scrolling, macOS 15 execution and distribution signing were not exercised.
-
 ### D101 — Complete data exports and protected imports (2026-10-23)
 
 - [USER] Add Export all and date-range/all-information imports, merge records with explicit conflict review, include habits/goals and saved Audius channels, and save a verified local recovery file before replacing information. App configuration stays local; current timers stop before application while music continues.
@@ -63,3 +50,13 @@ Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` f
 
 - [USER] Keep the wallpaper visible through blur behind the timer, superseding the canvas fade in the Focus style guidance.
 - [CODE] The timer pane owns the artwork. A tinted, blurred still fades into the player area, with one live video layer and an opaque fallback for reduced transparency or increased contrast.
+
+### D109 — Frosted Habits and Stats (2026-12-28)
+
+- [USER] Apply the neutral glass widget designs to Habits and Stats.
+- [CODE] Both pages share a blurred wallpaper poster and translucent surfaces with opaque accessibility fallbacks. Stats leads with summary metrics and charts, retaining detailed reports below. Weekly goal progress uses the current week across projects and falls back to active days when no goal is set.
+
+### D110 — Stats sections and shared target rings (2026-12-28)
+
+- [USER] Organize Stats into Overview, Goals and Habits with compact glass widgets and updated chart colors.
+- [CODE] Sections share one query and reset the scroll position on switching. Goal rings show weekly progress with a minimum marker when it differs from the goal. Charts and rings reuse Calendar accents without changing saved projects.

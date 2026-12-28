@@ -10,13 +10,12 @@ struct StatsBarChart: View {
     }
     let title: String
     let points: [Point]
-    var color: Color = KeepTheme.accentStrong
+    var color: Color = KeepTheme.Focus.pine
     var plotHeight: CGFloat = 190
     var subtitle: String?
     @State private var selected: String?
     @State private var hovered: String?
     @FocusState private var focused: Bool
-    @Environment(\.self) private var environment
 
     private var inspectedID: String? { hovered ?? selected }
     private var selectedPoint: Point? { points.first { String($0.id) == inspectedID } }
@@ -35,21 +34,21 @@ struct StatsBarChart: View {
         let scaleRange: [Color] = projects.isEmpty ? [color] : projects.map { projectColors[$0.id] ?? color }
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(KeepTheme.headingFont(size: 23))
-                if let subtitle { Text(subtitle).font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk) }
+                Text(title).font(.system(size: 20, weight: .semibold))
+                if let subtitle { Text(subtitle).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary) }
             }
             Chart {
                 ForEach(points) { point in
                     if point.projects.isEmpty {
-                        BarMark(x: .value("Period", String(point.id)), y: .value("Hours", point.seconds / 3600), width: .ratio(0.65))
-                            .foregroundStyle(color).cornerRadius(4)
+                        BarMark(x: .value("Period", String(point.id)), y: .value("Hours", point.seconds / 3600), width: .ratio(0.52))
+                            .foregroundStyle(color.gradient).cornerRadius(7)
                             .opacity(inspectedID == nil || inspectedID == String(point.id) ? 1 : 0.45)
                             .accessibilityLabel(point.label)
                             .accessibilityValue(TimesheetDuration.total(point.seconds))
                     } else {
                         ForEach(point.projects) { project in
-                            BarMark(x: .value("Period", String(point.id)), y: .value("Hours", project.seconds / 3600), width: .ratio(0.65))
-                                .foregroundStyle(by: .value("Project", project.id))
+                            BarMark(x: .value("Period", String(point.id)), y: .value("Hours", project.seconds / 3600), width: .ratio(0.52))
+                                .foregroundStyle(by: .value("Project", project.id)).cornerRadius(6)
                                 .opacity(inspectedID == nil || inspectedID == String(point.id) ? 1 : 0.45)
                                 .accessibilityLabel("\(point.label), \(project.name)")
                                 .accessibilityValue("\(TimesheetDuration.total(project.seconds)), \(percentage(project, in: point)) percent of the period")
@@ -58,12 +57,12 @@ struct StatsBarChart: View {
                 }
                 if let point = selectedPoint {
                     RuleMark(x: .value("Period", String(point.id)))
-                        .foregroundStyle(KeepTheme.mutedInk)
+                        .foregroundStyle(KeepTheme.Focus.secondary)
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .accessibilityHidden(true)
                 }
             }
-            .chartForegroundStyleScale(domain: scaleDomain, range: scaleRange)
+            .chartForegroundStyleScale(domain: scaleDomain, range: scaleRange.map(\.gradient))
             .chartLegend(.hidden)
             .chartXSelection(value: $selected)
             .chartOverlay { proxy in
@@ -100,7 +99,7 @@ struct StatsBarChart: View {
             }
             .chartYAxis {
                 AxisMarks(position: .leading) {
-                    AxisGridLine()
+                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [3, 4]))
                     AxisValueLabel(anchor: .trailing)
                 }
             }
@@ -120,7 +119,7 @@ struct StatsBarChart: View {
                     ForEach(projects) { project in
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Circle().fill(projectColors[project.id] ?? color).frame(width: 9, height: 9).accessibilityHidden(true)
-                            Text(project.name).font(.system(size: 12)).foregroundStyle(KeepTheme.secondaryInk)
+                            Text(project.name).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
@@ -146,14 +145,14 @@ struct StatsBarChart: View {
         }
         .frame(width: point.projects.isEmpty ? nil : width)
         .fixedSize(horizontal: false, vertical: true)
-        .foregroundStyle(KeepTheme.ink).padding(10)
+        .foregroundStyle(KeepTheme.Focus.ink).padding(10)
         .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 10))
         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(KeepTheme.border) }
     }
 
     private func projectColor(_ project: StatsSnapshot.BucketProject) -> Color {
         let accent = FocusProject.Accent(rawValue: project.accent) ?? .neutral
-        return KeepTheme.readableAccent(accent.color, on: [KeepTheme.paper, KeepTheme.surface, KeepTheme.mutedWarm], environment: environment)
+        return accent.calendarColors.edge
     }
 
     private func percentage(_ project: StatsSnapshot.BucketProject, in point: Point) -> Int {
