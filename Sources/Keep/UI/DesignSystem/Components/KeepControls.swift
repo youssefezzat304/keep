@@ -4,24 +4,26 @@ import SwiftUI
 struct KeepButtonStyle: ButtonStyle {
     enum Emphasis { case primary, secondary, quiet, informational, success }
     var emphasis: Emphasis = .secondary
+    var cornerRadius: CGFloat = 10
     @Environment(\.isEnabled) private var enabled
     @Environment(\.isFocused) private var focused
     @State private var hovered = false
 
     func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius)
         configuration.label
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(ink)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .background(fill, in: RoundedRectangle(cornerRadius: 10))
+            .background(fill, in: shape)
             .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(focused ? KeepTheme.focusRing : emphasis == .quiet ? .clear : KeepTheme.border,
-                                  lineWidth: focused ? 2 : 1)
+                shape.strokeBorder(focused ? KeepTheme.focusRing : emphasis == .quiet ? .clear : KeepTheme.border,
+                                   lineWidth: focused ? 2 : 1)
+                    .allowsHitTesting(false)
             }
             .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
-            .contentShape(RoundedRectangle(cornerRadius: 10))
+            .contentShape(shape)
             .onHover { hovered = $0 }
     }
 

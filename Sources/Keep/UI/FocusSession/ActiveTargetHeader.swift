@@ -12,7 +12,7 @@ struct ActiveTargetHeader: View {
     @FocusState private var focusedField: Field?
 
     private enum Field: Hashable {
-        case project, task, startBoth
+        case project, task
     }
 
     private var selectedProject: FocusProject? { workspace.selectedProject }
@@ -144,7 +144,7 @@ struct ActiveTargetHeader: View {
                 }
             }
 
-            startBothButton
+            CombinedTimerButton(workspace: workspace, beforeAction: { finishEditing() }, isDocked: false)
         }
         .padding(14)
         .frame(width: 450)
@@ -154,25 +154,6 @@ struct ActiveTargetHeader: View {
                 .strokeBorder(KeepTheme.border, lineWidth: 1)
                 .allowsHitTesting(false)
         }
-    }
-
-    private var startBothButton: some View {
-        let bothRunning = workspace.bothTimersRunning(at: workspace.displayInstant)
-        let isBreak = workspace.pomodoro.interval == .rest
-        return Button {
-            finishEditing()
-            if bothRunning { workspace.stopBothTimers() }
-            else { workspace.startBothTimers() }
-        } label: {
-            Label(bothRunning ? "Stop both" : isBreak ? "Start focus + flow" : "Start both",
-                  systemImage: bothRunning ? "stop.fill" : "play.fill")
-                .fixedSize()
-        }
-        .buttonStyle(KeepButtonStyle(emphasis: .quiet))
-        .focused($focusedField, equals: .startBoth)
-        .disabled(!workspace.canTrack)
-        .accessibilityLabel(bothRunning ? "Stop both timers" : isBreak ? "End the Pomodoro break and start focus and flow" : "Start or resume both timers")
-        .help(bothRunning ? "Stop both timers and keep their current time" : "Start or resume focus and flow without resetting running timers. Flow records overlapping time once.")
     }
 }
 

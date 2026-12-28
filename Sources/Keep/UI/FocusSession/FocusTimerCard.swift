@@ -133,16 +133,22 @@ struct FocusTimerCard: View {
     }
 
     private func controlRow(phase: FocusTimer.Phase, longBreakDue: Bool, upcomingBreakDuration: TimeInterval, includeBreak: Bool) -> some View {
-        HStack(spacing: 10) {
+        let actionTitle = switch phase {
+        case .running: "Pause"
+        case .stopped: "Continue"
+        case .completed: "Focus again"
+        case .idle: "Play"
+        }
+        return HStack(spacing: 10) {
             PrimaryButton(
-                buttonTitle: phase == .running ? "Stop" : phase == .stopped ? "Continue" : phase == .completed ? "Focus again" : "Play",
-                systemImage: phase == .running ? "stop.fill" : "play.fill"
+                buttonTitle: actionTitle,
+                systemImage: phase == .running ? "pause.fill" : "play.fill"
             ) {
                 if phase == .running { onStop() } else { onPlay() }
             }
             .disabled(!canPlay)
-            .accessibilityLabel(phase == .completed ? "Start a new Pomodoro focus interval" : "\(phase == .running ? "Stop" : "Play") \(isBreak ? "Pomodoro break" : isPomodoro ? "Pomodoro" : "flow timer")")
-            .help(phase == .completed ? "Start a new focus interval" : phase == .running ? "Stop and keep the current time" : "Start or continue this timer")
+            .accessibilityLabel(phase == .completed ? "Start a new Pomodoro focus interval" : "\(actionTitle) \(isBreak ? "Pomodoro break" : isPomodoro ? "Pomodoro" : "flow timer")")
+            .help(phase == .completed ? "Start a new focus interval" : phase == .running ? "Pause and keep the current time" : "Start or continue this timer")
 
             Button(action: onReset) {
                 Image(systemName: "arrow.counterclockwise")
@@ -207,7 +213,7 @@ struct FocusTimerCard: View {
         return switch phase {
         case .idle: "Ready when you are"
         case .running: isPomodoro ? "One thing at a time" : "In your own time"
-        case .stopped: "Stopped · continue whenever you're ready"
+        case .stopped: "Paused · continue whenever you're ready"
         case .completed: timer.nextBreakIsLong ? "Nicely done. Time for a longer breather." : "Nicely done. Time for a breather."
         }
     }

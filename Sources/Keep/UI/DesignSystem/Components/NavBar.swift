@@ -43,7 +43,8 @@ struct NavBar: View {
                 .font(.system(size: 13, weight: isSelected ? .medium : .regular))
                 .padding(.horizontal, isCompact ? 12 : 14)
                 .frame(height: 36)
-                .background(isSelected ? KeepTheme.mutedWarm : .clear, in: RoundedRectangle(cornerRadius: 10))
+                .background(isSelected ? KeepTheme.mutedWarm.mix(with: KeepTheme.highlight, by: 0.55) : .clear,
+                            in: RoundedRectangle(cornerRadius: 10))
                 .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(.plain)

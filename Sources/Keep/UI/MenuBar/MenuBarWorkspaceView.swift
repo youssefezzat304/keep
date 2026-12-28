@@ -122,36 +122,17 @@ struct MenuBarWorkspaceView: View {
         }
     }
 
-    private var startBothButton: some View {
-        let instant = workspace.displayInstant
-        let bothRunning = workspace.bothTimersRunning(at: instant)
-        let isBreak = workspace.pomodoro.interval == .rest
-        return Button {
-            if bothRunning { workspace.stopBothTimers() }
-            else { workspace.startBothTimers() }
-        } label: {
-            Label(bothRunning ? "Stop both" : isBreak ? "Start focus + flow" : "Start both",
-                  systemImage: bothRunning ? "stop.fill" : "play.fill")
-                .fixedSize()
-        }
-        .buttonStyle(KeepButtonStyle(emphasis: .quiet))
-        .disabled(!workspace.canTrack)
-        .accessibilityLabel(bothRunning ? "Stop both timers" : isBreak ? "End the Pomodoro break and start focus and flow" : "Start or resume both timers")
-        .help(bothRunning ? "Stop both timers and keep their current time" : "Start or resume focus and flow without resetting running timers")
-    }
-
     private var timerControls: some View {
         TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 0.25,
                                 paused: workspace.pomodoro.phase() != .running && workspace.flow.phase() != .running)) { _ in
             let instant = ContinuousClock.now
             VStack(spacing: 10) {
-                if preferences.showPomodoroTimer { timerRow(workspace.pomodoro, at: instant) }
-                if preferences.showFlowTimer { timerRow(workspace.flow, at: instant) }
-                if preferences.showPomodoroTimer && preferences.showFlowTimer {
-                    HStack {
-                        startBothButton
-                        Spacer(minLength: 0)
+                VStack(spacing: -6) {
+                    if preferences.showPomodoroTimer { timerRow(workspace.pomodoro, at: instant) }
+                    if preferences.showPomodoroTimer && preferences.showFlowTimer {
+                        CombinedTimerButton(workspace: workspace).zIndex(1)
                     }
+                    if preferences.showFlowTimer { timerRow(workspace.flow, at: instant) }
                 }
                 if preferences.showPomodoroTimer && workspace.pomodoro.interval == .focus && workspace.pomodoro.phase(at: instant) == .completed {
                     HStack {
@@ -167,7 +148,9 @@ struct MenuBarWorkspaceView: View {
     }
 
     private func timerRow(_ timer: FocusTimer, at instant: ContinuousClock.Instant) -> some View {
-        let running = timer.phase(at: instant) == .running
+        let phase = timer.phase(at: instant)
+        let running = phase == .running
+        let actionTitle = running ? "Pause" : phase == .stopped ? "Continue" : "Play"
         let title = timer.mode == .flow ? "Flow" : timer.interval == .rest ? "Pomodoro break" : "Pomodoro"
         return HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
@@ -180,19 +163,19 @@ struct MenuBarWorkspaceView: View {
             Button {
                 if running { workspace.stop(timer.mode) } else { workspace.play(timer.mode) }
             } label: {
-                Label(running ? "Stop" : timer.phase(at: instant) == .stopped ? "Continue" : "Play", systemImage: running ? "stop.fill" : "play.fill")
+                Label(actionTitle, systemImage: running ? "pause.fill" : "play.fill")
                     .frame(minWidth: 70)
             }
             .buttonStyle(KeepButtonStyle(emphasis: .secondary))
-            .accessibilityLabel("\(running ? "Stop" : "Start or resume") \(title)")
-            .help(running ? "Stop and keep the current time" : "Start or continue this timer")
+            .accessibilityLabel("\(actionTitle) \(title)")
+            .help(running ? "Pause and keep the current time" : "Start or continue this timer")
             .disabled(!workspace.canTrack)
             Button { workspace.reset(timer.mode) } label: {
                 Image(systemName: "arrow.counterclockwise").frame(width: 12)
             }
             .buttonStyle(KeepButtonStyle(emphasis: .quiet))
             .accessibilityLabel("Reset \(title)").help("Reset \(title)")
-            .disabled(!workspace.canTrack || timer.phase(at: instant) == .idle)
+            .disabled(!workspace.canTrack || phase == .idle)
         }
         .padding(10)
         .background(KeepTheme.defaultTimerSurface(mode: timer.mode, isBreak: timer.interval == .rest),
