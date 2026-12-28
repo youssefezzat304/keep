@@ -6,6 +6,8 @@ struct MusicPlayerCard: View {
     var wallpapers = WallpaperLibrary()
     var onEnterZen: (() -> Void)? = nil
     var wallpaperIsActive = true
+    var inFocus = false
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var showsSavedChannels = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -13,6 +15,73 @@ struct MusicPlayerCard: View {
     private var isFavorite: Bool { favoriteTarget.map { target in preferences.snapshot.channels.contains { $0.id == target.id } } ?? false }
 
     var body: some View {
+        if inFocus {
+            focusPlayer
+        } else {
+            standardPlayer
+        }
+    }
+
+    private var focusPlayer: some View {
+        ZStack(alignment: .bottom) {
+            if preferences.wallpaperSource == .cozy {
+                GeometryReader { geo in
+                    Image("FocusForest").resizable().scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height).clipped()
+                        .accessibilityHidden(true)
+                }
+            } else {
+                MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: wallpaperIsActive)
+            }
+            LinearGradient(stops: [.init(color: KeepTheme.Focus.canvas, location: 0),
+                                   .init(color: .clear, location: 0.48)],
+                           startPoint: .top, endPoint: .bottom)
+                .allowsHitTesting(false)
+            VStack(alignment: .leading, spacing: 3) {
+                status
+                HStack(spacing: 6) {
+                    Image(systemName: "waveform").font(.title2)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(player.track?.title ?? player.selectedChannel?.name ?? "All Lofi")
+                            .font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                            .help(player.track?.title ?? "Audius")
+                        if let url = player.track?.permalink ?? player.selectedChannel?.url ?? URL(string: "https://audius.co") {
+                            Link(player.track?.artist ?? "Audius", destination: url)
+                                .buttonStyle(.plain).lineLimit(1).help("Open Audius")
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    favoriteActions
+                        .popover(isPresented: $showsSavedChannels) {
+                            VStack {
+                                savedHeading(showsActions: false)
+                                savedList(height: 180)
+                            }
+                            .frame(width: 290).padding().background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
+                        }
+                    transport
+                }
+            }
+            .foregroundStyle(.white).tint(.white)
+            .padding(.horizontal, 18).padding(.bottom, 14)
+            .background {
+                if reduceTransparency { Color.black }
+                else {
+                    LinearGradient(colors: [.clear, .black.opacity(0.65), .black.opacity(0.75)],
+                                   startPoint: .top, endPoint: .bottom).padding(.top, -60)
+                }
+            }
+        }
+        .clipped()
+        .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture(count: 2).onEnded {
+            if wallpaperIsActive { onEnterZen?() }
+        })
+        .accessibilityAction(named: "Previous wallpaper") { wallpapers.previous() }
+        .accessibilityAction(named: "Next wallpaper") { wallpapers.next() }
+    }
+
+    private var standardPlayer: some View {
         GeometryReader { geometry in
             // Reserve outer padding (32), the artwork header (46), and its gap (12).
             // The drawer only consumes the space already allocated to this card.
@@ -112,31 +181,35 @@ struct MusicPlayerCard: View {
                 favoriteActions
             }
             status
-            HStack(spacing: 8) {
-                musicControl("backward.end.fill", label: "Previous track", disabled: !player.canSkip) { player.previous() }
-                Button { player.togglePlayback() } label: {
-                    Image(systemName: player.wantsPlayback ? "pause.fill" : "play.fill")
-                        .font(.system(size: 14))
-                        .foregroundStyle(KeepTheme.paper)
-                        .frame(width: 42, height: 42)
-                        .background(KeepTheme.ink, in: Circle())
-                }
-                .buttonStyle(MusicControlStyle(isCircular: true))
-                .accessibilityLabel(player.wantsPlayback ? "Pause music" : "Play music")
-                .help(player.wantsPlayback ? "Pause music" : "Play music")
-                musicControl("forward.end.fill", label: "Next track", disabled: !player.canSkip) { player.next() }
-                Spacer(minLength: 4)
-                musicControl(player.volume == 0 ? "speaker.slash" : "speaker.wave.2", label: player.volume == 0 ? "Unmute music" : "Mute music") {
-                    player.toggleMute()
-                }
-                .disabled(!preferences.canEdit)
-                Slider(value: $player.volume, in: 0...1)
-                    .frame(minWidth: 55, idealWidth: 80, maxWidth: 100)
-                    .tint(KeepTheme.accentStrong)
-                    .accessibilityLabel("Music volume")
-                    .accessibilityValue("\(Int(player.volume * 100)) percent")
-                    .disabled(!preferences.canEdit)
+            transport
+        }
+    }
+
+    private var transport: some View {
+        HStack(spacing: inFocus ? 0 : 8) {
+            musicControl("backward.end.fill", label: "Previous track", disabled: !player.canSkip) { player.previous() }
+            Button { player.togglePlayback() } label: {
+                Image(systemName: player.wantsPlayback ? "pause.fill" : "play.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(inFocus ? .white : KeepTheme.paper)
+                    .frame(width: 42, height: 42)
+                    .background(inFocus ? .clear : KeepTheme.ink, in: Circle())
             }
+            .buttonStyle(MusicControlStyle(isCircular: true))
+            .accessibilityLabel(player.wantsPlayback ? "Pause music" : "Play music")
+            .help(player.wantsPlayback ? "Pause music" : "Play music")
+            musicControl("forward.end.fill", label: "Next track", disabled: !player.canSkip) { player.next() }
+            if !inFocus { Spacer(minLength: 4) }
+            musicControl(player.volume == 0 ? "speaker.slash" : "speaker.wave.2", label: player.volume == 0 ? "Unmute music" : "Mute music") {
+                player.toggleMute()
+            }
+            .disabled(!preferences.canEdit)
+            Slider(value: $player.volume, in: 0...1)
+                .frame(minWidth: 55, idealWidth: 80, maxWidth: inFocus ? 65 : 100)
+                .tint(inFocus ? .white : KeepTheme.accentStrong)
+                .accessibilityLabel("Music volume")
+                .accessibilityValue("\(Int(player.volume * 100)) percent")
+                .disabled(!preferences.canEdit)
         }
     }
 
@@ -147,12 +220,12 @@ struct MusicPlayerCard: View {
                 if isFavorite { preferences.removeChannel(target) }
                 else { preferences.saveChannel(target) }
             }
-            .foregroundStyle(KeepTheme.accentStrong)
+            .foregroundStyle(inFocus ? .white : KeepTheme.accentStrong)
             .accessibilityValue(favoriteTarget.map { "\($0.name), \(isFavorite ? "saved" : "not saved")" } ?? "Play music to discover an artist")
             musicControl("list.bullet", label: "Saved music") {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { showsSavedChannels.toggle() }
             }
-            .foregroundStyle(showsSavedChannels ? KeepTheme.accentStrong : KeepTheme.ink)
+            .foregroundStyle(inFocus ? .white : showsSavedChannels ? KeepTheme.accentStrong : KeepTheme.ink)
             .background(KeepTheme.mutedWarm.opacity(showsSavedChannels ? 0.5 : 0), in: Circle())
             .accessibilityValue(showsSavedChannels ? "Expanded" : "Collapsed")
         }
@@ -210,11 +283,11 @@ struct MusicPlayerCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 Label(failure.message, systemImage: failure == .connection ? "wifi.exclamationmark" : "exclamationmark.triangle")
                     .font(.system(size: 12))
-                    .foregroundStyle(KeepTheme.accentStrong)
+                    .foregroundStyle(inFocus ? .white : KeepTheme.accentStrong)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Retry") { player.retry() }
                     .font(.system(size: 12, weight: .medium))
-                    .tint(KeepTheme.accentStrong)
+                    .tint(inFocus ? .white : KeepTheme.accentStrong)
                     .help("Retry loading music")
             }
         case .loading:
@@ -223,14 +296,14 @@ struct MusicPlayerCard: View {
                 Text(player.track == nil ? "Finding your next listen…" : "Connecting to the stream…")
             }
             .font(.system(size: 12))
-            .foregroundStyle(KeepTheme.secondaryInk)
+            .foregroundStyle(inFocus ? .white : KeepTheme.secondaryInk)
             .accessibilityElement(children: .combine)
         case .idle:
             EmptyView()
         case .paused, .playing:
             Text(player.state == .playing ? "Playing · Audius" : "Paused · Take your time")
                 .font(.system(size: 12))
-                .foregroundStyle(KeepTheme.secondaryInk)
+                .foregroundStyle(inFocus ? .white : KeepTheme.secondaryInk)
         }
     }
 

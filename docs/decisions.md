@@ -2,13 +2,6 @@
 
 Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` for documentation ownership and retention rules.
 
-### D094 — Automatic break screens at focus completion (2026-10-15)
-
-- [USER] Start the break overlay automatically when Pomodoro focus ends, using it as the visual notifier without expanding the notch first.
-- [CODE] Enabling break blur now starts the configured short/long break in WorkspaceModel as focus completion is settled, independently of notch visibility and sound settings. A late refresh or wake starts one full break upon delivery while history retains the actual focus deadline. The existing cycle, single-recorder Flow priority and manual break behavior with blur off remain intact; completing a break still waits for the user to start focus.
-- [CODE] The focus notice remains pending during its automatic break so repetition can continue until acknowledged, but it cannot expand the notch. Dismiss/Escape closes the screen and acknowledges repeated audio while the break keeps counting; pause, skip, reset and explicit interval changes retain normal acknowledgement behavior. Enabling blur after a delivered completion cannot replay that transition. This supersedes D093's manual break-screen activation behavior.
-- [TOOL] Ad hoc Xcode build and 315 checks passed across automatic transitions, native overlay/action routing, completion cycles, recording and reminder audio. Checks cover notch-independent delivery, no expanded focus notice, acknowledgement without stopping rest, mute, long breaks, Flow priority, late delivery and restore gating. Twelve native layouts rendered in default/narrow/wide sizes and light/dark Settings; inspected the changed guidance. Native action closures were exercised; live keyboard/click-through, macOS 15 execution and full-screen Spaces remain unverified.
-
 ### D095 — Break notification waits for manual timer start (2026-10-15)
 
 - [USER] Only the break screen should appear automatically when focus ends; the break timer must wait for an explicit start. This corrects D094's automatic timer behavior.
@@ -68,3 +61,9 @@ Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` f
 - [USER] Adopt the supplied Focus and frosted Timesheet designs in `docs/style.md`. Preserve the existing Habits feature set.
 - [CODE] The guide defines the target. Native views and theme assets remain unchanged.
 - [ASSUMPTION] Exact color values, dark variants and sizing are starting points for visual and contrast checks.
+
+### D104 — Nordic Calm Focus workspace (2026-12-28)
+
+- [USER] Match the supplied Focus reference while retaining existing functionality.
+- [CODE] Focus uses a frameless split layout, a horizontal Pomodoro scale, compact Flow controls and a task timer menu. Narrow windows stack the panes. The timer settings button occupies the reference's skip position.
+- [CODE] The bundled wallpaper choice shows a generated forest in Focus only. Folder and Audius artwork still use the shared wallpaper library. Other tabs retain their existing styling.

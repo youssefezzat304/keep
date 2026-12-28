@@ -16,37 +16,27 @@ struct ActiveTargetHeader: View {
     }
 
     private var selectedProject: FocusProject? { workspace.selectedProject }
-    private var projectColor: Color { selectedProject?.labelColor(in: environment) ?? KeepTheme.mutedInk }
+    private var projectColor: Color { selectedProject?.labelColor(in: environment) ?? KeepTheme.Focus.secondary }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 24) {
-                heading
-                Spacer(minLength: 16)
-                targetField
+        targetField
+            .foregroundStyle(KeepTheme.Focus.ink)
+            .onChange(of: focusedField) { _, field in
+                if editor.isEditing && field != .task && !showsTaskPicker { finishEditing() }
             }
-            VStack(alignment: .leading, spacing: 16) {
-                heading
-                targetField
+            .onChange(of: editor.isEditing) { _, editing in
+                if !editing { showsTaskPicker = false; focusedField = nil }
             }
-        }
-        .foregroundStyle(KeepTheme.ink)
-        .onChange(of: focusedField) { _, field in
-            if editor.isEditing && field != .task && !showsTaskPicker { finishEditing() }
-        }
-        .onChange(of: editor.isEditing) { _, editing in
-            if !editing { showsTaskPicker = false; focusedField = nil }
-        }
-        .onChange(of: showsTaskPicker) { _, presented in
-            if !presented && !finishEditing() { editor.cancel() }
-        }
-        .onDisappear { finishEditing() }
-        .sheet(isPresented: $showsProjectCreation, onDismiss: { focusedField = nil }) {
-            ProjectEditorDialog(usedColors: Set(workspace.projects.map(\.accent))) { name, accent, rate in
-                let project = try workspace.createProject(name: name, accent: accent, hourlyRate: rate)
-                workspace.selectProject(project)
+            .onChange(of: showsTaskPicker) { _, presented in
+                if !presented && !finishEditing() { editor.cancel() }
             }
-        }
+            .onDisappear { finishEditing() }
+            .sheet(isPresented: $showsProjectCreation, onDismiss: { focusedField = nil }) {
+                ProjectEditorDialog(usedColors: Set(workspace.projects.map(\.accent))) { name, accent, rate in
+                    let project = try workspace.createProject(name: name, accent: accent, hourlyRate: rate)
+                    workspace.selectProject(project)
+                }
+            }
     }
 
     @discardableResult
@@ -56,26 +46,17 @@ struct ActiveTargetHeader: View {
         return true
     }
 
-    private var heading: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("A little space to focus.")
-                .font(KeepTheme.headingFont(size: isCompact ? 30 : 36, weight: .regular))
-                .fixedSize(horizontal: true, vertical: false)
-            Text("One thing at a time. At your own pace.")
-                .font(.system(size: 14))
-                .foregroundStyle(KeepTheme.mutedInk)
-        }
-    }
-
     private var targetField: some View {
-        HStack(spacing: 12) {
+        VStack(spacing: 14) {
             Button { finishEditing(); showsProjectPicker = true } label: {
-                Image(systemName: "folder.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(projectColor)
-                    .frame(width: 46, height: 44)
-                    .background((selectedProject?.accentColor ?? KeepTheme.mutedWarm).opacity(projectButtonHovered ? 0.22 : 0.12), in: RoundedRectangle(cornerRadius: 10))
-                    .contentShape(RoundedRectangle(cornerRadius: 10))
+                HStack(spacing: 9) {
+                    Image(systemName: "folder").foregroundStyle(projectColor)
+                    Text(selectedProject?.name ?? "No project").lineLimit(1)
+                    Image(systemName: "chevron.right").font(.caption)
+                }
+                .font(.system(size: 16, weight: .medium))
+                .padding(6)
+                .background(projectButtonHovered ? KeepTheme.Focus.selection : .clear, in: RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
             .onHover { projectButtonHovered = $0 }
@@ -99,60 +80,36 @@ struct ActiveTargetHeader: View {
                 .onExitCommand { showsProjectPicker = false }
             }
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text("WORKING ON")
-                    .font(.system(size: 9, weight: .medium))
-                    .tracking(1.5)
-                    .foregroundStyle(KeepTheme.mutedInk)
-                Text(selectedProject?.name ?? "No project")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(projectColor)
-                    .lineLimit(1)
-                    .help(selectedProject?.name ?? "No project")
-                Button {
-                    showsTaskPicker = true
-                    editor.begin(in: workspace)
-                } label: {
-                    HStack {
-                        Text(workspace.activeTaskName.isEmpty ? "Your next good idea" : workspace.activeTaskName)
-                            .font(.system(size: 14, weight: .medium)).lineLimit(1)
-                        Spacer(minLength: 4)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .focused($focusedField, equals: .task)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(focusedField == .task ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false)
-                }
-                .accessibilityLabel("Select or name a task")
-                .accessibilityValue(workspace.activeTaskName.isEmpty ? "No task name" : workspace.activeTaskName)
-                .help("Choose a recent task or name a new one")
-                .popover(isPresented: $showsTaskPicker, arrowEdge: .bottom) {
-                    TaskSuggestionPicker(editor: editor, workspace: workspace, onSubmit: {
-                        guard finishEditing() else { return }
-                        showsTaskPicker = false
-                    }, onSelect: { activity in
-                        editor.cancel()
-                        workspace.selectTask(activity)
-                        showsTaskPicker = false
-                    }, onCancel: {
-                        editor.cancel()
-                        showsTaskPicker = false
-                    })
-                }
+            Button {
+                showsTaskPicker = true
+                editor.begin(in: workspace)
+            } label: {
+                Text(workspace.activeTaskName.isEmpty ? "Choose a task" : workspace.activeTaskName)
+                    .font(.system(size: isCompact ? 23 : 28, weight: .medium))
+                    .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
+                    .padding(4)
             }
-
-            CombinedTimerButton(workspace: workspace, beforeAction: { finishEditing() }, isDocked: false)
-        }
-        .padding(14)
-        .frame(width: 450)
-        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(KeepTheme.border, lineWidth: 1)
-                .allowsHitTesting(false)
+            .buttonStyle(.plain)
+            .focused($focusedField, equals: .task)
+            .overlay {
+                RoundedRectangle(cornerRadius: 4).strokeBorder(focusedField == .task ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false)
+            }
+            .accessibilityLabel("Select or name a task")
+            .accessibilityValue(workspace.activeTaskName.isEmpty ? "No task name" : workspace.activeTaskName)
+            .help("Choose a recent task or name a new one")
+            .popover(isPresented: $showsTaskPicker, arrowEdge: .bottom) {
+                TaskSuggestionPicker(editor: editor, workspace: workspace, onSubmit: {
+                    guard finishEditing() else { return }
+                    showsTaskPicker = false
+                }, onSelect: { activity in
+                    editor.cancel()
+                    workspace.selectTask(activity)
+                    showsTaskPicker = false
+                }, onCancel: {
+                    editor.cancel()
+                    showsTaskPicker = false
+                })
+            }
         }
     }
 }

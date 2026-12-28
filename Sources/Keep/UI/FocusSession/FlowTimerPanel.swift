@@ -7,7 +7,7 @@ struct FlowTimerPanel: View {
 
     var body: some View {
         FocusTimerCard(
-            timer: workspace.flow,
+            timer: workspace.flow, compactFlow: preferences?.showPomodoroTimer != false,
             canPlay: workspace.canTrack,
             flowOverrides: workspace.flow.phase() == .running,
             onPlay: { beforeAction(); workspace.play(.flow) },
@@ -16,8 +16,7 @@ struct FlowTimerPanel: View {
             onBreak: { beforeAction(); workspace.startBreak() },
             flowReminderMinutes: preferences?.flowReminderMinutes,
             onFlowReminder: preferences.map { preferences in { preferences.setFlowReminder(minutes: $0) } },
-            canConfigureReminders: preferences?.canEdit ?? false,
-            taskName: workspace.activeTaskName, projectName: workspace.selectedProject?.name ?? "No project"
+            canConfigureReminders: preferences?.canEdit ?? false
         )
     }
 }

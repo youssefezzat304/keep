@@ -8,7 +8,7 @@ struct TimerSettingsControls: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             timerToggle("Show Pomodoro timer", isOn: $preferences.showPomodoroTimer)
-            timerToggle("Show Pomodoro progress outline", isOn: $preferences.showPomodoroProgress)
+            timerToggle("Show Pomodoro progress", isOn: $preferences.showPomodoroProgress)
                 .disabled(!preferences.showPomodoroTimer)
             timerToggle("Show Flow timer", isOn: $preferences.showFlowTimer)
             Divider().overlay(KeepTheme.border)

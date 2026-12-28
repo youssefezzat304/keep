@@ -1,6 +1,15 @@
 import SwiftUI
 
 enum KeepTheme {
+    enum Focus {
+        static let canvas = Color("FocusCanvas")
+        static let ink = Color("FocusInk")
+        static let secondary = Color("FocusSecondary")
+        static let pine = Color("FocusPine")
+        static let selection = Color("FocusSelection")
+        static let onPine = Color("FocusOnPine")
+    }
+
     static let background = Color("Background")
     static let paper = Color("Paper")
     static let surface = Color("Surface")

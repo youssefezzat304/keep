@@ -31,13 +31,23 @@ import SwiftUI
         workspace.synchronize(at: .now, date: now)
         let music = MusicPlayerModel(preferences: preferences), wallpapers = WallpaperLibrary()
         for appearance in [AppAppearance.light, .dark] {
-            for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650))] {
+            for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
                 let taskList = TasksCard(store: tasks, today: now, workspace: workspace) { task, timers in workspace.startTask(task, on: day, timers: timers) }
                 try await render(VStack { taskList.frame(width: min(450, size.width - 48), height: min(500, size.height - 48)); Spacer(minLength: 0) }.padding(24)
                     .frame(width: size.width, height: size.height).background(KeepTheme.paper).keepAppearance(appearance), size: size,
                     to: directory.appendingPathComponent("tasks-\(name)-\(appearance.rawValue).png"))
-                let focus = ScrollView { FocusSessionView(workspace: workspace, music: music, tasks: tasks, preferences: preferences, wallpapers: wallpapers, isCompact: size.width < 820, isActive: false).padding(24) }
-                    .frame(width: size.width, height: size.height).background(KeepTheme.paper).keepAppearance(appearance)
+                let focus = VStack(spacing: 0) {
+                    NavBar(selection: .focus, onSelectFocus: {}, onSelectDashboard: {}, onSelectHabits: {},
+                           onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {}, onEnterZen: {})
+                    GeometryReader { viewport in
+                        KeepScrollView {
+                            FocusSessionView(workspace: workspace, music: music, tasks: tasks,
+                                preferences: preferences, wallpapers: wallpapers, isCompact: size.width < 820,
+                                isActive: false, minimumWidth: viewport.size.width, minimumHeight: viewport.size.height)
+                        }
+                    }
+                }
+                .frame(width: size.width, height: size.height).background(KeepTheme.Focus.canvas).keepAppearance(appearance)
                 try await render(focus, size: size, to: directory.appendingPathComponent("focus-\(name)-\(appearance.rawValue).png"))
                 for visible in [true, false] {
                     preferences.showPomodoroTimer = visible; preferences.showFlowTimer = true

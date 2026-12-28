@@ -41,7 +41,7 @@ struct AppShellView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                VStack(spacing: 24) {
+                VStack(spacing: selectedTab == .focus ? 0 : 24) {
                     NavBar(
                         selection: selectedTab,
                         onSelectFocus: { selectedTab = .focus },
@@ -49,7 +49,7 @@ struct AppShellView: View {
                         onSelectHabits: { selectedTab = .habits },
                         onSelectStats: { selectedTab = .stats },
                         isCompact: geometry.size.width < 900,
-                        onSelectSettings: { selectedTab = .settings }
+                        onSelectSettings: { selectedTab = .settings }, onEnterZen: { zen.enter() }
                     )
 
                     if let message = workspace.persistenceError {
@@ -67,7 +67,7 @@ struct AppShellView: View {
                     ZStack(alignment: .top) {
                         GeometryReader { viewport in
                             KeepScrollView {
-                                FocusSessionView(workspace: workspace, music: music, tasks: tasks, preferences: preferences, wallpapers: wallpapers, isCompact: geometry.size.width < 820, isActive: selectedTab == .focus && !zen.isPresented, minimumHeight: viewport.size.height, onEnterZen: { zen.enter() })
+                                FocusSessionView(workspace: workspace, music: music, tasks: tasks, preferences: preferences, wallpapers: wallpapers, isCompact: geometry.size.width < 820, isActive: selectedTab == .focus && !zen.isPresented, minimumWidth: viewport.size.width, minimumHeight: viewport.size.height, onEnterZen: { zen.enter() })
                                     .frame(maxWidth: .infinity, alignment: .topLeading)
                             }
                         }
@@ -101,20 +101,25 @@ struct AppShellView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .environment(\.musicArtworkViewport, geometry.size)
-                .padding(24)
+                .padding(selectedTab == .focus ? 0 : 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(KeepTheme.artworkSurface(KeepTheme.paper,
-                    tint: wallpapers.palette(for: preferences.wallpaperSource)?.ambient.color,
-                    amount: environment.colorScheme == .dark ? 0.16 : 0.10,
-                    text: KeepTheme.mutedInk, environment: environment), in: RoundedRectangle(cornerRadius: 28))
-                .clipShape(RoundedRectangle(cornerRadius: 28))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 28)
-                        .strokeBorder(KeepTheme.border.opacity(0.5), lineWidth: 1)
-                        .allowsHitTesting(false)
+                .background {
+                    if selectedTab == .focus {
+                        KeepTheme.Focus.canvas
+                    } else {
+                        RoundedRectangle(cornerRadius: 28)
+                            .fill(KeepTheme.artworkSurface(KeepTheme.paper,
+                                tint: wallpapers.palette(for: preferences.wallpaperSource)?.ambient.color,
+                                amount: environment.colorScheme == .dark ? 0.16 : 0.10,
+                                text: KeepTheme.mutedInk, environment: environment))
+                            .strokeBorder(KeepTheme.border.opacity(0.5))
+                    }
                 }
-                .padding(16)
-                .background { ArtworkBackdrop(preferences: preferences, wallpapers: wallpapers) }
+                .clipShape(RoundedRectangle(cornerRadius: selectedTab == .focus ? 0 : 28))
+                .padding(selectedTab == .focus ? 0 : 16)
+                .background {
+                    if selectedTab != .focus { ArtworkBackdrop(preferences: preferences, wallpapers: wallpapers) }
+                }
                 .opacity(zen.isPresented ? 0 : 1)
                 .allowsHitTesting(!zen.isPresented)
                 .accessibilityHidden(zen.isPresented)

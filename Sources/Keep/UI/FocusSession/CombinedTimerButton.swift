@@ -21,7 +21,7 @@ struct CombinedTimerButton: View {
                 .fixedSize()
                 .frame(minWidth: isDocked ? 126 : nil)
         }
-        .buttonStyle(KeepButtonStyle(emphasis: isDocked ? .primary : .quiet, cornerRadius: isDocked ? 18 : 10))
+        .modifier(CombinedStyle(docked: isDocked))
         .focused($isFocused)
         .overlay {
             RoundedRectangle(cornerRadius: isDocked ? 21 : 13)
@@ -34,5 +34,17 @@ struct CombinedTimerButton: View {
         .background(isDocked ? KeepTheme.paper : .clear, in: Capsule())
         .accessibilityLabel(bothRunning ? "Pause both timers" : isBreak ? "End the Pomodoro break and start focus and flow" : "Start or resume both timers")
         .help(bothRunning ? "Pause both timers and keep their current time" : "Start or resume focus and flow without resetting running timers. Flow records overlapping time once.")
+    }
+}
+
+private struct CombinedStyle: ViewModifier {
+    let docked: Bool
+    func body(content: Content) -> some View {
+        if docked {
+            content.buttonStyle(KeepButtonStyle(emphasis: .primary, cornerRadius: 18))
+        } else {
+            content.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.pine)
+                .padding(4)
+        }
     }
 }
