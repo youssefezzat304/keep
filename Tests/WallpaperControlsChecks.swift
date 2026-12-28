@@ -166,7 +166,7 @@ import SwiftUI
         shuffled.configure(reopened.snapshot.wallpaperConfiguration, preferences: reopened)
         try await settle(shuffled)
         expect(shuffled.image?.tiffRepresentation == shuffledSelection, "Shuffle restores the selected file instead of drawing a new first file")
-        reopened.wallpaperSource = .cozy
+        reopened.wallpaperSource = .forest
         shuffled.configure(reopened.snapshot.wallpaperConfiguration, preferences: reopened)
         reopened.wallpaperSource = .folder
         shuffled.configure(reopened.snapshot.wallpaperConfiguration, preferences: reopened)

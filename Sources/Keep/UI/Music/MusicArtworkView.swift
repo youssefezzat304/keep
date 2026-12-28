@@ -29,7 +29,7 @@ struct MusicArtworkView: View {
     }
 
     private var artwork: Image {
-        if preferences.wallpaperSource != .cozy, let image = wallpapers.image { Image(nsImage: image) }
-        else { Image("CozyCorner") }
+        if preferences.wallpaperSource != .forest, let image = wallpapers.image { Image(nsImage: image) }
+        else { Image("FocusForest") }
     }
 }

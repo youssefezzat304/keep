@@ -91,7 +91,7 @@ private final class VideoFixtureWindow: NSWindow {
         library.next(); try await waitUntil { !library.isLoading }
         expect(library.video == nil, "Rotation resumes after the successfully selected fallback file")
         library.next()
-        preferences.wallpaperSource = .cozy; library.configure(preferences.snapshot.wallpaperConfiguration, preferences: preferences)
+        preferences.wallpaperSource = .forest; library.configure(preferences.snapshot.wallpaperConfiguration, preferences: preferences)
         try await Task.sleep(for: .milliseconds(150))
         expect(library.video == nil && library.image == nil && library.error == nil, "Switching sources fences an in-flight video/poster load")
         preferences.wallpaperSource = .folder; library.configure(preferences.snapshot.wallpaperConfiguration, preferences: preferences)

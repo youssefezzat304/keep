@@ -22,16 +22,25 @@ import SwiftUI
         defer { workspace.shutdown(); linked.shutdown() }
         let output = URL(fileURLWithPath: "/tmp/keep-dashboard-entry-renders")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let wallpapers = WallpaperLibrary()
         for appearance in [AppAppearance.light, .dark] {
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
                 for page in DashboardPage.allCases {
                     let dashboard = VStack(spacing: 0) {
                         NavBar(selection: .dashboard, onSelectFocus: {}, onSelectDashboard: {}, onSelectHabits: {},
                                onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {}, onEnterZen: {})
-                        DashboardView(workspace: linked, initialPage: page)
+                        DashboardView(workspace: linked, wallpapers: wallpapers, initialPage: page)
                     }
                     try await render(dashboard.background(KeepTheme.Focus.canvas).keepAppearance(appearance),
                         size: size, to: output.appendingPathComponent("\(page.rawValue)-\(name)-\(appearance.rawValue).png"))
+                }
+                if name == "wide" {
+                    var ledger = TimesheetLedger()
+                    ledger.setSeconds(3324, project: FocusProject.defaults[0], dayID: day)
+                    let single = WorkspaceModel(ledger: ledger, calendar: calendar, date: today)
+                    defer { single.shutdown() }
+                    try await render(DashboardView(workspace: single, wallpapers: wallpapers).keepAppearance(appearance),
+                        size: size, to: output.appendingPathComponent("single-\(appearance.rawValue).png"))
                 }
                 try await render(CalendarEntryDialog(workspace: linked, initialDate: today).keepAppearance(appearance),
                     size: size, to: output.appendingPathComponent("dialog-\(name)-\(appearance.rawValue).png"))

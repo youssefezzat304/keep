@@ -95,18 +95,18 @@ final class WallpaperLibrary {
     var canAdvance: Bool { configuration?.source == .folder && count > 1 && !isLoading }
 
     func backdrop(for source: WallpaperSource) -> NSImage? {
-        source == .cozy || image == nil ? bundledBackdrop : decodedBackdrop
+        source == .forest || image == nil ? bundledBackdrop : decodedBackdrop
     }
 
     func palette(for source: WallpaperSource) -> ArtworkPalette? {
-        source == .cozy || image == nil ? bundledPalette : decodedPalette
+        source == .forest || image == nil ? bundledPalette : decodedPalette
     }
 
     private func prepareBundledBackdrop() {
-        guard let image = NSImage(named: "CozyCorner")?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        guard let image = NSImage(named: "FocusForest")?.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
         bundledBackdropTask = Task { [weak self] in
             let operation = Task.detached {
-                (try ArtworkWash.render(image), try ArtworkPaletteSampler.sample(image))
+                (try ArtworkWash.render(image, radius: 1.8), try ArtworkPaletteSampler.sample(image))
             }
             do {
                 let data = try await withTaskCancellationHandler { try await operation.value } onCancel: { operation.cancel() }
@@ -188,7 +188,7 @@ final class WallpaperLibrary {
                 self.isLoading = false
             } catch {
                 guard !Task.isCancelled, let self, self.generation == token else { return }
-                // Artwork failure never affects audio; both surfaces use the cozy fallback.
+                // Artwork failure never affects audio; both surfaces use the forest fallback.
                 self.image = nil; self.isLoading = false
             }
         }
@@ -229,7 +229,7 @@ final class WallpaperLibrary {
         video = nil; image = nil; files = []; count = 0; error = nil
         guard let bookmark = preferences.snapshot.folderBookmark else {
             isLoading = false
-            error = "Choose a wallpaper folder in Settings. The cozy corner is shown until then."
+            error = "Choose a wallpaper folder in Settings. The forest wallpaper is shown until then."
             return
         }
         isLoading = true

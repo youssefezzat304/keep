@@ -2,12 +2,6 @@
 
 Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` for documentation ownership and retention rules.
 
-### D096 — Optional Flow readout beside the notch (2026-10-15)
-
-- [USER] Display Flow beside the notch like Pomodoro, with an option in Settings to turn it off.
-- [CODE] Timers settings now includes an independent Show Flow at the notch toggle, off by default and saved in local preferences/portable backups with compatible defaults for older data. The existing app-owned presenter observes Flow through the shared workspace refresh, showing elapsed time during running/paused sessions. Hiding the readout changes no timer or recording state. When both active readouts are enabled, Pomodoro and Flow occupy separate camera-safe wings of one compact strip; its height stays unchanged and width accommodates elapsed hours. Displays without a notch retain the top-center fallback. Pomodoro completion/break actions retain their existing behavior.
-- [TOOL] Ad hoc Xcode build and 335 checks passed across native panels/readouts, pause/reset, concurrent timers, independent toggles, Pomodoro completion, settings migration, backups, audio repetition and manual break starts. Twenty-three native layouts rendered; inspected Flow-only/combined/paused/long-hour readouts on notched/plain displays and default/narrow Settings in light/dark. Live keyboard/click-through remains unverified because the computer-use service failed to start; macOS 15 execution and full-screen Spaces remain unverified.
-
 ### D097 — Audius is the sole music source (2026-10-16)
 
 - [USER] Remove all Apple Music integration code and keep Audius as the only music source, with no future provider integrations planned.
@@ -67,3 +61,8 @@ Only the ten most recent decisions are retained, oldest first. See `AGENTS.md` f
 - [USER] Match the frosted Timesheet and Calendar references while keeping existing Dashboard features.
 - [CODE] Dashboard shares Focus navigation and uses a tinted material panel with an opaque accessibility fallback. Week navigation, project actions, row removal, Undo, entry editing and zoom remain available. Calendar reports session time separately from adjusted Timesheet totals.
 - [CODE] The Dashboard landscape uses the forest or a prepared wallpaper image, including a still poster for video. This extends D104 to Dashboard.
+
+### D106 — Forest wallpaper and short Dashboard panels (2026-12-28)
+
+- [USER] Replace Cozy corner with Forest throughout Keep and make the frosted Dashboard visible even with one project.
+- [CODE] Forest retains the existing bundled source's stored value for preferences and backups. Dashboard fits the selected wallpaper's pre-blurred image to the panel, preserving the opaque accessibility fallback.

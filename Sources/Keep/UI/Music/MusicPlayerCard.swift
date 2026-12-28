@@ -24,15 +24,7 @@ struct MusicPlayerCard: View {
 
     private var focusPlayer: some View {
         ZStack(alignment: .bottom) {
-            if preferences.wallpaperSource == .cozy {
-                GeometryReader { geo in
-                    Image("FocusForest").resizable().scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height).clipped()
-                        .accessibilityHidden(true)
-                }
-            } else {
-                MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: wallpaperIsActive)
-            }
+            MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: wallpaperIsActive)
             LinearGradient(stops: [.init(color: KeepTheme.Focus.canvas, location: 0),
                                    .init(color: .clear, location: 0.48)],
                            startPoint: .top, endPoint: .bottom)

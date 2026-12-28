@@ -41,13 +41,12 @@ struct DashboardView: View {
                     pagePicker
                 }
                 .padding(.horizontal, compact ? 6 : 18)
-                panel(size: viewport.size)
+                panel
                     .padding(.bottom, page == .calendar ? max(0, (viewport.size.height - 660) * 0.26) : 0)
                 Spacer(minLength: 0)
             }
             .padding(compact ? 12 : 20)
             .background { landscape(size: viewport.size) }
-            .coordinateSpace(name: "dashboardLandscape")
         }
         .foregroundStyle(KeepTheme.Focus.ink)
         .tint(KeepTheme.Focus.pine)
@@ -57,14 +56,14 @@ struct DashboardView: View {
         ZStack(alignment: .bottom) {
             KeepTheme.Focus.canvas
             Group {
-                if let preferences, let wallpapers, preferences.wallpaperSource != .cozy, let image = wallpapers.image {
+                if let preferences, let wallpapers, preferences.wallpaperSource != .forest, let image = wallpapers.image {
                     Image(nsImage: image).resizable()
                 } else {
                     Image("FocusForest").resizable()
                 }
             }
             .scaledToFill()
-            .frame(width: size.width, height: size.height * 0.56)
+            .frame(width: size.width, height: max(size.height * 0.56, page == .timesheet ? size.height - sheetHeight - 80 : 0))
             .clipped()
             .overlay(LinearGradient(colors: [KeepTheme.Focus.canvas, .clear, .clear], startPoint: .top, endPoint: .bottom))
         }
@@ -72,7 +71,7 @@ struct DashboardView: View {
         .accessibilityHidden(true)
     }
 
-    private func panel(size: CGSize) -> some View {
+    private var panel: some View {
         VStack(spacing: 12) {
             if page != .projects {
                 ViewThatFits(in: .horizontal) {
@@ -116,17 +115,25 @@ struct DashboardView: View {
             if reduceTransparency || contrast == .increased {
                 shape.fill(KeepTheme.Focus.canvas)
             } else {
-                // Align a blurred still with the visible wallpaper, independent of window vibrancy.
-                GeometryReader { bounds in
-                    let origin = bounds.frame(in: .named("dashboardLandscape")).origin
-                    landscape(size: size)
-                        .frame(width: size.width, height: size.height)
-                        .blur(radius: 24, opaque: true)
-                        .offset(x: -origin.x, y: -origin.y)
+                // Anchor the prepared blur to the panel so even a one-row week overlaps the forest.
+                ZStack {
+                    KeepTheme.Focus.canvas
+                    if let wash = wallpapers?.backdrop(for: preferences?.wallpaperSource ?? .forest) {
+                        GeometryReader { panel in
+                            Image(nsImage: wash).resizable().interpolation(.high)
+                                .frame(width: panel.size.width, height: panel.size.height * 1.48)
+                        }
+                    } else {
+                        Image("FocusForest").resizable().blur(radius: 32, opaque: true)
+                    }
+                    LinearGradient(stops: [
+                        .init(color: KeepTheme.Focus.canvas, location: 0),
+                        .init(color: KeepTheme.Focus.canvas.opacity(0.94), location: 0.34),
+                        .init(color: KeepTheme.Focus.canvas.opacity(0.64), location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
                 }
                 .clipShape(shape)
-                .overlay(shape.fill(KeepTheme.Focus.canvas.opacity(0.76)))
-                .overlay(shape.strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                .overlay(shape.strokeBorder(.white.opacity(0.8), lineWidth: 1.5))
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
             }

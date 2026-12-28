@@ -12,10 +12,11 @@ nonisolated enum AppAppearance: String, Codable, CaseIterable, Identifiable {
 }
 
 nonisolated enum WallpaperSource: String, Codable, CaseIterable, Identifiable {
-    case cozy, folder, audius
+    // Preserve the stored value in existing preferences and backups.
+    case forest = "cozy", folder, audius
     var id: String { rawValue }
     var title: String {
-        switch self { case .cozy: "Cozy corner"; case .folder: "My folder"; case .audius: "Track artwork" }
+        switch self { case .forest: "Forest"; case .folder: "My folder"; case .audius: "Track artwork" }
     }
 }
 
@@ -78,7 +79,7 @@ nonisolated enum MenuBarTimer: String, Codable, CaseIterable, Identifiable {
 nonisolated struct SettingsArchive: Codable, Equatable {
     var dashboardPage: DashboardPage?
     var appearance: AppAppearance = .light
-    var wallpaperSource: WallpaperSource = .cozy
+    var wallpaperSource: WallpaperSource = .forest
     var folderBookmark: Data?
     var folderName: String?
     var selectedWallpaperName: String?
@@ -327,7 +328,7 @@ final class AppPreferences {
     func clearFolder() {
         update {
             $0.folderBookmark = nil; $0.folderName = nil; $0.selectedWallpaperName = nil
-            if $0.wallpaperSource == .folder { $0.wallpaperSource = .cozy }
+            if $0.wallpaperSource == .folder { $0.wallpaperSource = .forest }
         }
     }
 
