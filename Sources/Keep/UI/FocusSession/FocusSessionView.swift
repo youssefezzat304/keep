@@ -14,6 +14,7 @@ struct FocusSessionView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sidebarCollapsed = false
+    @State private var dismissSelector = 0
     @State private var taskEditor = FocusTaskEditor()
 
     var body: some View {
@@ -24,13 +25,18 @@ struct FocusSessionView: View {
         let digitSize = min(218, timerWidth * 0.235, max(100, minimumHeight * 0.21))
         layout {
             VStack(spacing: 0) {
-                Spacer(minLength: 24)
-                ActiveTargetHeader(editor: taskEditor, workspace: workspace, isCompact: isCompact)
-                    .padding(.horizontal, 22)
-                Spacer(minLength: 14)
+                // Reserve the same space regardless of the search results or active selector.
+                Color.clear
+                    .frame(height: max(178, min(440, minimumHeight * 0.6 - 180)))
+                    .overlay {
+                        ActiveTargetHeader(editor: taskEditor, workspace: workspace, isCompact: isCompact,
+                                           dismissRequest: dismissSelector)
+                            .padding(.horizontal, 48)
+                            .padding(.vertical, 10)
+                    }
                 TimerWorkspaceCard(workspace: workspace, isCompact: isCompact, digitSize: digitSize,
                     beforeAction: { taskEditor.commit(to: workspace) }, preferences: preferences)
-                    .padding(.bottom, min(84, minimumHeight * 0.075))
+                    .simultaneousGesture(TapGesture().onEnded { dismissSelector += 1 })
                 Spacer(minLength: 24)
             }
             .frame(maxWidth: .infinity, minHeight: minimumHeight)
@@ -58,7 +64,8 @@ struct FocusSessionView: View {
                         }
                     }
                     .clipped()
-                    .allowsHitTesting(false)
+                    .contentShape(Rectangle())
+                    .onTapGesture { dismissSelector += 1 }
             }
             .overlay(alignment: .topTrailing) {
                 if !isCompact {
@@ -83,6 +90,7 @@ struct FocusSessionView: View {
                        height: isCompact ? 450 : max(520, minimumHeight), alignment: .top)
                 .frame(width: collapsed ? 0 : nil, alignment: .leading)
                 .clipped()
+                .simultaneousGesture(TapGesture().onEnded { dismissSelector += 1 })
                 .disabled(collapsed)
                 .accessibilityHidden(collapsed)
         }
@@ -90,7 +98,7 @@ struct FocusSessionView: View {
         .foregroundStyle(KeepTheme.Focus.ink)
         .tint(KeepTheme.Focus.pine)
         .onChange(of: isActive) { _, active in
-            if !active { taskEditor.commit(to: workspace) }
+            if !active { dismissSelector += 1; taskEditor.commit(to: workspace) }
         }
     }
 
