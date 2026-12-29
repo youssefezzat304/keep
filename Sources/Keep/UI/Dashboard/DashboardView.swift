@@ -17,6 +17,7 @@ struct DashboardView: View {
     @State private var showsProjectCreation = false
     @State private var showsProjectPicker = false
     @State private var showsEntryCreation = false
+    @State private var hourHeight: CGFloat = 72
 
     init(workspace: WorkspaceModel, preferences: AppPreferences? = nil, wallpapers: WallpaperLibrary? = nil, initialPage: DashboardPage = .timesheet, isVisible: Bool = true) {
         self.workspace = workspace
@@ -91,7 +92,7 @@ struct DashboardView: View {
                 .allowsHitTesting(page == .timesheet)
                 .accessibilityHidden(page != .timesheet)
 
-                DashboardCalendarView(week: week, workspace: workspace, projection: model.projection)
+                DashboardCalendarView(week: week, workspace: workspace, projection: model.projection, hourHeight: hourHeight)
                     .accessibilityElement(children: page == .calendar ? .contain : .ignore)
                     .opacity(page == .calendar ? 1 : 0)
                     .allowsHitTesting(page == .calendar)
@@ -148,8 +149,7 @@ struct DashboardView: View {
             if page == .calendar {
                 Button { showsEntryCreation = true } label: { Label("Add entry", systemImage: "plus") }
                     .disabled(!workspace.canTrack)
-            }
-            if page != .calendar {
+            } else {
                 Button { if page == .timesheet { showsProjectPicker = true } else { showsProjectCreation = true } } label: {
                     Label("Add project", systemImage: "plus")
                 }
@@ -166,12 +166,23 @@ struct DashboardView: View {
                 }
             }
             Spacer()
-            status
+            if page == .calendar {
+                zoomButton("minus", label: "Zoom out calendar", disabled: hourHeight <= 48) { hourHeight = max(48, hourHeight - 12) }
+                zoomButton("plus", label: "Zoom in calendar", disabled: hourHeight >= 108) { hourHeight = min(108, hourHeight + 12) }
+            } else {
+                status
+            }
         }
         .buttonStyle(.plain)
         .foregroundStyle(KeepTheme.Focus.pine)
         .font(.system(size: 16, weight: .medium))
         .frame(minHeight: 36)
+    }
+
+    private func zoomButton(_ symbol: String, label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Image(systemName: symbol).font(.system(size: 12, weight: .medium)).frame(width: 20, height: 20) }
+            .buttonStyle(.bordered).disabled(disabled)
+            .accessibilityLabel(label).help(label)
     }
 
     private var status: some View {

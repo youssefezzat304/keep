@@ -7,7 +7,7 @@ struct DashboardCalendarView: View {
     private var today: Date { workspace.today }
     private var calendar: Calendar { workspace.calendar }
     private func total(on dayID: String) -> TimeInterval { projection.sessionDayTotals[dayID, default: 0] }
-    @State private var hourHeight: CGFloat = 72
+    let hourHeight: CGFloat
     @State private var selection: Selection?
     private enum Selection: Identifiable {
         case session(RecordedSession), block(CalendarProjectBlock)
@@ -66,18 +66,6 @@ struct DashboardCalendarView: View {
                     .allowsHitTesting(false)
                 }
             }
-
-            HStack(spacing: 12) {
-                Label("Recorded entries", systemImage: "clock")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(KeepTheme.Focus.pine)
-                Text("Timer sessions and added entries. Daily total adjustments stay in Timesheet.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
-                Spacer(minLength: 0)
-                zoomButton("minus", label: "Zoom out calendar", disabled: hourHeight <= 48) { hourHeight = max(48, hourHeight - 12) }
-                zoomButton("plus", label: "Zoom in calendar", disabled: hourHeight >= 108) { hourHeight = min(108, hourHeight + 12) }
-            }
-            .accessibilityElement(children: .contain)
         }
         .sheet(item: $selection) { selected in
             switch selected {
@@ -164,12 +152,6 @@ struct DashboardCalendarView: View {
         let action = block.sessions.count == 1 ? "Edit or delete this recorded session" :
             "Choose a recorded entry to edit or delete. Shaded gaps contain no recorded time."
         return "\(block.project.name) · \(block.titles.joined(separator: ", "))\n\(block.startTime) – \(block.endTime) · \(TimesheetDuration.clock(block.seconds))\n\(action)"
-    }
-
-    private func zoomButton(_ symbol: String, label: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).font(.system(size: 12, weight: .medium)).frame(width: 20, height: 20) }
-            .buttonStyle(.bordered).disabled(disabled)
-            .accessibilityLabel(label).help(label)
     }
 }
 
@@ -301,6 +283,6 @@ struct CalendarSessionDetail: View {
 #Preview {
     let workspace = TimesheetPreviewData.workspace()
     let week = TimesheetWeek(containing: .now)
-    DashboardCalendarView(week: week, workspace: workspace, projection: WeeklyProjection(days: week.dayIDs, index: workspace.readIndex))
+    DashboardCalendarView(week: week, workspace: workspace, projection: WeeklyProjection(days: week.dayIDs, index: workspace.readIndex), hourHeight: 72)
         .padding(24).frame(width: 1100, height: 780).background(KeepTheme.paper)
 }
