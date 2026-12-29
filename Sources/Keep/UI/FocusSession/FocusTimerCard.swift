@@ -3,6 +3,7 @@ import SwiftUI
 struct FocusTimerCard: View {
     let timer: FocusTimer
     var compactFlow = false
+    var showsDigits = false
     var canPlay = true
     var flowOverrides = false
     let onPlay: () -> Void
@@ -31,11 +32,11 @@ struct FocusTimerCard: View {
             if compactFlow {
                 HStack(spacing: 10) {
                     Text("Flow").fontWeight(.semibold)
-                    TimerDigits(timer: timer, instant: instant, size: 17, compact: true)
+                    TimerDigits(timer: timer, instant: instant, size: showsDigits ? 21 : 17, compact: true)
                     Spacer(minLength: 0)
                     playButton(phase)
-                    if phase != .idle { resetButton(phase) }
-                    settings
+                    if showsDigits || phase != .idle { resetButton(phase) }
+                    if !showsDigits { settings }
                 }
                 .font(.system(size: 16))
                 .foregroundStyle(KeepTheme.Focus.ink)
@@ -45,6 +46,9 @@ struct FocusTimerCard: View {
                         .font(.system(size: 15, weight: .semibold))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
+                    if showsDigits {
+                        TimerDigits(timer: timer, instant: instant, size: 48)
+                    }
                     HStack(spacing: 10) {
                         resetButton(phase)
                         playButton(phase)
@@ -107,7 +111,7 @@ struct FocusTimerCard: View {
             .font(.system(size: compactFlow ? 13 : 16, weight: .medium))
             .frame(width: compactFlow ? 34 : 180, height: compactFlow ? 34 : 42)
             .foregroundStyle(compactFlow ? KeepTheme.Focus.pine : KeepTheme.Focus.onPine)
-            .background(compactFlow ? .clear : KeepTheme.Focus.pine, in: RoundedRectangle(cornerRadius: 12))
+            .background(compactFlow ? .clear : KeepTheme.Focus.pine, in: RoundedRectangle(cornerRadius: showsDigits ? 21 : 12))
             .contentShape(Rectangle())
         }
         .buttonStyle(TimerControlStyle(compact: compactFlow, primary: !compactFlow))
@@ -149,7 +153,7 @@ struct FocusTimerCard: View {
     }
 
     private var timerIcon: some View {
-        Image(systemName: isBreak ? "cup.and.saucer" : isPomodoro ? "timer" : flowReminderMinutes == nil ? "leaf" : "bell")
+        Image(systemName: isBreak ? "cup.and.saucer" : isPomodoro ? (showsDigits ? "gearshape" : "timer") : flowReminderMinutes == nil ? "leaf" : "bell")
             .font(.system(size: compactFlow ? 14 : 18, weight: .regular))
             .frame(width: compactFlow ? 34 : 42, height: compactFlow ? 34 : 42)
     }

@@ -4,13 +4,15 @@ import SwiftUI
 /// Actual native status item and disposable menu controls, with no live archives.
 /// KEEP_MENU_INTERACTIVE=1 keeps the fixture open briefly for native input review.
 @main struct MenuBarPresentationChecks: App {
+    @Environment(\.openWindow) private var openWindow
+    @State private var menu = MenuBarController()
     @NSApplicationDelegateAdaptor(MenuPresentationDelegate.self) private var appDelegate
     @State private var workspace = WorkspaceModel(focusDuration: 120, breakDuration: 60)
     @State private var preferences = AppPreferences()
     @State private var tasks = DailyTaskStore()
 
     var body: some Scene {
-        WindowGroup("Keep — isolated menu bar fixture") {
+        WindowGroup("Keep — isolated menu bar fixture", id: "workspace") {
             VStack(spacing: 12) {
                 HStack {
                     Button("Prefer Flow") { preferences.menuBarTimer = .flow }
@@ -27,6 +29,7 @@ import SwiftUI
                     preferences: preferences)
             }.padding(20).background(KeepTheme.paper).keepAppearance(preferences.appearance)
                 .task {
+                    menu.install(workspace: workspace, tasks: tasks, preferences: preferences, openWindow: openWindow)
                     preferences.menuBarTimer = .flow
                     let instant = ContinuousClock.now
                     workspace.play(.pomodoro, at: instant.advanced(by: .seconds(-60)), date: Date.now.addingTimeInterval(-60))
@@ -35,15 +38,6 @@ import SwiftUI
                 }
                 .onDisappear { workspace.shutdown() }
         }.defaultSize(width: 500, height: 800)
-        MenuBarExtra {
-            MenuBarWorkspaceView(workspace: workspace, tasks: tasks,
-                preferences: preferences)
-        } label: {
-            MenuBarLabel(workspace: workspace, timer: preferences.menuBarTimer,
-                showFlowSeconds: preferences.menuBarShowSeconds,
-                showPomodoroProgress: preferences.showPomodoroProgress,
-                showPomodoroTimer: preferences.showPomodoroTimer, showFlowTimer: preferences.showFlowTimer)
-        }.menuBarExtraStyle(.window)
     }
 
     static func renderFixtures() async throws {
@@ -57,7 +51,11 @@ import SwiftUI
                 settings.appearance = appearance
                 settings.showPomodoroTimer = !["hide-pomodoro", "hide-both"].contains(state)
                 settings.showFlowTimer = !["hide-flow", "hide-both"].contains(state)
-                let root = MenuBarWorkspaceView(workspace: model, tasks: DailyTaskStore(),
+                let day = TaskDay.id(for: model.today, calendar: .current)
+                let rows = [FocusTask(title: "Read chapter 4"), FocusTask(title: "Review vocabulary"),
+                            FocusTask(title: "Write project outline"), FocusTask(title: "Morning walk", isComplete: true)]
+                let store = DailyTaskStore(archive: TaskArchive(days: [day: rows]))
+                let root = MenuBarWorkspaceView(workspace: model, tasks: store,
                     preferences: settings)
                 let host = NSHostingView(rootView: root)
                 let size = NSSize(width: 380, height: 680)
@@ -66,7 +64,7 @@ import SwiftUI
                 window.isReleasedWhenClosed = false
                 window.contentView = host
                 host.frame = NSRect(origin: .zero, size: size)
-                try await Task.sleep(for: .milliseconds(150))
+                try await Task.sleep(for: .milliseconds(350))
                 host.layoutSubtreeIfNeeded()
                 precondition(host.bounds.size == size, "The progress outline must not change native panel sizing")
                 guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { throw CocoaError(.coderInvalidValue) }

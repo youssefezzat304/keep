@@ -5,10 +5,12 @@ struct FlowTimerPanel: View {
     var beforeAction: () -> Void = {}
     var preferences: AppPreferences?
 
+    var showsDigits = false
+
     var body: some View {
         FocusTimerCard(
             timer: workspace.flow, compactFlow: preferences?.showPomodoroTimer != false,
-            canPlay: workspace.canTrack,
+            showsDigits: showsDigits, canPlay: workspace.canTrack,
             flowOverrides: workspace.flow.phase() == .running,
             onPlay: { beforeAction(); workspace.play(.flow) },
             onStop: { beforeAction(); workspace.stop(.flow) },

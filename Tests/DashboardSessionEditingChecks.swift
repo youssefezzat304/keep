@@ -109,7 +109,7 @@ import SwiftUI
             }
             try await render(TimesheetDaySessions(workspace: workspace, project: project, day: day).keepAppearance(appearance), size: NSSize(width: 460, height: 540), url: output.appendingPathComponent("blocks-\(appearance.rawValue).png"))
             try await render(TimesheetDaySessions(workspace: workspace, project: project, day: empty).keepAppearance(appearance), size: NSSize(width: 460, height: 300), url: output.appendingPathComponent("empty-\(appearance.rawValue).png"))
-            try await render(MenuBarTargetPicker(editor: editor, workspace: workspace, isVisible: true, onBack: {}, onSubmit: {}, onSelectProject: { _ in }, onSelectTask: { _ in }).padding(20).frame(width: 380, height: 680).background(KeepTheme.paper).keepAppearance(appearance), size: NSSize(width: 380, height: 680), url: output.appendingPathComponent("picker-\(appearance.rawValue).png"))
+            try await render(ActiveTargetHeader(editor: editor, workspace: workspace, presentation: .menuBar).padding(20).frame(width: 380, height: 680).background(KeepTheme.paper).keepAppearance(appearance), size: NSSize(width: 380, height: 680), url: output.appendingPathComponent("picker-\(appearance.rawValue).png"))
             try await render(MenuBarWorkspaceView(workspace: workspace, tasks: DailyTaskStore(), preferences: { let p = AppPreferences(); p.appearance = appearance; return p }()), size: NSSize(width: 380, height: 680), url: output.appendingPathComponent("menu-\(appearance.rawValue).png"))
         }
     }

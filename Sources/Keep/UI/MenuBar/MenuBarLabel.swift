@@ -2,21 +2,21 @@ import AppKit
 import SwiftUI
 
 /// Display refresh only; the workspace remains the single timing and recording owner.
-struct MenuBarLabel: View {
+struct MenuBarLabel {
     let workspace: WorkspaceModel
     let timer: MenuBarTimer
     var showFlowSeconds = true
     var showPomodoroProgress = true
     var showPomodoroTimer = true
     var showFlowTimer = true
-    @State private var renderedImage: NSImage?
 
-    private struct Readout: Equatable {
+    struct Readout: Equatable {
+        let accessibilityValue: String
         let text: String?
         let progress: Double?
     }
 
-    var body: some View {
+    var readout: Readout {
         let instant = workspace.displayInstant
         let selection = Self.displayedTimer(preference: timer, pomodoro: workspace.pomodoro,
                                             flow: workspace.flow, showPomodoroTimer: showPomodoroTimer,
@@ -26,28 +26,14 @@ struct MenuBarLabel: View {
         case .flow: workspace.flow
         case .none: nil
         }
-        let readout = Readout(text: selectedTimer.map { Self.display($0, showFlowSeconds: showFlowSeconds, at: instant) },
-            progress: selection == .pomodoro && showPomodoroProgress ? min(1, workspace.pomodoro.elapsed(at: instant) / workspace.pomodoro.intervalDuration) : nil)
-        Group {
-            if let renderedImage {
-                Image(nsImage: renderedImage)
-            } else {
-                // Retain a native readout if an image cannot be rendered.
-                HStack(spacing: 4) {
-                    Image(systemName: "leaf.fill")
-                    if let text = readout.text { Text(text).monospacedDigit() }
-                }
-            }
-        }
-        .onChange(of: readout, initial: true) { _, value in
-            renderedImage = Self.renderImage(text: value.text, progress: value.progress)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Keep")
-        .accessibilityValue(selectedTimer.map {
+        let description = selectedTimer.map {
             let title = selection == .pomodoro && $0.interval == .rest ? "Pomodoro break" : selection.title
             return "\(title) \(Self.display($0, showFlowSeconds: showFlowSeconds, at: instant))"
-        } ?? "Open focus controls")
+        } ?? "Open focus controls"
+        return Readout(accessibilityValue: description,
+                       text: selectedTimer.map { Self.display($0, showFlowSeconds: showFlowSeconds, at: instant) },
+                       progress: selection == .pomodoro && showPomodoroProgress
+                           ? min(1, workspace.pomodoro.elapsed(at: instant) / workspace.pomodoro.intervalDuration) : nil)
     }
 
     /// Native status labels extract images/text, so render the perimeter into a
@@ -56,18 +42,20 @@ struct MenuBarLabel: View {
     static func renderImage(text: String?, progress: Double?) -> NSImage? {
         let content = HStack(spacing: 4) {
             Image(systemName: "leaf.fill")
-            if let text {
-                Text(text).monospacedDigit()
-                    .padding(.horizontal, 3)
-                    .frame(height: 18)
-                    .overlay {
-                        if let progress {
-                            PomodoroProgressBorder(progress: progress, isRunning: false,
-                                cornerRadius: 4, lineWidth: 1, color: .black)
-                        }
-                    }
+            if let text { Text(text).monospacedDigit() }
+        }
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(.black)
+        .padding(.horizontal, text == nil ? 0 : 8)
+        .frame(height: 20)
+        .background(.black.opacity(text == nil ? 0 : 0.08), in: Capsule())
+        .overlay {
+            if let progress {
+                PomodoroProgressBorder(progress: progress, isRunning: false,
+                                       cornerRadius: 10, lineWidth: 1, color: .black)
             }
-        }.font(.system(size: 13)).foregroundStyle(.black).fixedSize()
+        }
+        .fixedSize()
         let renderer = ImageRenderer(content: content)
         renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
         guard let image = renderer.nsImage else { return nil }

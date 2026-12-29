@@ -119,7 +119,7 @@ import SwiftUI
             try await render(HabitTaskExtensionField(editor: visualEditor, onSubmit: {}).padding(16).background(KeepTheme.surface).keepAppearance(appearance),
                 size: NSSize(width: 340, height: 330), to: output.appendingPathComponent("validation-\(appearance.rawValue).png"))
             visualEditor.nameExtension = "The Alchemist"
-            try await render(MenuBarTargetPicker(editor: visualEditor, workspace: visual, isVisible: true, onBack: {}, onSubmit: {}, onSelectProject: { _ in }, onSelectTask: { _ in }).background(KeepTheme.paper).keepAppearance(appearance),
+            try await render(ActiveTargetHeader(editor: visualEditor, workspace: visual, presentation: .menuBar).background(KeepTheme.paper).keepAppearance(appearance),
                 size: NSSize(width: 380, height: 680), to: output.appendingPathComponent("menu-\(appearance.rawValue).png"))
         }
         print("Rendered \(renders) habit extension layouts in \(output.path)")

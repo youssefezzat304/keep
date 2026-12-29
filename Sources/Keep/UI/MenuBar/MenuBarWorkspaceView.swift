@@ -2,186 +2,63 @@ import AppKit
 import SwiftUI
 
 struct MenuBarWorkspaceView: View {
+    static let panelSize = CGSize(width: 380, height: 680)
     let workspace: WorkspaceModel
     let tasks: DailyTaskStore
     let preferences: AppPreferences
-    @Environment(\.openWindow) private var openWindow
+    var onOpen: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.self) private var environment
-    @FocusState private var targetFocused: Bool
-    @State private var targetHovered = false
-    @State private var page = Page.controls
+    @State private var selecting = false
+    @State private var dismissRequest = 0
     @State private var editor = FocusTaskEditor()
     @State private var showsIssues = false
 
-    private static let panelHeight: CGFloat = 680
-
-    private enum Page { case controls, target }
-
     var body: some View {
-        // MenuBarExtra measures its content before opening. A flexible-height
-        // scroll fallback can report zero height and collapse the native panel.
-        HStack(spacing: 0) {
-            panelContent
-                .frame(width: 380, height: Self.panelHeight, alignment: .topLeading)
-                .disabled(page != .controls)
-                .accessibilityHidden(page != .controls)
-            MenuBarTargetPicker(editor: editor, workspace: workspace, isVisible: page == .target,
-                                onBack: cancelSelection, onSubmit: submitName,
-                                onSelectProject: selectProject, onSelectTask: selectTask)
-                .frame(width: 380, height: Self.panelHeight)
-                .disabled(page != .target)
-                .accessibilityHidden(page != .target)
-        }
-            .offset(x: page == .target ? -380 : 0)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: page)
-            .frame(width: 380, height: Self.panelHeight, alignment: .leading)
-            .clipped()
-            .background(KeepTheme.paper)
-            .foregroundStyle(KeepTheme.ink).tint(KeepTheme.accentStrong)
-            .keepAppearance(preferences.appearance)
-            .onDisappear { editor.cancel(); page = .controls }
-    }
-
-    private var panelContent: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Label("Keep", systemImage: "leaf.fill").font(KeepTheme.headingFont(size: 23))
-                Spacer()
-                if hasIssues {
-                    Button { showsIssues = true } label: { Image(systemName: "exclamationmark.circle").frame(width: 12) }
-                        .buttonStyle(KeepButtonStyle(emphasis: .quiet))
-                        .accessibilityLabel("Show issues").help("Show issues and recovery actions")
-                        .popover(isPresented: $showsIssues) { issues }
-                }
-                Button("Open Keep") { showWorkspace() }.buttonStyle(KeepButtonStyle(emphasis: .quiet))
-                Button { NSApplication.shared.terminate(nil) } label: { Image(systemName: "power").foregroundStyle(KeepTheme.accentStrong).frame(width: 12) }
-                    .buttonStyle(KeepButtonStyle(emphasis: .quiet))
-                    .accessibilityLabel("Quit Keep").help("Quit Keep")
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            targetHeader.fixedSize(horizontal: false, vertical: true)
-
+            header
+            ActiveTargetHeader(editor: editor, workspace: workspace, isCompact: true,
+                               presentation: .menuBar, dismissRequest: dismissRequest,
+                               onExpansion: { selecting = $0 })
+                .disabled(!workspace.canTrack)
+                .layoutPriority(1)
             if preferences.showPomodoroTimer || preferences.showFlowTimer {
-                timerControls.fixedSize(horizontal: false, vertical: true)
+                TimerControlsCard(workspace: workspace, beforeAction: {
+                    if editor.commit(to: workspace) { dismissRequest += 1 }
+                }, preferences: preferences, inMenu: true)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            StopPomodoroSoundButton(workspace: workspace)
-            rule
-            todayTasks.frame(maxHeight: .infinity, alignment: .top)
+            if !preferences.showPomodoroTimer { StopPomodoroSoundButton(workspace: workspace) }
+            if !selecting {
+                Divider()
+                todayTasks.frame(maxHeight: .infinity, alignment: .top)
+            }
         }
-        .padding(20)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selecting)
+        .padding(16)
+        .frame(width: Self.panelSize.width, height: Self.panelSize.height, alignment: .topLeading)
+        .foregroundStyle(KeepTheme.Focus.ink).tint(KeepTheme.Focus.pine)
+        .keepAppearance(preferences.appearance)
+        .onDisappear { editor.cancel(); dismissRequest += 1 }
     }
 
-    private var targetHeader: some View {
-        let project = workspace.selectedProject
-        let projectColor = project?.labelColor(in: environment) ?? KeepTheme.mutedInk
-        return HStack(spacing: 12) {
-            Button {
-                editor.begin(in: workspace)
-                page = .target
-            } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "folder.fill")
-                        .font(.system(size: 18)).foregroundStyle(projectColor)
-                        .frame(width: 44, height: 44)
-                        .background((project?.accentColor ?? KeepTheme.mutedWarm).opacity(targetHovered ? 0.22 : 0.12),
-                                    in: RoundedRectangle(cornerRadius: 10))
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("WORKING ON").font(.system(size: 9, weight: .medium)).tracking(1.5)
-                            .lineLimit(1).minimumScaleFactor(0.85)
-                            .foregroundStyle(KeepTheme.mutedInk)
-                        Text(project?.name ?? "No project").font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(projectColor).lineLimit(1)
-                        Text(workspace.activeTaskName.isEmpty ? "Your next good idea" : workspace.activeTaskName)
-                            .font(.system(size: 14, weight: .medium)).lineLimit(2)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.contentShape(Rectangle())
+    private var header: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "leaf.fill").font(.system(size: 23)).foregroundStyle(KeepTheme.Focus.pine)
+            Text("keep").font(.system(size: 25, weight: .bold))
+            Spacer()
+            if hasIssues {
+                Button { showsIssues = true } label: { Image(systemName: "exclamationmark.circle").frame(width: 12) }
+                    .buttonStyle(KeepButtonStyle(emphasis: .quiet))
+                    .accessibilityLabel("Show issues").help("Show issues and recovery actions")
+                    .popover(isPresented: $showsIssues) { issues }
+            }
+            Button("Open Keep", action: onOpen).buttonStyle(WorkspaceGlassButton())
+            Button { NSApplication.shared.terminate(nil) } label: {
+                Image(systemName: "power").font(.system(size: 17)).frame(width: 36, height: 36)
+                    .background { WorkspaceGlass(radius: 18) }
             }
             .buttonStyle(.plain)
-            .focused($targetFocused)
-            .onHover { targetHovered = $0 }
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(targetFocused ? KeepTheme.focusRing : .clear, lineWidth: 2)
-                    .allowsHitTesting(false)
-            }
-            .accessibilityLabel("Choose project or task")
-            .accessibilityValue("\(project?.name ?? "No project"), \(workspace.activeTaskName.isEmpty ? "Your next good idea" : workspace.activeTaskName)")
-            .help("Choose a project, recent task, or name a new task")
-            .disabled(!workspace.canTrack)
-        }
-        .padding(12)
-        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14).strokeBorder(KeepTheme.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
-    }
-
-    private var timerControls: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 1 : 0.25,
-                                paused: workspace.pomodoro.phase() != .running && workspace.flow.phase() != .running)) { _ in
-            let instant = ContinuousClock.now
-            VStack(spacing: 10) {
-                VStack(spacing: -6) {
-                    if preferences.showPomodoroTimer { timerRow(workspace.pomodoro, at: instant) }
-                    if preferences.showPomodoroTimer && preferences.showFlowTimer {
-                        CombinedTimerButton(workspace: workspace).zIndex(1)
-                    }
-                    if preferences.showFlowTimer { timerRow(workspace.flow, at: instant) }
-                }
-                if preferences.showPomodoroTimer && workspace.pomodoro.interval == .focus && workspace.pomodoro.phase(at: instant) == .completed {
-                    HStack {
-                        Button("\(Int(workspace.pomodoro.upcomingBreakDuration(at: instant) / 60))m break") {
-                            workspace.startBreak()
-                        }
-                        .buttonStyle(KeepButtonStyle(emphasis: .quiet)).disabled(!workspace.canTrack)
-                        Spacer(minLength: 0)
-                    }
-                }
-            }
-        }
-    }
-
-    private func timerRow(_ timer: FocusTimer, at instant: ContinuousClock.Instant) -> some View {
-        let phase = timer.phase(at: instant)
-        let running = phase == .running
-        let actionTitle = running ? "Pause" : phase == .stopped ? "Continue" : "Play"
-        let title = timer.mode == .flow ? "Flow" : timer.interval == .rest ? "Pomodoro break" : "Pomodoro"
-        return HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 12, weight: .medium))
-                Text(timer.display(at: instant)).font(.system(size: 24, weight: .light)).monospacedDigit()
-                    .accessibilityLabel("\(title) \(timer.mode == .flow ? "elapsed" : "remaining")")
-                    .accessibilityValue(timer.display(at: instant))
-            }
-            Spacer(minLength: 0)
-            Button {
-                if running { workspace.stop(timer.mode) } else { workspace.play(timer.mode) }
-            } label: {
-                Label(actionTitle, systemImage: running ? "pause.fill" : "play.fill")
-                    .frame(minWidth: 70)
-            }
-            .buttonStyle(KeepButtonStyle(emphasis: .secondary))
-            .accessibilityLabel("\(actionTitle) \(title)")
-            .help(running ? "Pause and keep the current time" : "Start or continue this timer")
-            .disabled(!workspace.canTrack)
-            Button { workspace.reset(timer.mode) } label: {
-                Image(systemName: "arrow.counterclockwise").frame(width: 12)
-            }
-            .buttonStyle(KeepButtonStyle(emphasis: .quiet))
-            .accessibilityLabel("Reset \(title)").help("Reset \(title)")
-            .disabled(!workspace.canTrack || phase == .idle)
-        }
-        .padding(10)
-        .background(KeepTheme.defaultTimerSurface(mode: timer.mode, isBreak: timer.interval == .rest),
-                    in: RoundedRectangle(cornerRadius: 12))
-        .overlay {
-            if timer.mode == .pomodoro && preferences.showPomodoroProgress {
-                PomodoroProgressBorder(progress: timer.elapsed(at: instant) / timer.intervalDuration,
-                    isRunning: running, cornerRadius: 12, lineWidth: 2)
-                    .id(PomodoroProgressBorder.Identity(timer: timer))
-            }
+            .accessibilityLabel("Quit Keep").help("Quit Keep")
         }
     }
 
@@ -190,34 +67,65 @@ struct MenuBarWorkspaceView: View {
         let rows = tasks.tasks(on: day)
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Today’s tasks").font(KeepTheme.headingFont(size: 18))
+                Text("Today’s tasks").font(.system(size: 18, weight: .bold))
                 Spacer()
-                Text("\(rows.filter { !$0.isComplete }.count) left").font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
+                Text("\(rows.filter { !$0.isComplete }.count) left").font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
             }
-            if rows.isEmpty && !tasks.loadFailed {
-                Text("No tasks planned for today.").font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
-            } else {
-                KeepSlimScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(rows, id: \.listID) { task in
-                            Toggle(isOn: completionBinding(for: task, on: day)) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(task.title).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-                                        .strikethrough(task.isComplete)
-                                    if task.habitID != nil { Text("Habit").font(.system(size: 10)).foregroundStyle(KeepTheme.mutedInk) }
-                                }
-                            }
-                            .toggleStyle(KeepCheckboxStyle())
-                            .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
-                            .accessibilityLabel(task.habitID == nil ? task.title : "Habit: \(task.title)")
-                            .disabled(!tasks.canComplete(task, on: day, today: workspace.today))
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 2)
+            KeepScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if rows.isEmpty && !tasks.loadFailed {
+                        Text("No tasks planned for today.").foregroundStyle(KeepTheme.Focus.secondary).padding(14)
+                    }
+                    ForEach(rows, id: \.listID) { task in
+                        if task.listID != rows.first?.listID { Divider().padding(.horizontal, 12) }
+                        taskRow(task, day: day)
+                    }
                 }
-                .frame(maxHeight: .infinity)
-                .accessibilityLabel("Today’s tasks")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 15))
+            .background { WorkspaceGlass(radius: 15, tintOpacity: 0.4) }
+            .accessibilityLabel("Today’s tasks")
+        }
+    }
+
+    private func taskRow(_ task: FocusTask, day: String) -> some View {
+        let reference: TaskReference = task.habitID.map { .habit(id: $0) } ?? .task(id: task.id, dayID: day)
+        let active = workspace.taskReference == reference
+        let flow = preferences.showFlowTimer && (!preferences.showPomodoroTimer || preferences.menuBarTimer == .flow)
+        return HStack(spacing: 10) {
+            Button {
+                toggleCompletion(for: task, on: day)
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: task.isComplete ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 19))
+                        .foregroundStyle(task.isComplete ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(task.title).font(.system(size: 15)).strikethrough(task.isComplete)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if task.habitID != nil { Text("Habit").font(.caption).foregroundStyle(KeepTheme.Focus.secondary) }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .accessibilityLabel(task.habitID == nil ? task.title : "Habit: \(task.title)")
+            .accessibilityValue(task.isComplete ? "Completed" : "Incomplete")
+            .disabled(!tasks.canComplete(task, on: day, today: workspace.today))
+            if !task.isComplete && (preferences.showFlowTimer || preferences.showPomodoroTimer) {
+                Button {
+                    workspace.startTask(task, on: day, timers: flow ? .flow : .focus)
+                } label: {
+                    Image(systemName: "play.fill").foregroundStyle(KeepTheme.Focus.pine).frame(width: 28, height: 28)
+                }
+                .accessibilityLabel("Start \(flow ? "Flow" : "Pomodoro") for \(task.title)")
+                .help(flow ? "Start Flow" : "Start Pomodoro")
+                .disabled(!workspace.canTrack)
             }
         }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 14).padding(.vertical, 6).frame(minHeight: 42)
+        .background(active ? KeepTheme.Focus.selection : .clear)
     }
 
     private var hasIssues: Bool {
@@ -237,7 +145,7 @@ struct MenuBarWorkspaceView: View {
             }.padding(20)
         }
         .frame(width: 320, height: 260)
-        .background(KeepTheme.paper).foregroundStyle(KeepTheme.ink)
+        .background(KeepTheme.Focus.canvas).foregroundStyle(KeepTheme.Focus.ink)
         .keepAppearance(preferences.appearance)
     }
 
@@ -248,49 +156,11 @@ struct MenuBarWorkspaceView: View {
         }
     }
 
-    private var rule: some View { Divider().overlay(KeepTheme.border).allowsHitTesting(false) }
-
-    private func completionBinding(for task: FocusTask, on day: String) -> Binding<Bool> {
-        Binding(get: {
-            tasks.tasks(on: day).first { $0.listID == task.listID }?.isComplete ?? false
-        }, set: { complete in
-            let today = Date.now
-            guard day == TaskDay.id(for: today, calendar: tasks.calendar),
-                  let current = tasks.tasks(on: day).first(where: { $0.listID == task.listID }),
-                  tasks.canComplete(current, on: day, today: today) else { return }
-            tasks.setComplete(complete, taskID: current.id, on: day, habitID: current.habitID, today: today)
-        })
-    }
-
-    private func cancelSelection() {
-        editor.cancel()
-        page = .controls
-    }
-
-    private func submitName() {
-        guard workspace.canTrack else { return }
-        guard editor.commit(to: workspace) else { return }
-        page = .controls
-    }
-
-    private func selectProject(_ project: FocusProject?) {
-        guard workspace.canTrack else { return }
-        workspace.selectProject(project)
-        cancelSelection()
-    }
-
-    private func selectTask(_ task: TaskActivity) {
-        guard workspace.canTrack else { return }
-        workspace.selectTask(task)
-        cancelSelection()
-    }
-
-    private func showWorkspace() {
-        NSApplication.shared.activate()
-        if let window = NSApplication.shared.windows.first(where: { $0.title == "Keep" && $0.styleMask.contains(.titled) }) {
-            window.makeKeyAndOrderFront(nil)
-        } else {
-            openWindow(id: "workspace")
-        }
+    private func toggleCompletion(for task: FocusTask, on day: String) {
+        let today = Date.now
+        guard day == TaskDay.id(for: today, calendar: tasks.calendar),
+              let current = tasks.tasks(on: day).first(where: { $0.listID == task.listID }),
+              tasks.canComplete(current, on: day, today: today) else { return }
+        tasks.setComplete(!current.isComplete, taskID: current.id, on: day, habitID: current.habitID, today: today)
     }
 }

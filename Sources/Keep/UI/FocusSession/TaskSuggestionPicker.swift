@@ -93,7 +93,12 @@ struct SuggestionRowStyle: ButtonStyle {
     }
 }
 
+extension EnvironmentValues {
+    @Entry var fillsSelectorSpace = false
+}
+
 struct InlineSelector<Rows: View>: View {
+    @Environment(\.fillsSelectorSpace) private var fillsSpace
     let prompt: String
     @Binding var text: String
     let count: Int
@@ -141,7 +146,7 @@ struct InlineSelector<Rows: View>: View {
         }
         .font(.system(size: 14))
         .padding(12)
-        .frame(maxHeight: height)
+        .frame(maxHeight: fillsSpace ? .infinity : height)
         .background { WorkspaceGlass(emphasized: true) }
         .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 20))
         .onAppear { focused = focusSearch }

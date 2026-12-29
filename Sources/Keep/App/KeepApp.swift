@@ -2,6 +2,8 @@ import SwiftUI
 
 @main
 struct keepApp: App {
+    @Environment(\.openWindow) private var openWindow
+    @State private var menu = MenuBarController()
     @NSApplicationDelegateAdaptor(WorkspaceApplicationDelegate.self) private var appDelegate
     @State private var workspace: WorkspaceModel
     @State private var updater: AppUpdater
@@ -71,23 +73,11 @@ struct keepApp: App {
                     .disabled(!updater.isStarted || !updater.canCheckForUpdates)
             }
         }
-
-        MenuBarExtra(isInserted: Binding(get: { preferences.menuBarEnabled }, set: { preferences.menuBarEnabled = $0 })) {
-            MenuBarWorkspaceView(workspace: workspace, tasks: tasks, preferences: preferences)
-                .environment(timerSounds)
-                .id(backup.gate.generation)
-                .disabled(backup.gate.isLocked)
-                .onAppear { connectRuntime() }
-        } label: {
-            MenuBarLabel(workspace: workspace, timer: preferences.menuBarTimer, showFlowSeconds: preferences.menuBarShowSeconds,
-                showPomodoroProgress: preferences.showPomodoroProgress,
-                showPomodoroTimer: preferences.showPomodoroTimer, showFlowTimer: preferences.showFlowTimer)
-                .onAppear { connectRuntime() }
-        }
-        .menuBarExtraStyle(.window)
     }
 
     private func connectRuntime() {
+        menu.install(workspace: workspace, tasks: tasks, preferences: preferences,
+                     openWindow: openWindow, sounds: timerSounds, gate: backup.gate)
         appDelegate.backup = backup
         appDelegate.workspace = workspace
         appDelegate.wallpapers = wallpapers

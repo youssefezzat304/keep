@@ -5,7 +5,10 @@ struct ActiveTargetHeader: View {
     let workspace: WorkspaceModel
     var isCompact = false
     @Environment(\.self) private var environment
+    enum Presentation { case focus, menuBar }
+    var presentation: Presentation = .focus
     var dismissRequest = 0
+    var onExpansion: (Bool) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded: Field?
     @State private var showsProjectCreation = false
@@ -21,12 +24,18 @@ struct ActiveTargetHeader: View {
 
     var body: some View {
         targetField
+            .environment(\.fillsSelectorSpace, presentation == .menuBar)
+            .onChange(of: expanded, initial: true) { _, field in onExpansion(field != nil) }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: expanded)
             .foregroundStyle(KeepTheme.Focus.ink)
             .onChange(of: dismissRequest) { cancel() }
             .onChange(of: editor.isEditing) { _, editing in
                 if !editing && expanded == .task { expanded = nil }
             }
-            .onDisappear { editor.commit(to: workspace); cancel() }
+            .onDisappear {
+                if presentation == .focus { editor.commit(to: workspace) }
+                cancel()
+            }
             .sheet(isPresented: $showsProjectCreation, onDismiss: { focusedField = nil }) {
                 ProjectEditorDialog(usedColors: Set(workspace.projects.map(\.accent))) { name, accent, rate in
                     let project = try workspace.createProject(name: name, accent: accent, hourlyRate: rate)
@@ -38,6 +47,16 @@ struct ActiveTargetHeader: View {
     private func cancel() {
         if expanded == .task { editor.cancel() }
         expanded = nil
+    }
+
+    private func openProject() {
+        cancel()
+        expanded = .project
+    }
+
+    private func openTask() {
+        expanded = .task
+        editor.begin(in: workspace)
     }
 
     private var targetField: some View {
@@ -64,7 +83,6 @@ struct ActiveTargetHeader: View {
             }
         }
         .frame(maxWidth: 420)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: expanded)
     }
 
     private var expansion: AnyTransition {
@@ -72,7 +90,7 @@ struct ActiveTargetHeader: View {
     }
 
     private var projectButton: some View {
-        Button { cancel(); expanded = .project } label: {
+        Button(action: openProject) {
             HStack(spacing: 9) {
                 Image(systemName: "folder").foregroundStyle(projectColor)
                 Text(selectedProject?.name ?? "No project").lineLimit(1)
@@ -95,10 +113,7 @@ struct ActiveTargetHeader: View {
     }
 
     private var taskButton: some View {
-        Button {
-            expanded = .task
-            editor.begin(in: workspace)
-        } label: {
+        Button(action: openTask) {
             Text(workspace.activeTaskName.isEmpty ? "Choose a task" : workspace.activeTaskName)
                 .font(.system(size: expanded != nil ? 16 : isCompact ? 23 : 28, weight: .medium))
                 .multilineTextAlignment(.center).lineLimit(expanded == nil ? 2 : 1).minimumScaleFactor(0.75)

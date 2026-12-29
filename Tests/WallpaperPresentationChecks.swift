@@ -54,8 +54,7 @@ import SwiftUI
             try await render(HabitCreationDialog(store: HabitStore(), goal: .amount(target: 20, unit: .minutes)).keepAppearance(appearance),
                              size: NSSize(width: 460, height: 720), url: output.appendingPathComponent("habit-choices-\(appearance.rawValue).png"))
             editor.text = "A completely new task"
-            try await render(MenuBarTargetPicker(editor: editor, workspace: workspace, isVisible: false,
-                onBack: {}, onSubmit: { editor.commit(to: workspace) }, onSelectProject: { _ in }, onSelectTask: { _ in })
+            try await render(ActiveTargetHeader(editor: editor, workspace: workspace, presentation: .menuBar)
                 .background(KeepTheme.paper).keepAppearance(appearance), size: NSSize(width: 380, height: 680),
                 url: output.appendingPathComponent("name-only-menu-\(appearance.rawValue).png"))
             preferences.wallpaperRotationTrigger = .never
