@@ -49,58 +49,58 @@ struct HabitCreationDialog: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(editingHabit == nil ? "Add habit" : "Edit habit").font(KeepTheme.headingFont(size: 28))
+            Text(editingHabit == nil ? "Add habit" : "Edit habit").font(.system(size: 22, weight: .semibold))
             KeepScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-            TextField("Habit name", text: $name).modifier(KeepInputStyle()).focused($nameFocused)
-                .accessibilityLabel("Habit name")
-                .onSubmit(save)
-                .onChange(of: name) { error = nil }
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Icon").font(.system(size: 12, weight: .medium)).foregroundStyle(KeepTheme.mutedInk)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
-                    ForEach(HabitIcon.allCases) { option in
-                        Button { icon = option } label: {
-                            Image(systemName: option.rawValue).font(.system(size: 17)).frame(width: 28)
-                                .foregroundStyle(icon == option ? KeepTheme.surface : option.ink(in: environment))
+                VStack(alignment: .leading, spacing: 12) {
+                    TextField("Habit name", text: $name).modifier(KeepInputStyle(focus: $nameFocused))
+                        .accessibilityLabel("Habit name")
+                        .onSubmit(save)
+                        .onChange(of: name) { error = nil }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Icon").font(.system(size: 13, weight: .medium))
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 8) {
+                            ForEach(HabitIcon.allCases) { option in
+                                Button { icon = option } label: {
+                                    Image(systemName: option.rawValue).font(.system(size: 17)).frame(width: 28)
+                                        .foregroundStyle(icon == option ? KeepTheme.Focus.onPine : option.ink(in: environment))
+                                }
+                                .buttonStyle(KeepButtonStyle(emphasis: icon == option ? .primary : .secondary))
+                                .accessibilityLabel(option.title).accessibilityAddTraits(icon == option ? .isSelected : [])
+                                .help(option.title)
+                            }
                         }
-                        .buttonStyle(KeepButtonStyle(emphasis: icon == option ? .primary : .quiet))
-                        .accessibilityLabel(option.title).accessibilityAddTraits(icon == option ? .isSelected : [])
-                        .help(option.title)
                     }
-                }
-            }
-            VStack(alignment: .leading, spacing: 18) {
-                frequency
-                if editingHabit != nil {
-                    Text("Saved progress is kept when you change days. Completion rates and streaks use the new schedule.")
-                        .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
-                }
-                WeeklyTargetsFields(enabled: $weeklyEnabled, goal: $weeklyGoal, minimum: $weeklyMinimum,
-                    unit: usesHours ? "hours" : goalKind == .checkIn ? "check-ins" : "times",
-                    maximum: usesHours ? "168" : goalKind == .checkIn ? "7" : "70,000")
-                VStack(alignment: .leading, spacing: 18) {
-                labeled("Daily goal") {
-                    KeepSegmentedPicker(label: "Habit goal", selection: $goalKind, options: GoalKind.allCases, title: { $0.title })
-                }
-                if goalKind == .amount {
-                    HStack(spacing: 12) {
-                        Text("Per day").font(.system(size: 13, weight: .medium)).frame(width: 90, alignment: .leading)
-                        TextField("Amount", text: $target).modifier(KeepInputStyle())
-                            .frame(width: 80).accessibilityLabel("Daily target amount")
-                        KeepSegmentedPicker(label: "Target unit", selection: $unit, options: HabitUnit.allCases, title: { $0.title })
+                    frequency
+                    if editingHabit != nil {
+                        Text("Your progress is saved. Completion rates and streaks follow the new schedule.")
+                            .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
                     }
+                    WeeklyTargetsFields(enabled: $weeklyEnabled, goal: $weeklyGoal, minimum: $weeklyMinimum,
+                        unit: usesHours ? "hours" : goalKind == .checkIn ? "check-ins" : "times",
+                        maximum: usesHours ? "168" : goalKind == .checkIn ? "7" : "70,000")
+                    VStack(alignment: .leading, spacing: 14) {
+                        labeled("Daily goal") {
+                            KeepSegmentedPicker(label: "Habit goal", selection: $goalKind, options: GoalKind.allCases, title: { $0.title })
+                        }
+                        if goalKind == .amount {
+                            HStack(spacing: 12) {
+                                Text("Per day").font(.system(size: 13, weight: .medium)).frame(width: 90, alignment: .leading)
+                                TextField("Amount", text: $target).modifier(KeepInputStyle())
+                                    .frame(width: 80).accessibilityLabel("Daily target amount")
+                                KeepSegmentedPicker(label: "Target unit", selection: $unit, options: HabitUnit.allCases, title: { $0.title })
+                            }
+                        }
+                        labeled("Starts") { HabitDateField(label: "Start date", date: $startDate, calendar: store.calendar) }
+                        Toggle("Set an end date", isOn: $hasEndDate).toggleStyle(KeepCheckboxStyle())
+                        if hasEndDate {
+                            labeled("Ends") { HabitDateField(label: "End date", date: $endDate, calendar: store.calendar) }
+                        }
+                    }.disabled(editingHabit != nil)
                 }
-                labeled("Starts") { HabitDateField(label: "Start date", date: $startDate, calendar: store.calendar) }
-                Toggle("Set an end date", isOn: $hasEndDate).toggleStyle(KeepCheckboxStyle())
-                if hasEndDate {
-                    labeled("Ends") { HabitDateField(label: "End date", date: $endDate, calendar: store.calendar) }
-                }
-                }.disabled(editingHabit != nil)
-            }
-            }
+                .padding(.vertical, 4)
+                .padding(.horizontal, 3)
             }.frame(maxHeight: 440)
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong).fixedSize(horizontal: false, vertical: true) }
+            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(KeepButtonStyle(emphasis: .quiet))
                 Spacer()
@@ -109,7 +109,7 @@ struct HabitCreationDialog: View {
             }
         }
         .padding(24).frame(width: 460)
-        .foregroundStyle(KeepTheme.ink).background(KeepTheme.paper)
+        .workspacePresentation()
         .environment(\.calendar, store.calendar)
         .environment(\.timeZone, store.calendar.timeZone)
         .onAppear { nameFocused = true }
@@ -121,7 +121,7 @@ struct HabitCreationDialog: View {
                 Text("Frequency").font(.system(size: 13, weight: .medium))
                 Spacer()
                 Text(weekdays.count == 7 ? "Every day" : weekdays.isEmpty ? "Choose a day" : "\(weekdays.count) days a week")
-                    .font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
+                    .font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
             }
             HStack(spacing: 12) {
                 ForEach(HabitWeekday.allCases) { day in
@@ -131,11 +131,11 @@ struct HabitCreationDialog: View {
                         error = nil
                     } label: {
                         Text(day.shortTitle(calendar: store.calendar)).font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(selected ? KeepTheme.surface : KeepTheme.ink)
+                            .foregroundStyle(selected ? KeepTheme.Focus.onPine : KeepTheme.Focus.ink)
                             .frame(width: 32, height: 32)
-                            .background(selected ? icon.ink(in: environment) : KeepTheme.mutedWarm.opacity(0.4), in: Circle())
+                            .background(selected ? KeepTheme.Focus.pine : KeepTheme.Focus.ink.opacity(0.07), in: Circle())
                             .overlay(alignment: .bottom) {
-                                if selected { Image(systemName: "checkmark").font(.system(size: 5, weight: .bold)).foregroundStyle(KeepTheme.surface).padding(.bottom, 3) }
+                                if selected { Image(systemName: "checkmark").font(.system(size: 5, weight: .bold)).foregroundStyle(KeepTheme.Focus.onPine).padding(.bottom, 3) }
                             }
                     }
                     .buttonStyle(HabitCircleButtonStyle()).accessibilityLabel(day.title(calendar: store.calendar))
@@ -194,25 +194,25 @@ struct HabitAmountDialog: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Label(selection.habit.name, systemImage: selection.habit.icon.rawValue).font(KeepTheme.headingFont(size: 24))
-            Text(selection.dayID + " · " + selection.habit.goal.summary).font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
+            Label(selection.habit.name, systemImage: selection.habit.icon.rawValue).font(.system(size: 19, weight: .semibold))
+            Text(selection.dayID + " · " + selection.habit.goal.summary).font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
             TextField(selection.habit.goal.minuteTarget != nil ? "Manual minutes" : "Amount", text: $amount).modifier(KeepInputStyle()).accessibilityLabel(selection.habit.goal.minuteTarget != nil ? "Manually logged minutes" : "Completed amount")
                 .onSubmit(save)
                 .onChange(of: amount) { error = nil }
             if selection.habit.goal.minuteTarget != nil {
                 Text(store.recordedDataAvailable ? "Recorded: \(TaskTimeTotals.minutesLabel(seconds: store.timedSeconds(habitID: selection.habit.id, on: selection.dayID))) · Total: \(store.amount(for: selection.habit, on: selection.dayID)) min" : "Recorded time is unavailable. Retry loading your workspace to review the total.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
             }
-            Text(selection.habit.goal.minuteTarget != nil ? "Use 0 to clear manual minutes. Recorded timer progress stays intact." : "Use 0 to clear this day’s progress.").font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
+            Text(selection.habit.goal.minuteTarget != nil ? "Use 0 to clear manual minutes. Recorded timer progress stays intact." : "Use 0 to clear this day’s progress.").font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
             Button("Meet daily target") { amount = String(max(0, selection.habit.goal.target - Int(store.timedSeconds(habitID: selection.habit.id, on: selection.dayID) / 60))) }.buttonStyle(KeepButtonStyle(emphasis: .quiet)).disabled(selection.habit.goal.minuteTarget != nil && !store.recordedDataAvailable)
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong) }
+            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger) }
             HStack {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(KeepButtonStyle(emphasis: .quiet))
                 Spacer()
                 Button("Save", action: save).keyboardShortcut(.defaultAction).buttonStyle(KeepButtonStyle(emphasis: .primary))
                     .disabled(selection.habit.goal.minuteTarget != nil && !store.recordedDataAvailable)
             }
-        }.padding(24).frame(width: 380).foregroundStyle(KeepTheme.ink).background(KeepTheme.paper)
+        }.padding(24).frame(width: 380).workspacePresentation()
     }
     private func save() {
         guard let value = Int(amount), store.setAmount(value, habitID: selection.habit.id, on: selection.dayID, today: today) else {

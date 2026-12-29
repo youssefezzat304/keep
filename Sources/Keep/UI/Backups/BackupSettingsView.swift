@@ -7,7 +7,7 @@ struct BackupSettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Label("iCloud Backup", systemImage: "icloud.and.arrow.up")
-                .font(KeepTheme.headingFont(size: 24))
+                .font(.system(size: 17, weight: .semibold))
             Toggle(isOn: Binding(get: { backup.automatic }, set: { enabled in
                 Task { await backup.setAutomatic(enabled) }
             })) {
@@ -16,7 +16,7 @@ struct BackupSettingsView: View {
             .toggleStyle(.switch).controlSize(.small)
             .disabled(backup.busy || backup.configurationError != nil || backup.gate.isLocked)
             Text("Hourly when your data changes, while Keep is open. Backups replace saved data only when you choose Restore.")
-                .font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
+                .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
                 Spacer(minLength: 12)
@@ -30,9 +30,9 @@ struct BackupSettingsView: View {
             }
             if let date = backup.lastUploadConfirmed {
                 Text("Last upload confirmed: \(date.formatted(date: .abbreviated, time: .shortened))")
-                    .font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
+                    .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
             } else {
-                Text("No upload confirmed yet.").font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
+                Text("No upload confirmed yet.").font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
             }
             Text(backup.configurationError ?? backup.gate.recoveryError ?? backup.status.message)
                 .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
@@ -46,7 +46,7 @@ struct BackupSettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .padding(24).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background { WorkspaceGlass(radius: 16, emphasized: true) }
         .sheet(isPresented: $showingRestore, onDismiss: { backup.cancelPreview() }) {
             BackupRestoreView(backup: backup)
@@ -64,18 +64,18 @@ struct BackupRestoreView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Restore a backup").font(KeepTheme.headingFont(size: 28))
+            Text("Restore a backup").font(.system(size: 22, weight: .semibold))
             Text("Choose a dated version. This replaces projects, recorded time, tasks, habits, suggestions and portable settings on this Mac.")
                 .font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
             if backup.versions.isEmpty && !backup.busy {
-                Text("No backups found. Check iCloud Drive or try Refresh.").foregroundStyle(KeepTheme.mutedInk)
+                Text("No backups found. Check iCloud Drive or try Refresh.").foregroundStyle(KeepTheme.Focus.secondary)
             }
             KeepScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(groups, id: \.self) { group in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(group == backup.localState.deviceID.uuidString ? "This Mac" : group.hasPrefix("On this Mac") ? group : "Mac \(group.prefix(8))")
-                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(KeepTheme.mutedInk)
+                                .font(.system(size: 13, weight: .semibold)).foregroundStyle(KeepTheme.Focus.secondary)
                             ForEach(backup.versions.filter { ($0.isRecovery ? "On this Mac — before restore" : $0.deviceID) == group }) { version in
                                 Button {
                                     selection?.cancel()
@@ -85,15 +85,15 @@ struct BackupRestoreView: View {
                                         VStack(alignment: .leading, spacing: 3) {
                                             Text(version.createdAt.formatted(date: .abbreviated, time: .standard))
                                             Text(version.isRecovery ? "Local recovery copy" : version.downloaded ? "Available on this Mac" : "Download from iCloud")
-                                                .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
+                                                .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
                                         }
                                         Spacer()
                                         if backup.preview?.filename == version.url.lastPathComponent { Image(systemName: "checkmark") }
                                     }.padding(10).contentShape(Rectangle())
                                 }.buttonStyle(.plain).disabled(backup.busy)
                                 .focused($focusedVersion, equals: version.id)
-                                .background(KeepTheme.paper, in: RoundedRectangle(cornerRadius: 10))
-                                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focusedVersion == version.id ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false) }
+                                .background { GlassControlSurface() }
+                                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focusedVersion == version.id ? KeepTheme.Focus.pine : .clear, lineWidth: 2).allowsHitTesting(false) }
                             }
                         }
                     }
@@ -105,7 +105,7 @@ struct BackupRestoreView: View {
                         .font(.system(size: 14, weight: .semibold))
                     Text(backup.previewSummary).font(.system(size: 13))
                     Text("Timers will stop and music will pause. A recovery copy is saved first. Wallpaper folders stay local; reselect a folder if it is unavailable.")
-                        .font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             if let warning = backup.recoveryWarning { Text(warning).font(.system(size: 13)) }
@@ -119,7 +119,7 @@ struct BackupRestoreView: View {
             }
         }
         .padding(24).frame(width: 520)
-        .foregroundStyle(KeepTheme.ink).background(KeepTheme.paper)
+        .workspacePresentation()
         .interactiveDismissDisabled(backup.gate.isLocked)
         .onDisappear { selection?.cancel(); backup.cancelPreview() }
         .confirmationDialog("Replace this Mac’s saved Keep data?", isPresented: $confirming, titleVisibility: .visible) {

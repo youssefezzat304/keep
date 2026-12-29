@@ -30,7 +30,7 @@ struct TaskDatePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Choose a day").font(KeepTheme.headingFont(size: 25))
+            Text("Choose a day").font(.system(size: 22, weight: .semibold))
             HStack {
                 Text(month, format: .dateTime.month(.wide).year())
                     .font(.system(size: 15, weight: .medium))
@@ -43,7 +43,7 @@ struct TaskDatePicker: View {
                 HStack(spacing: 4) {
                     ForEach(Array(grid.weekdays.enumerated()), id: \.offset) { _, day in
                         Text(day.uppercased()).font(.system(size: 10, weight: .medium)).tracking(0.5)
-                            .foregroundStyle(KeepTheme.mutedInk)
+                            .foregroundStyle(KeepTheme.Focus.secondary)
                             .frame(maxWidth: .infinity)
                     }
                 }
@@ -54,12 +54,11 @@ struct TaskDatePicker: View {
                     }
                 }
             }
-            Rectangle().fill(KeepTheme.border).frame(height: 1)
+            Rectangle().fill(KeepTheme.Focus.ink.opacity(0.13)).frame(height: 1)
             HStack(spacing: 10) {
-                Image(systemName: "calendar").foregroundStyle(KeepTheme.accentStrong)
+                Image(systemName: "calendar").foregroundStyle(KeepTheme.Focus.pine)
                 TextField("YYYY-MM-DD", text: $typedDate)
-                    .modifier(KeepInputStyle())
-                    .focused($typingDate)
+                    .modifier(KeepInputStyle(focus: $typingDate))
                     .accessibilityLabel("Jump to date, year-month-day")
                     .onSubmit {
                         if let enteredDate, allowed(enteredDate) { select(enteredDate) }
@@ -67,7 +66,7 @@ struct TaskDatePicker: View {
             }
             if !validDate {
                 Text(enteredDate == nil ? "Enter a date as YYYY-MM-DD." : "Choose today or an earlier day.")
-                    .font(.system(size: 11)).foregroundStyle(KeepTheme.accentStrong)
+                    .font(.system(size: 11)).foregroundStyle(KeepTheme.danger)
             }
             HStack {
                 Button("Today") { select(Date.now) }
@@ -82,9 +81,7 @@ struct TaskDatePicker: View {
             }
         }
         .padding(22).frame(width: 336)
-        .background(KeepTheme.surface)
-        .foregroundStyle(KeepTheme.ink)
-        .tint(KeepTheme.accentStrong)
+        .workspacePresentation()
         .environment(\.calendar, calendar)
         .environment(\.timeZone, calendar.timeZone)
         .onAppear { focusedDay = TaskDay.id(for: date, calendar: calendar) }
@@ -107,7 +104,7 @@ struct TaskDatePicker: View {
             VStack(spacing: 2) {
                 Text("\(calendar.component(.day, from: day))")
                     .font(.system(size: 13, weight: selected || today ? .semibold : .regular))
-                Circle().fill(today ? (selected ? KeepTheme.surface : KeepTheme.accentStrong) : .clear)
+                Circle().fill(today ? (selected ? KeepTheme.Focus.onPine : KeepTheme.Focus.pine) : .clear)
                     .frame(width: 3, height: 3)
             }
             .frame(maxWidth: .infinity).frame(height: 34)
@@ -151,10 +148,10 @@ private struct CalendarDayStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(selected ? KeepTheme.surface : inMonth ? KeepTheme.ink : KeepTheme.mutedInk)
-            .background(selected ? KeepTheme.accentStrong : hovered ? KeepTheme.mutedWarm : .clear,
+            .foregroundStyle(selected ? KeepTheme.Focus.onPine : inMonth ? KeepTheme.Focus.ink : KeepTheme.Focus.secondary)
+            .background(selected ? KeepTheme.Focus.pine : hovered ? KeepTheme.Focus.selection : .clear,
                         in: RoundedRectangle(cornerRadius: 10))
-            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focused ? KeepTheme.focusRing : .clear, lineWidth: 2) }
+            .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focused ? (selected ? KeepTheme.Focus.onPine : KeepTheme.Focus.pine) : .clear, lineWidth: 2) }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .onHover { hovered = $0 }
     }

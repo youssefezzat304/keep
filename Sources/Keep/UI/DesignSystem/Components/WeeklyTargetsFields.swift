@@ -13,8 +13,8 @@ struct WeeklyTargetsFields: View {
             if enabled {
                 target("Goal", text: $goal)
                 target("At least", text: $minimum)
-                Text("Aim for Goal; At least is your minimum for a busy week. Up to \(maximum) \(unit) per week.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                Text("Set a goal and a minimum of up to \(maximum) \(unit) per week.")
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -24,7 +24,7 @@ struct WeeklyTargetsFields: View {
             Text(label).font(.system(size: 13, weight: .medium)).frame(width: 90, alignment: .leading)
             TextField(label, text: text).modifier(KeepInputStyle()).frame(width: 90)
                 .accessibilityLabel("\(label), \(unit) per week")
-            Text("\(unit) / week").font(.system(size: 13)).foregroundStyle(KeepTheme.secondaryInk)
+            Text("\(unit) / week").font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
         }
     }
 }

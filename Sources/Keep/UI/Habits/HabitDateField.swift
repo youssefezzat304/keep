@@ -9,10 +9,10 @@ struct HabitDateField: View {
     var body: some View {
         Button { presented.toggle() } label: {
             HStack(spacing: 10) {
-                Image(systemName: "calendar").foregroundStyle(KeepTheme.accentStrong)
+                Image(systemName: "calendar").foregroundStyle(KeepTheme.Focus.pine)
                 Text(HabitDates.label(date, calendar: calendar, style: .dateTime.day().month(.abbreviated).year()))
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(KeepTheme.mutedInk)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(KeepTheme.Focus.secondary)
             }
         }
         .buttonStyle(KeepButtonStyle())

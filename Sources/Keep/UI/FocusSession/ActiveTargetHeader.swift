@@ -63,7 +63,7 @@ struct ActiveTargetHeader: View {
             .focused($focusedField, equals: .project)
             .overlay {
                 RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(focusedField == .project ? KeepTheme.focusRing : .clear, lineWidth: 2)
+                    .strokeBorder(focusedField == .project ? KeepTheme.Focus.pine : .clear, lineWidth: 2)
                     .allowsHitTesting(false)
             }
             .accessibilityLabel("Select project. Current project: \(selectedProject?.name ?? "No project")")
@@ -92,7 +92,7 @@ struct ActiveTargetHeader: View {
             .buttonStyle(.plain)
             .focused($focusedField, equals: .task)
             .overlay {
-                RoundedRectangle(cornerRadius: 4).strokeBorder(focusedField == .task ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false)
+                RoundedRectangle(cornerRadius: 4).strokeBorder(focusedField == .task ? KeepTheme.Focus.pine : .clear, lineWidth: 2).allowsHitTesting(false)
             }
             .accessibilityLabel("Select or name a task")
             .accessibilityValue(workspace.activeTaskName.isEmpty ? "No task name" : workspace.activeTaskName)

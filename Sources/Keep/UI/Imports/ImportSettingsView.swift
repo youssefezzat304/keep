@@ -9,11 +9,11 @@ struct ImportSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("Import", systemImage: "square.and.arrow.down").font(KeepTheme.headingFont(size: 24))
+            Label("Import", systemImage: "square.and.arrow.down").font(.system(size: 17, weight: .semibold))
             Text("Import all information or selected dates from a Keep data archive (.keepdata) or backup (.keepbackup). App configuration stays on this Mac.")
                 .font(.system(size: 14)).fixedSize(horizontal: false, vertical: true)
             Text("Existing information is reviewed before replacement. Keep saves a verified local recovery file first.")
-                .font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
                 if model.phase.busy { ProgressView().controlSize(.small) }
                 Spacer(minLength: 8)
@@ -23,16 +23,16 @@ struct ImportSettingsView: View {
             }
             if let message = fileError ?? model.message {
                 Text(message).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-                    .foregroundStyle(model.phase == .failed || fileError != nil ? KeepTheme.accentStrong : KeepTheme.secondaryInk)
+                    .foregroundStyle(model.phase == .failed || fileError != nil ? KeepTheme.danger : KeepTheme.Focus.secondary)
                     .accessibilityIdentifier("importStatus")
             }
             if model.recoveryURL != nil {
                 Button("Show recovery file in Finder") { model.revealRecovery() }
                 Text("Importing a recovery file restores overwritten values by merging. It does not remove newly added records.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(24).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background { WorkspaceGlass(radius: 16, emphasized: true) }
         // Archives copied from another Mac may still be cached as plain text before
         // Launch Services registers their type. Validate extension and contents on open.
@@ -60,8 +60,8 @@ struct ImportReviewView: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Import Keep data").font(KeepTheme.headingFont(size: 28))
-            Text(model.fileName).font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk).lineLimit(2)
+            Text("Import Keep data").font(.system(size: 22, weight: .semibold))
+            Text(model.fileName).font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).lineLimit(2)
             KeepScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if model.source != nil {
@@ -80,16 +80,16 @@ struct ImportReviewView: View {
                             }.disabled(model.phase.busy)
                         }
                         Text("Related projects, habits and goals are included. Definition and goal changes apply beyond the selected dates. Saved channels are included with All information only.")
-                            .font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                            .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     if let review = model.review {
                         Text("\(review.additions) added · \(review.identical) unchanged · \(review.replacements) replaced")
                             .font(.system(size: 14, weight: .medium)).fixedSize(horizontal: false, vertical: true)
                         Text("\(review.supportingRecords) supporting definitions or linked tasks. Timers stop when you apply the import; elapsed time is saved first. Music continues.")
                             .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
-                        if !review.hasChanges { Text("This import contains no changes.").foregroundStyle(KeepTheme.secondaryInk) }
+                        if !review.hasChanges { Text("This import contains no changes.").foregroundStyle(KeepTheme.Focus.secondary) }
                         if !review.issues.isEmpty {
-                            Text("Review conflicts").font(KeepTheme.headingFont(size: 20))
+                            Text("Review conflicts").font(.system(size: 19, weight: .semibold))
                             ForEach(review.issues) { issue in issueView(issue) }
                         }
                         DisclosureGroup("Review records") {
@@ -103,11 +103,11 @@ struct ImportReviewView: View {
                             }.padding(.top, 8)
                         }
                         ForEach(Array(review.blockers.enumerated()), id: \.offset) { _, blocker in
-                            Text(blocker).font(.system(size: 13)).foregroundStyle(KeepTheme.accentStrong).fixedSize(horizontal: false, vertical: true)
+                            Text(blocker).font(.system(size: 13)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     if let message = model.message {
-                        Text(message).font(.system(size: 13)).foregroundStyle(model.phase == .failed ? KeepTheme.accentStrong : KeepTheme.secondaryInk)
+                        Text(message).font(.system(size: 13)).foregroundStyle(model.phase == .failed ? KeepTheme.danger : KeepTheme.Focus.secondary)
                             .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("importReviewStatus")
                     }
                     if model.isWaitingForBackup { Text("Wait for backup to finish before applying this import.").font(.system(size: 13)) }
@@ -129,8 +129,8 @@ struct ImportReviewView: View {
             }
         }
         .padding(24).frame(width: 552, height: 540)
-        .foregroundStyle(KeepTheme.ink).background(KeepTheme.paper)
-        .buttonStyle(KeepButtonStyle()).tint(KeepTheme.accentStrong)
+        .workspacePresentation()
+        .buttonStyle(KeepButtonStyle()).tint(KeepTheme.Focus.pine)
         .interactiveDismissDisabled(!model.canCancel)
         .onAppear {
             if case .dates(let start, let end) = model.scope {
@@ -178,6 +178,6 @@ struct ImportReviewView: View {
             }
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+        .background { GlassControlSurface(radius: 12) }
     }
 }

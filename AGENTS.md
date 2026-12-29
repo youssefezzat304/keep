@@ -11,7 +11,6 @@ This file defines the working agreements for Codex in this repository. Distingui
 - Treat this file as read-only.
 - Do not modify, reorganize, compress, or append to `AGENTS.md` unless the user explicitly requests an `AGENTS.md` change.
 - Treat `docs/architecture.md` and `docs/style.md` as read-only unless the user explicitly requests a change to that file.
-- During ordinary development, `docs/decisions.md` is the only documentation file agents may edit. Keep only its ten most recent decisions; inspect source code for implementation details. Other documentation requires an explicit user request to edit.
 
 ## 1. Project goals
 
@@ -24,7 +23,7 @@ The intended core flow, based on the current interface, is:
 3. See the active session and its controls clearly.
 4. Use the supporting task and music areas when their behavior is implemented.
 
-This flow describes the direction suggested by the interface, not completed functionality or a full product specification. See `docs/architecture.md` for the verified implementation state and `docs/decisions.md` for durable decisions and unresolved questions. Do not describe placeholders as working features.
+This flow describes the direction suggested by the interface, not completed functionality or a full product specification. See `docs/architecture.md` for the verified implementation state.
 
 Calendar displays recorded timer sessions with time editing and deletion. Stats analyzes recorded sessions and saved task/habit history. Notifications, additional music integrations, accounts, and sync require their own scoped work. Do not add them merely because they could be useful. Project/day time totals and manual edits now persist locally.
 
@@ -49,8 +48,6 @@ Before non-trivial work, read:
 - The source files affected by the task; use the architecture document as a map, not a substitute for inspecting code.
 
 Use the exact lowercase documentation paths. Do not create root-level duplicates or uppercase alternatives. There is no separate product specification yet; do not invent requirements to fill that gap.
-
-When documentation and implementation disagree, inspect the source and distinguish intended behavior from current behavior. Record meaningful discrepancies in `docs/decisions.md` without editing architecture or style. Flag unresolved product or architectural conflicts. The style guide owns visual intent; use shared theme tokens rather than treating incidental colors as new palette decisions.
 
 ## 4. Code quality
 
@@ -159,19 +156,16 @@ Inspect visual references when a task depends on their appearance. Use `docs/sty
 For a non-trivial task:
 
 1. Determine the goal and acceptance criteria from the request and repository.
-2. Read `docs/decisions.md` and the relevant sections of `docs/architecture.md`.
+2. Read the relevant sections of `docs/architecture.md`.
 3. Read applicable guidance, relevant source, and `docs/style.md` for visual work.
 4. Identify affected feature, design-system, and project boundaries.
 5. Resolve uncertainty from the repository before asking unnecessary questions.
 6. Implement the smallest coherent change.
 7. Verify behavior and appearance at the appropriate level.
-8. Record meaningful decisions in `docs/decisions.md`, retaining only the ten most recent entries. Leave other documentation unchanged unless the user explicitly requested its edit.
 
 Use a short execution plan for complex work. Ask for clarification when a material product or architectural choice remains unresolved; continue independent work where possible.
 
 ## 15. Continuity ledger
-
-`docs/decisions.md` is the sole continuity ledger and the only documentation file agents may update during ordinary development. Read it before non-trivial work.
 
 - Keep only the ten most recent decision entries, ordered oldest to newest. When adding an entry beyond this limit, delete the oldest entries immediately.
 - Use stable, increasing decision IDs; do not renumber retained entries.
@@ -194,11 +188,8 @@ Use a short execution plan for complex work. Ask for clarification when a materi
 
 - `AGENTS.md` — static agent working agreements; read-only unless explicitly requested by the user.
 - `docs/architecture.md` — concise architecture baseline; read-only unless the user explicitly requests an edit.
-- `docs/decisions.md` — the only documentation maintained automatically; retain the ten most recent decisions.
 - `docs/style.md` — visual language and UI implementation guidance; read-only unless the user explicitly requests an edit.
 - Source code and `keep.xcodeproj` — implementation truth.
-
-Record meaningful changes only in `docs/decisions.md`, subject to the ten-decision limit. Do not automatically edit architecture, style, README files or other documentation. An explicit user request may authorize editing a named document. Do not add ledger entries for trivial or cosmetic changes.
 
 ## 18. Definition of done
 

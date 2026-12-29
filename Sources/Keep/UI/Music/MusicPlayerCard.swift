@@ -45,7 +45,7 @@ struct MusicPlayerCard: View {
                                 savedHeading(showsActions: false)
                                 savedList(height: 180)
                             }
-                            .frame(width: 290).padding().background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
+                            .frame(width: 290).padding().workspacePresentation()
                         }
                     transport
                 }
@@ -87,7 +87,7 @@ struct MusicPlayerCard: View {
                                 VStack(alignment: .leading, spacing: 10) {
                                     savedHeading(showsActions: false)
                                     savedList(height: 160)
-                                    Divider().overlay(KeepTheme.border).allowsHitTesting(false)
+                                    Divider().overlay(KeepTheme.Focus.ink.opacity(0.13)).allowsHitTesting(false)
                                     playbackControls
                                 }
                                 .fixedSize(horizontal: false, vertical: true)
@@ -110,7 +110,7 @@ struct MusicPlayerCard: View {
                 .padding(16)
                 .frame(width: geometry.size.width, height: geometry.size.height)
             }
-            .foregroundStyle(KeepTheme.ink)
+            .foregroundStyle(KeepTheme.Focus.ink)
             .clipShape(RoundedRectangle(cornerRadius: KeepTheme.cardRadius))
         }
         .frame(maxWidth: .infinity)
@@ -132,22 +132,24 @@ struct MusicPlayerCard: View {
                         Image(systemName: "arrow.up.right").font(.system(size: 10, weight: .medium))
                     }
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(KeepTheme.accentStrong)
+                    .foregroundStyle(KeepTheme.Focus.pine)
                     .padding(.horizontal, 12).padding(.vertical, 8)
-                    .background(KeepTheme.paper.opacity(0.95), in: Capsule())
+                    .background(.regularMaterial, in: Capsule())
                 }
                 .buttonStyle(.plain).accessibilityLabel("Open Audius").help("Open Audius")
             }
             Spacer(minLength: 4)
-            Button { onEnterZen?() } label: {
-                Image(systemName: "chevron.up.chevron.right.chevron.down.chevron.left")
-                    .font(.system(size: 22, weight: .light))
-                    .frame(width: 46, height: 46)
-                    .background(KeepTheme.paper.opacity(0.85), in: Circle())
+            if let onEnterZen {
+                Button(action: onEnterZen) {
+                    Image(systemName: "arrow.up.right.and.arrow.down.left")
+                        .font(.system(size: 16, weight: .medium))
+                        .frame(width: 38, height: 38)
+                        .background(.regularMaterial, in: Circle())
+                }
+                .buttonStyle(MusicControlStyle(isCircular: true))
+                .accessibilityLabel("Enter Zen mode")
+                .help("Enter full-screen Zen mode")
             }
-            .buttonStyle(MusicControlStyle(isCircular: true)).disabled(onEnterZen == nil)
-            .accessibilityLabel("Enter Zen mode")
-            .help("Enter full-screen Zen mode")
         }
         .frame(height: 46)
     }
@@ -157,12 +159,12 @@ struct MusicPlayerCard: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(player.track?.title ?? "Slow afternoons")
-                        .font(KeepTheme.headingFont(size: 23))
+                        .font(.system(size: 19, weight: .semibold))
                         .lineLimit(1)
                         .help(player.track?.title ?? "Audius")
                     Text(player.track?.artist ?? "Lofi for a little focus")
                         .font(.system(size: 12))
-                        .foregroundStyle(KeepTheme.secondaryInk)
+                        .foregroundStyle(KeepTheme.Focus.secondary)
                         .lineLimit(1)
                 }
                 Spacer(minLength: 8)
@@ -179,9 +181,9 @@ struct MusicPlayerCard: View {
             Button { player.togglePlayback() } label: {
                 Image(systemName: player.wantsPlayback ? "pause.fill" : "play.fill")
                     .font(.system(size: 14))
-                    .foregroundStyle(inFocus ? .white : KeepTheme.paper)
+                    .foregroundStyle(inFocus ? .white : KeepTheme.Focus.onPine)
                     .frame(width: 42, height: 42)
-                    .background(inFocus ? .clear : KeepTheme.ink, in: Circle())
+                    .background(inFocus ? .clear : KeepTheme.Focus.pine, in: Circle())
             }
             .buttonStyle(MusicControlStyle(isCircular: true))
             .accessibilityLabel(player.wantsPlayback ? "Pause music" : "Play music")
@@ -194,7 +196,7 @@ struct MusicPlayerCard: View {
             .disabled(!preferences.canEdit)
             Slider(value: $player.volume, in: 0...1)
                 .frame(minWidth: 55, idealWidth: 80, maxWidth: inFocus ? 65 : 100)
-                .tint(inFocus ? .white : KeepTheme.accentStrong)
+                .tint(inFocus ? .white : KeepTheme.Focus.pine)
                 .accessibilityLabel("Music volume")
                 .accessibilityValue("\(Int(player.volume * 100)) percent")
                 .disabled(!preferences.canEdit)
@@ -208,22 +210,22 @@ struct MusicPlayerCard: View {
                 if isFavorite { preferences.removeChannel(target) }
                 else { preferences.saveChannel(target) }
             }
-            .foregroundStyle(inFocus ? .white : KeepTheme.accentStrong)
+            .foregroundStyle(inFocus ? .white : KeepTheme.Focus.pine)
             .accessibilityValue(favoriteTarget.map { "\($0.name), \(isFavorite ? "saved" : "not saved")" } ?? "Play music to discover an artist")
             musicControl("list.bullet", label: "Saved music") {
                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { showsSavedChannels.toggle() }
             }
-            .foregroundStyle(inFocus ? .white : showsSavedChannels ? KeepTheme.accentStrong : KeepTheme.ink)
-            .background(KeepTheme.mutedWarm.opacity(showsSavedChannels ? 0.5 : 0), in: Circle())
+            .foregroundStyle(inFocus ? .white : showsSavedChannels ? KeepTheme.Focus.pine : KeepTheme.Focus.ink)
+            .background(KeepTheme.Focus.selection.opacity(showsSavedChannels ? 0.5 : 0), in: Circle())
             .accessibilityValue(showsSavedChannels ? "Expanded" : "Collapsed")
         }
     }
 
     private func savedHeading(showsActions: Bool) -> some View {
         HStack(spacing: 8) {
-            Text("Your listens").font(KeepTheme.headingFont(size: 21))
+            Text("Your listens").font(.system(size: 19, weight: .semibold))
                 .lineLimit(1).minimumScaleFactor(0.75)
-            Text("\(preferences.snapshot.channels.count + 1)").font(.system(size: 12)).foregroundStyle(KeepTheme.secondaryInk)
+            Text("\(preferences.snapshot.channels.count + 1)").font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
             Spacer(minLength: 4)
             if showsActions { favoriteActions }
         }
@@ -250,14 +252,14 @@ struct MusicPlayerCard: View {
                 Image(systemName: channel?.symbol ?? "waveform").font(.system(size: 17)).frame(width: 22)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(channel?.name ?? "All Lofi").font(.system(size: 13, weight: .medium)).lineLimit(1)
-                    Text(channel?.subtitle ?? "Discover lofi music").font(.system(size: 11)).foregroundStyle(KeepTheme.secondaryInk)
+                    Text(channel?.subtitle ?? "Discover lofi music").font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: selected ? "checkmark" : "play.fill")
                     .font(.system(size: 11))
             }
             .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-            .background(KeepTheme.paper.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
+            .background { GlassControlSurface() }
             .contentShape(RoundedRectangle(cornerRadius: 10))
         }
         .buttonStyle(MusicControlStyle()).disabled(!preferences.canEdit)
@@ -271,11 +273,11 @@ struct MusicPlayerCard: View {
             VStack(alignment: .leading, spacing: 5) {
                 Label(failure.message, systemImage: failure == .connection ? "wifi.exclamationmark" : "exclamationmark.triangle")
                     .font(.system(size: 12))
-                    .foregroundStyle(inFocus ? .white : KeepTheme.accentStrong)
+                    .foregroundStyle(inFocus ? .white : KeepTheme.Focus.pine)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Retry") { player.retry() }
                     .font(.system(size: 12, weight: .medium))
-                    .tint(inFocus ? .white : KeepTheme.accentStrong)
+                    .tint(inFocus ? .white : KeepTheme.Focus.pine)
                     .help("Retry loading music")
             }
         case .loading:
@@ -284,14 +286,14 @@ struct MusicPlayerCard: View {
                 Text(player.track == nil ? "Finding your next listen…" : "Connecting to the stream…")
             }
             .font(.system(size: 12))
-            .foregroundStyle(inFocus ? .white : KeepTheme.secondaryInk)
+            .foregroundStyle(inFocus ? .white : KeepTheme.Focus.secondary)
             .accessibilityElement(children: .combine)
         case .idle:
             EmptyView()
         case .paused, .playing:
             Text(player.state == .playing ? "Playing · Audius" : "Paused · Take your time")
                 .font(.system(size: 12))
-                .foregroundStyle(inFocus ? .white : KeepTheme.secondaryInk)
+                .foregroundStyle(inFocus ? .white : KeepTheme.Focus.secondary)
         }
     }
 
@@ -319,12 +321,12 @@ private struct MusicControlStyle: ButtonStyle {
         configuration.label
             .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
             .background {
-                if isCircular { Circle().fill(KeepTheme.mutedWarm.opacity(configuration.isPressed ? 0.5 : hovered ? 0.3 : 0)) }
-                else { RoundedRectangle(cornerRadius: 8).fill(KeepTheme.mutedWarm.opacity(configuration.isPressed ? 0.5 : hovered ? 0.3 : 0)) }
+                if isCircular { Circle().fill(KeepTheme.Focus.selection.opacity(configuration.isPressed ? 0.5 : hovered ? 0.3 : 0)) }
+                else { RoundedRectangle(cornerRadius: 8).fill(KeepTheme.Focus.selection.opacity(configuration.isPressed ? 0.5 : hovered ? 0.3 : 0)) }
             }
             .overlay {
-                if isCircular { Circle().strokeBorder(isFocused ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false) }
-                else { RoundedRectangle(cornerRadius: 8).strokeBorder(isFocused ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false) }
+                if isCircular { Circle().strokeBorder(isFocused ? KeepTheme.Focus.pine : .clear, lineWidth: 2).allowsHitTesting(false) }
+                else { RoundedRectangle(cornerRadius: 8).strokeBorder(isFocused ? KeepTheme.Focus.pine : .clear, lineWidth: 2).allowsHitTesting(false) }
             }
             .onHover { hovered = $0 }
     }

@@ -33,7 +33,7 @@ struct MenuBarTargetPicker: View {
                     .disabled(!workspace.canTrack)
             }
             TextField("Name a task…", text: $editor.text)
-                .modifier(KeepInputStyle()).focused($nameFocused)
+                .modifier(KeepInputStyle(focus: $nameFocused))
                 .accessibilityLabel("Task name")
                 .help("Press Return to use this task name")
                 .onSubmit(submit)

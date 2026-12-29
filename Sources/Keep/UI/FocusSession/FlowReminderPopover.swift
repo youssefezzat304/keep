@@ -19,12 +19,14 @@ struct FlowReminderPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("A little check-in").font(KeepTheme.headingFont(size: 23))
-                Text("Keep your rhythm. Remember to take a breather.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
+                Text("Flow reminders").font(.system(size: 19, weight: .semibold))
+                Text("Play a sound at regular intervals during Flow.")
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
             }
-            Toggle("Remind me during Flow", isOn: $enabled)
-                .toggleStyle(.switch).controlSize(.small)
+            Toggle(isOn: $enabled) {
+                Text("Remind me during Flow").frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .toggleStyle(.switch).controlSize(.small)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
                     Text("Every")
@@ -34,19 +36,22 @@ struct FlowReminderPopover: View {
                 }
                 HStack(spacing: 8) {
                     ForEach([15, 30, 60, 90], id: \.self) { interval in
-                        Button("\(interval)m") { minutes = String(interval) }
-                            .buttonStyle(KeepButtonStyle(emphasis: value == interval ? .secondary : .quiet))
+                        Button { minutes = String(interval) } label: {
+                            Text("\(interval)m").frame(maxWidth: .infinity)
+                        }
+                            .buttonStyle(KeepButtonStyle(emphasis: value == interval ? .selected : .quiet))
+                            .accessibilityAddTraits(value == interval ? .isSelected : [])
                             .accessibilityLabel("Remind me every \(interval) minutes")
                     }
                 }
             }.disabled(!enabled)
-            Text(isValid ? "Counts running time only. Changing the interval starts a fresh countdown; pauses preserve it. Flow keeps running after each sound."
+            Text(isValid ? "Pausing Flow pauses the countdown. Changing the interval restarts it. Flow continues after each sound."
                          : "Enter a whole number from 1 to 1,440 minutes.")
-                .font(.system(size: 12)).foregroundStyle(isValid ? KeepTheme.mutedInk : KeepTheme.accentStrong)
+                .font(.system(size: 12)).foregroundStyle(isValid ? KeepTheme.Focus.secondary : KeepTheme.danger)
                 .fixedSize(horizontal: false, vertical: true)
             if saveError {
                 Text("Settings are unavailable. Close this panel and retry saving in Settings.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong)
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.danger)
             }
             HStack {
                 Button("Cancel") { dismiss() }.buttonStyle(KeepButtonStyle(emphasis: .quiet))
@@ -57,8 +62,7 @@ struct FlowReminderPopover: View {
             }
         }
         .font(.system(size: 13)).padding(20).frame(width: 340)
-        .background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
-        .tint(KeepTheme.accentStrong)
+        .workspacePresentation()
     }
 
     private func save() {

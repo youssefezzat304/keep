@@ -11,12 +11,12 @@ struct TimerSettingsControls: View {
             timerToggle("Show Pomodoro progress", isOn: $preferences.showPomodoroProgress)
                 .disabled(!preferences.showPomodoroTimer)
             timerToggle("Show Flow timer", isOn: $preferences.showFlowTimer)
-            Divider().overlay(KeepTheme.border)
+            Divider().overlay(KeepTheme.Focus.ink.opacity(0.13))
             timerToggle("Show Flow at the notch", isOn: $preferences.notchFlowTimer)
             timerToggle("Show Pomodoro at the notch", isOn: $preferences.notchPomodoroTimer)
             timerToggle("Animate interval completion at the notch", isOn: $preferences.notchPomodoroCompletion)
             timerToggle("Blur screens during Pomodoro breaks", isOn: $preferences.blurPomodoroBreaks)
-            Divider().overlay(KeepTheme.border)
+            Divider().overlay(KeepTheme.Focus.ink.opacity(0.13))
             timerToggle("Play timer sounds", isOn: $preferences.timerSoundsEnabled)
                 .onChange(of: preferences.timerSoundsEnabled) { _, enabled in
                     if !enabled { sounds?.stop() }
@@ -42,7 +42,7 @@ struct TimerSettingsControls: View {
             ForEach(TimerSound.allCases, id: \.self) { sound in soundPreview(sound) }
             reminderControl
             if let error = sounds?.errorMessage {
-                Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong)
+                Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.pine)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

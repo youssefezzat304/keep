@@ -25,7 +25,7 @@ struct WallpaperIntervalEditor: View {
             }
             if value == nil {
                 Text("Enter 0–999 hours and 0–59 minutes, totaling at least 1 minute.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong)
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.pine)
             }
         }
         .onChange(of: preferences.customRotationMinutes) { _, value in
@@ -34,7 +34,7 @@ struct WallpaperIntervalEditor: View {
     }
     private func field(_ title: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
+            Text(title).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
             TextField("0", text: text).modifier(KeepInputStyle()).frame(width: 82)
                 .accessibilityLabel("Wallpaper interval \(title.lowercased())")
                 .onSubmit { apply() }

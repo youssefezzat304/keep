@@ -12,7 +12,6 @@ struct ProjectEditorDialog: View {
     @State private var showsCurrency = false
     @State private var error: String?
     @State private var hoveredColor: FocusProject.Accent?
-    @FocusState private var rateFocused: Bool
     @FocusState private var nameFocused: Bool
     @FocusState private var focusedColor: FocusProject.Accent?
 
@@ -32,20 +31,15 @@ struct ProjectEditorDialog: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text(project == nil ? "A new place to focus." : "Edit project.")
-                    .font(KeepTheme.headingFont(size: 27))
-                Text("Give your project a name and a color.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(KeepTheme.mutedInk)
-            }
+            Text(project == nil ? "New project" : "Edit project")
+                .font(.system(size: 22, weight: .bold))
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     nameField
                     if project?.isHabitsProject == true {
                         Label("Habits has its own reserved color.", systemImage: "lock.fill")
-                            .font(.system(size: 13)).foregroundStyle(KeepTheme.secondaryInk)
+                            .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
                     } else { colorField }
                     rateField
                 }.padding(4)
@@ -72,8 +66,7 @@ struct ProjectEditorDialog: View {
         }
         .padding(24)
         .frame(width: 420)
-        .foregroundStyle(KeepTheme.ink)
-        .background(KeepTheme.paper)
+        .workspacePresentation()
         .onAppear { nameFocused = true }
     }
 
@@ -81,23 +74,14 @@ struct ProjectEditorDialog: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Project name").font(.system(size: 13, weight: .medium))
             TextField("e.g. A little side project", text: $name)
-                .textFieldStyle(.plain)
-                .font(.system(size: 14))
-                .padding(12)
-                .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 10))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(nameFocused ? KeepTheme.focusRing : KeepTheme.controlBorder, lineWidth: nameFocused ? 2 : 1)
-                        .allowsHitTesting(false)
-                }
-                .focused($nameFocused)
+                .modifier(KeepInputStyle(font: .system(size: 14), height: 40, focus: $nameFocused))
                 .accessibilityLabel("Project name")
                 .onChange(of: name) { error = nil }
                 .onSubmit(save)
             if trimmedName.count > 80 {
                 Text("Use 80 characters or fewer.")
                     .font(.system(size: 12))
-                    .foregroundStyle(KeepTheme.accentStrong)
+                    .foregroundStyle(KeepTheme.danger)
             }
         }
     }
@@ -107,7 +91,7 @@ struct ProjectEditorDialog: View {
             HStack {
                 Text("Project color").font(.system(size: 13, weight: .medium))
                 Spacer()
-                Text(accent.name).font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
+                Text(accent.name).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 6) {
                 ForEach(FocusProject.Accent.projectColors, id: \.self) { color in
@@ -123,10 +107,7 @@ struct ProjectEditorDialog: View {
             Text("Money per hour · optional").font(.system(size: 13, weight: .medium))
             HStack(spacing: 10) {
                 TextField("No hourly rate", text: $rateText)
-                    .textFieldStyle(.plain).font(.system(size: 14)).padding(10)
-                    .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(rateFocused ? KeepTheme.focusRing : KeepTheme.controlBorder, lineWidth: rateFocused ? 2 : 1).allowsHitTesting(false) }
-                    .focused($rateFocused)
+                    .modifier(KeepInputStyle(font: .system(size: 14)))
                     .accessibilityLabel("Money per hour, optional")
                     .onChange(of: rateText) { error = nil }
                     .onSubmit(save)
@@ -137,7 +118,7 @@ struct ProjectEditorDialog: View {
                     }
             }
             Text("Stats estimates cost using your current rate. Leave empty to exclude this project.")
-                .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -152,18 +133,18 @@ struct ProjectEditorDialog: View {
                     if selected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(KeepTheme.ink)
+                            .foregroundStyle(KeepTheme.Focus.ink)
                             .padding(4)
-                            .background(KeepTheme.surface, in: Circle())
+                            .background(KeepTheme.Focus.canvas, in: Circle())
                     }
                 }
                 .padding(5)
-                .background(hoveredColor == color ? KeepTheme.mutedWarm.opacity(0.5) : .clear, in: Circle())
+                .background(hoveredColor == color ? KeepTheme.Focus.selection.opacity(0.5) : .clear, in: Circle())
                 .overlay {
-                    Circle().strokeBorder(used ? KeepTheme.projectUsedColorRing : KeepTheme.border, lineWidth: used ? 2 : 1)
+                    Circle().strokeBorder(used ? KeepTheme.projectUsedColorRing : KeepTheme.Focus.ink.opacity(0.14), lineWidth: used ? 2 : 1)
                         .allowsHitTesting(false)
                     if selected || focusedColor == color {
-                        Circle().strokeBorder(KeepTheme.focusRing, lineWidth: 2).padding(-3)
+                        Circle().strokeBorder(KeepTheme.Focus.pine, lineWidth: 2).padding(-3)
                             .allowsHitTesting(false)
                     }
                 }

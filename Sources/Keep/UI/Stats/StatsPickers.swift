@@ -18,7 +18,7 @@ struct StatsDateRangePicker: View {
     private var valid: Bool { calendar.startOfDay(for: start) <= calendar.startOfDay(for: end) && calendar.startOfDay(for: end) <= calendar.startOfDay(for: now) }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Choose your dates").font(KeepTheme.headingFont(size: 26))
+            Text("Choose your dates").font(.system(size: 22, weight: .semibold))
             dateButton("Start", date: start) { choosingStart = true }
                 .popover(isPresented: $choosingStart) {
                     TaskDatePicker(date: start, calendar: calendar, confirmationTitle: "Choose start") { start = $0; choosingStart = false }
@@ -28,7 +28,7 @@ struct StatsDateRangePicker: View {
                     TaskDatePicker(date: end, calendar: calendar, confirmationTitle: "Choose end") { end = $0; choosingEnd = false }
                 }
             Text(valid ? "Both dates are included." : "Choose an end on or after the start, no later than today.")
-                .font(.system(size: 13)).foregroundStyle(valid ? KeepTheme.mutedInk : KeepTheme.accentStrong)
+                .font(.system(size: 13)).foregroundStyle(valid ? KeepTheme.Focus.secondary : KeepTheme.Focus.pine)
             HStack {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
@@ -36,7 +36,7 @@ struct StatsDateRangePicker: View {
                     .buttonStyle(KeepButtonStyle(emphasis: .primary)).keyboardShortcut(.defaultAction).disabled(!valid)
             }
         }
-        .padding(24).frame(width: 360).background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
+        .padding(24).frame(width: 360).workspacePresentation()
     }
     private func dateButton(_ title: String, date: Date, action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -66,7 +66,7 @@ struct StatsProjectPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Choose a project").font(KeepTheme.headingFont(size: 25))
+            Text("Choose a project").font(.system(size: 22, weight: .semibold))
             TextField("Search projects", text: $search).modifier(KeepInputStyle())
                 .accessibilityLabel("Search projects")
             KeepScrollView {
@@ -76,7 +76,7 @@ struct StatsProjectPicker: View {
                         projectOption(project.name + (project.deleted ? " (Deleted)" : ""), id: project.id)
                     }
                     if filtered.isEmpty {
-                        Text("No projects match your search.").foregroundStyle(KeepTheme.mutedInk)
+                        Text("No projects match your search.").foregroundStyle(KeepTheme.Focus.secondary)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
             }.frame(height: 269)
@@ -86,7 +86,7 @@ struct StatsProjectPicker: View {
                 Button("Apply") { onApply(selected); dismiss() }
                     .buttonStyle(KeepButtonStyle(emphasis: .primary)).keyboardShortcut(.defaultAction)
             }
-        }.padding(24).frame(width: 360).background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
+        }.padding(24).frame(width: 360).workspacePresentation()
     }
     private func projectOption(_ title: String, id: String?) -> some View {
         Toggle(title, isOn: Binding(get: { selected == id }, set: { if $0 { selected = id } }))
@@ -109,7 +109,7 @@ struct StatsTaskPicker: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Choose tasks").font(KeepTheme.headingFont(size: 25))
+            Text("Choose tasks").font(.system(size: 22, weight: .semibold))
             TextField("Search tasks", text: $search).modifier(KeepInputStyle())
             Toggle("All tasks", isOn: $all).toggleStyle(KeepCheckboxStyle())
             KeepScrollView {
@@ -122,7 +122,7 @@ struct StatsTaskPicker: View {
                         .toggleStyle(KeepCheckboxStyle())
                         .fixedSize(horizontal: false, vertical: true)
                     }
-                    if options.isEmpty { Text("No recorded tasks in this project yet.").foregroundStyle(KeepTheme.mutedInk) }
+                    if options.isEmpty { Text("No recorded tasks in this project yet.").foregroundStyle(KeepTheme.Focus.secondary) }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
             }.frame(height: 230)
             HStack {
@@ -131,7 +131,7 @@ struct StatsTaskPicker: View {
                 Button("Apply") { onApply(all ? nil : selected); dismiss() }
                     .buttonStyle(KeepButtonStyle(emphasis: .primary)).keyboardShortcut(.defaultAction).disabled(!all && selected.isEmpty)
             }
-        }.padding(24).frame(width: 360).background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
+        }.padding(24).frame(width: 360).workspacePresentation()
     }
 }
 
@@ -152,22 +152,22 @@ struct StatsGoalEditor: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("A weekly focus goal").font(KeepTheme.headingFont(size: 26))
-            Text("For all projects, Monday to Sunday.").foregroundStyle(KeepTheme.mutedInk)
+            Text("A weekly focus goal").font(.system(size: 22, weight: .semibold))
+            Text("For all projects, Monday to Sunday.").foregroundStyle(KeepTheme.Focus.secondary)
             HStack {
                 VStack(alignment: .leading) { Text("Hours"); TextField("0", text: $hours).modifier(KeepInputStyle()).accessibilityLabel("Weekly goal hours") }
                 VStack(alignment: .leading) { Text("Minutes"); TextField("0", text: $minutes).modifier(KeepInputStyle()).accessibilityLabel("Weekly goal minutes") }
             }
-            Text("Choose between 1 minute and 168 hours.").font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
+            Text("Choose between 1 minute and 168 hours.").font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
             HStack {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 if preferences.weeklyFocusGoalMinutes != nil {
-                    Button("Remove goal") { preferences.weeklyFocusGoalMinutes = nil; dismiss() }.foregroundStyle(KeepTheme.accentStrong).disabled(!preferences.canEdit)
+                    Button("Remove goal") { preferences.weeklyFocusGoalMinutes = nil; dismiss() }.foregroundStyle(KeepTheme.Focus.pine).disabled(!preferences.canEdit)
                 }
                 Spacer()
                 Button("Save") { if let value { preferences.weeklyFocusGoalMinutes = value; dismiss() } }
                     .buttonStyle(KeepButtonStyle(emphasis: .primary)).keyboardShortcut(.defaultAction).disabled(value == nil || !preferences.canEdit)
             }
-        }.padding(24).frame(width: 420).background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
+        }.padding(24).frame(width: 420).workspacePresentation()
     }
 }

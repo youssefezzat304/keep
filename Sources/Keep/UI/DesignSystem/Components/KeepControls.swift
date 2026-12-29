@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// Shared warm controls, with native button/menu behavior and visible keyboard focus.
+/// Shared glass controls, with native button/menu behavior and visible keyboard focus.
 struct KeepButtonStyle: ButtonStyle {
-    enum Emphasis { case primary, secondary, quiet, informational, success }
+    enum Emphasis { case primary, secondary, quiet, plain, selected, informational, success }
     var emphasis: Emphasis = .secondary
-    var cornerRadius: CGFloat = 10
+    var cornerRadius: CGFloat = 9
     @Environment(\.isEnabled) private var enabled
     @Environment(\.isFocused) private var focused
     @State private var hovered = false
@@ -14,38 +14,47 @@ struct KeepButtonStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(ink)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 36)
-            .background(fill, in: shape)
-            .overlay {
-                shape.strokeBorder(focused ? KeepTheme.focusRing : emphasis == .quiet ? .clear : KeepTheme.border,
-                                   lineWidth: focused ? 2 : 1)
-                    .allowsHitTesting(false)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 34)
+            .background {
+                switch emphasis {
+                case .primary:
+                    shape.fill(KeepTheme.Focus.pine)
+                case .informational:
+                    shape.fill(KeepTheme.mistBlue)
+                case .success:
+                    shape.fill(KeepTheme.sage)
+                case .secondary, .selected:
+                    GlassControlSurface(radius: cornerRadius, raised: hovered || emphasis == .selected)
+                case .plain:
+                    shape.fill(hovered ? KeepTheme.Focus.ink.opacity(0.08) : .clear)
+                case .quiet:
+                    shape.fill(KeepTheme.Focus.ink.opacity(hovered ? 0.1 : 0.045))
+                }
             }
-            .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
+            .overlay {
+                if focused {
+                    shape.strokeBorder(KeepTheme.Focus.pine, lineWidth: 2)
+                        .padding(-2).allowsHitTesting(false)
+                }
+            }
+            .opacity(enabled ? (configuration.isPressed ? 0.72 : 1) : 0.5)
             .contentShape(shape)
             .onHover { hovered = $0 }
     }
 
     private var ink: Color {
         switch emphasis {
-        case .primary: KeepTheme.surface
+        case .primary: KeepTheme.Focus.onPine
         case .informational: KeepTheme.informationInk
         case .success: KeepTheme.sageInk
-        case .secondary, .quiet: KeepTheme.ink
+        case .selected: KeepTheme.Focus.pine
+        case .secondary, .quiet, .plain: KeepTheme.Focus.ink
         }
-    }
-
-    private var fill: Color {
-        if emphasis == .informational { return KeepTheme.mistBlue }
-        if emphasis == .success { return KeepTheme.sage }
-        if emphasis == .primary { return KeepTheme.accentStrong }
-        if emphasis == .quiet { return KeepTheme.mutedWarm.opacity(hovered ? 0.6 : 0.25) }
-        return hovered ? KeepTheme.mutedWarm : KeepTheme.paper
     }
 }
 
-/// Two-choice pickers use the same selected-button treatment as Appearance.
+/// Keep segment widths stable when the raised selection moves.
 struct KeepSegmentedPicker<Value: Hashable>: View {
     let label: String
     @Binding var selection: Value
@@ -55,18 +64,14 @@ struct KeepSegmentedPicker<Value: Hashable>: View {
     var body: some View {
         HStack(spacing: 4) {
             ForEach(options, id: \.self) { option in
-                Button { selection = option } label: {
-                    HStack(spacing: 5) {
-                        if selection == option { Image(systemName: "checkmark").font(.system(size: 10, weight: .semibold)) }
-                        Text(title(option)).fixedSize(horizontal: true, vertical: false)
-                    }
-                }
-                .buttonStyle(KeepButtonStyle(emphasis: selection == option ? .primary : .quiet))
-                .accessibilityLabel("\(label): \(title(option))")
-                .accessibilityAddTraits(selection == option ? .isSelected : [])
+                Button(title(option)) { selection = option }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .buttonStyle(KeepButtonStyle(emphasis: selection == option ? .selected : .plain))
+                    .accessibilityLabel("\(label): \(title(option))")
+                    .accessibilityAddTraits(selection == option ? .isSelected : [])
             }
         }
-        .padding(4).background(KeepTheme.paper, in: RoundedRectangle(cornerRadius: 14))
+        .padding(3).background(KeepTheme.Focus.ink.opacity(0.05), in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .contain).accessibilityLabel(label)
     }
 }
@@ -87,7 +92,7 @@ struct KeepSelectionMenu<Value: Hashable>: View {
                     Text(title(selection)).lineLimit(1)
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(KeepTheme.accentStrong)
+                        .foregroundStyle(KeepTheme.Focus.pine)
                 }
                 .frame(maxWidth: .infinity).contentShape(Rectangle())
             }
@@ -125,15 +130,15 @@ struct KeepOptionList<Value: Hashable>: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                         }
-                        .buttonStyle(KeepButtonStyle(emphasis: option == selection ? .secondary : .quiet))
+                        .buttonStyle(KeepButtonStyle(emphasis: option == selection ? .selected : .plain))
                         .focused($focused, equals: option)
                         .accessibilityAddTraits(option == selection ? .isSelected : [])
                         .id(option)
                     }
                 }.padding(8)
             }
-            .frame(width: 260, height: CGFloat(min(options.count, 7)) * 40 + 16)
-            .background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
+            .frame(width: 260, height: CGFloat(min(options.count, 7)) * 38 + 12)
+            .workspacePresentation()
             .accessibilityElement(children: .contain).accessibilityLabel(label)
             .onAppear { focused = selection; reader.scrollTo(selection) }
             .onChange(of: focused) { _, value in if let value { reader.scrollTo(value) } }
@@ -149,19 +154,23 @@ struct KeepOptionList<Value: Hashable>: View {
 }
 
 struct KeepInputStyle: ViewModifier {
-    @Environment(\.isFocused) private var focused
+    var font = Font.system(size: 13)
+    var height: CGFloat = 36
+    var focus: FocusState<Bool>.Binding?
+    @FocusState private var localFocus: Bool
+
     func body(content: Content) -> some View {
-        content.textFieldStyle(.plain).font(.system(size: 13))
-            .padding(.horizontal, 12).frame(minHeight: 36)
-            .background(KeepTheme.paper, in: RoundedRectangle(cornerRadius: 10))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(focused ? KeepTheme.focusRing : KeepTheme.border, lineWidth: focused ? 2 : 1)
-            }
+        let binding = focus ?? $localFocus
+        content.textFieldStyle(.plain)
+            .font(font)
+            .foregroundStyle(KeepTheme.Focus.ink)
+            .tint(KeepTheme.Focus.pine)
+            .focused(binding)
+            .padding(.horizontal, 10).frame(minHeight: height)
+            .background { GlassControlSurface(focused: binding.wrappedValue) }
     }
 }
 
-/// A compact paper checkbox with the same borders and focus treatment as other controls.
 struct KeepCheckboxStyle: ToggleStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.isFocused) private var focused
@@ -169,15 +178,15 @@ struct KeepCheckboxStyle: ToggleStyle {
         Button { configuration.isOn.toggle() } label: {
             HStack(spacing: 8) {
                 RoundedRectangle(cornerRadius: 5)
-                    .fill(configuration.isOn ? KeepTheme.accentStrong : KeepTheme.surface)
+                    .fill(configuration.isOn ? KeepTheme.Focus.pine : KeepTheme.Focus.canvas)
                     .frame(width: 19, height: 19)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 5).strokeBorder(focused ? KeepTheme.focusRing : configuration.isOn ? KeepTheme.accentStrong : KeepTheme.controlBorder, lineWidth: focused ? 2 : 1)
+                        RoundedRectangle(cornerRadius: 5).strokeBorder(focused || configuration.isOn ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary, lineWidth: focused ? 2 : 1)
                     }
                     .overlay {
-                        if configuration.isOn { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(KeepTheme.surface) }
+                        if configuration.isOn { Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(KeepTheme.Focus.onPine) }
                     }
-                configuration.label.font(.system(size: 13)).foregroundStyle(KeepTheme.ink)
+                configuration.label.font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.ink)
             }.contentShape(Rectangle())
         }
         .buttonStyle(.plain).opacity(enabled ? 1 : 0.5)

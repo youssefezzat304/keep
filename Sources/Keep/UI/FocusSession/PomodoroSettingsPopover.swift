@@ -42,21 +42,20 @@ struct PomodoroSettingsPopover: View {
                 options: Section.allCases, title: { $0.rawValue })
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Your focus rhythm")
-                    .font(KeepTheme.headingFont(size: 23))
-                Text(section == .settings ? "A little focus, a little rest." : "Saved rhythms, ready when you are.")
+                Text("Pomodoro")
+                    .font(.system(size: 19, weight: .semibold))
+                Text(section == .settings ? "Set focus and break durations." : "Choose a saved timer schedule.")
                     .font(.system(size: 12))
-                    .foregroundStyle(KeepTheme.mutedInk)
+                    .foregroundStyle(KeepTheme.Focus.secondary)
             }
 
             if section == .settings {
                 TextField("Name your preset", text: $presetName)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 13))
+                    .modifier(KeepInputStyle())
                     .accessibilityLabel("Preset name")
                     .onSubmit(savePreset)
 
-                VStack(spacing: 14) {
+                VStack(spacing: 8) {
                     settingRow("Focus", value: $focus, unit: "min")
                     settingRow("Short break", value: $shortBreak, unit: "min")
                     settingRow("Long break", value: $longBreak, unit: "min")
@@ -66,17 +65,17 @@ struct PomodoroSettingsPopover: View {
                 if settings == nil {
                     Text("Focus: 1–180 min · short break: 1–60 min · long break: 1–120 min · intervals: 1–12.")
                         .font(.system(size: 11))
-                        .foregroundStyle(KeepTheme.accentStrong)
+                        .foregroundStyle(KeepTheme.danger)
                 }
                 if presetName.trimmingCharacters(in: .whitespacesAndNewlines).count > PomodoroPreset.maximumNameLength {
                     Text("Keep your preset name within 80 characters.")
-                        .font(.system(size: 11)).foregroundStyle(KeepTheme.accentStrong)
+                        .font(.system(size: 11)).foregroundStyle(KeepTheme.danger)
                 }
             } else {
                 presetList
             }
             if let error {
-                Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong)
+                Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger)
             }
 
             HStack(spacing: 8) {
@@ -99,8 +98,7 @@ struct PomodoroSettingsPopover: View {
         }
         .padding(20)
         .frame(width: 390)
-        .foregroundStyle(KeepTheme.ink)
-        .background(KeepTheme.paper)
+        .workspacePresentation()
         .onChange(of: section) { _, _ in error = nil }
         .onChange(of: presetName) { _, _ in error = nil }
         .onChange(of: settings) { _, _ in error = nil }
@@ -116,11 +114,11 @@ struct PomodoroSettingsPopover: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("No presets yet").font(.system(size: 14, weight: .medium))
                 Text("Set your focus and break times in Settings, name your rhythm, then choose Save preset.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+            .background { GlassControlSurface(radius: 12) }
         } else {
             KeepScrollView {
                 VStack(spacing: 10) {
@@ -129,7 +127,7 @@ struct PomodoroSettingsPopover: View {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(preset.name).font(.system(size: 13, weight: .medium))
                                     .fixedSize(horizontal: false, vertical: true)
-                                Text(preset.summary).font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
+                                Text(preset.summary).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }.frame(maxWidth: .infinity, alignment: .leading)
                             Button("Use") { apply(preset.settings) }
@@ -144,7 +142,7 @@ struct PomodoroSettingsPopover: View {
                             }
                         }
                         .padding(12)
-                        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .background { GlassControlSurface(radius: 12) }
                     }
                 }
             }
@@ -158,12 +156,11 @@ struct PomodoroSettingsPopover: View {
             Spacer(minLength: 4)
             TextField(title, text: value)
                 .multilineTextAlignment(.trailing)
-                .font(.system(size: 13).monospacedDigit())
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 60)
+                .modifier(KeepInputStyle(font: .system(size: 13).monospacedDigit(), height: 32))
+                .frame(width: 66)
                 .accessibilityLabel(title)
                 .onSubmit(apply)
-            Text(unit).font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
+            Text(unit).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
                 .frame(width: 48, alignment: .leading)
         }
     }

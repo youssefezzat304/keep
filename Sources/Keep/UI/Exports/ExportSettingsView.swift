@@ -15,7 +15,7 @@ struct ExportSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("Export", systemImage: "square.and.arrow.up").font(KeepTheme.headingFont(size: 24))
+            Label("Export", systemImage: "square.and.arrow.up").font(.system(size: 17, weight: .semibold))
             VStack(alignment: .leading, spacing: 16) {
                 row("Data") {
                     KeepSelectionMenu(label: "Export data", selection: $model.data, options: ExportData.allCases, title: { $0.rawValue }).frame(width: 180)
@@ -46,17 +46,17 @@ struct ExportSettingsView: View {
             }.disabled(model.status.busy)
             if model.data == .taskEstimates {
                 Text("Tasks use their planned dates and all linked focus time. Habits use recorded days. Future plans have zero focused time.")
-                    .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
-                Text(model.data.format).font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
+                Text(model.data.format).font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
                 Spacer()
                 if model.status.busy { ProgressView().controlSize(.small) }
                 if model.status == .preparing { Button("Cancel") { model.cancel() }.accessibilityLabel("Cancel export preparation") }
                 Button("Export…") { model.start() }.buttonStyle(KeepButtonStyle(emphasis: .primary))
                     .disabled(!model.valid || model.status.busy || model.capture.gate?.isLocked == true)
             }
-            if !model.valid { Text(ExportFailure.invalidRequest.localizedDescription).font(.system(size: 13)).foregroundStyle(KeepTheme.accentStrong) }
+            if !model.valid { Text(ExportFailure.invalidRequest.localizedDescription).font(.system(size: 13)).foregroundStyle(KeepTheme.danger) }
             if let message = model.status.message {
                 Text(message).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("exportStatus")
                 if case .error = model.status {
@@ -65,7 +65,7 @@ struct ExportSettingsView: View {
                 }
             }
         }
-        .padding(24).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background { WorkspaceGlass(radius: 16, emphasized: true) }
         .background(ExportWindowBridge(model: model).frame(width: 0, height: 0))
         .onDisappear { model.cancel() }

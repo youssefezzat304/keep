@@ -12,8 +12,8 @@ struct MusicGlassPanel: ViewModifier {
 
     @ViewBuilder func body(content: Content) -> some View {
         if reduceTransparency || preferences.glassiness == 0 {
-            content.background(KeepTheme.paper, in: shape)
-                .overlay { shape.strokeBorder(KeepTheme.border, lineWidth: 1).allowsHitTesting(false) }
+            content.background(KeepTheme.Focus.canvas, in: shape)
+                .overlay { shape.strokeBorder(KeepTheme.Focus.ink.opacity(0.13), lineWidth: 1).allowsHitTesting(false) }
         } else {
             content
                 .background {
@@ -23,14 +23,14 @@ struct MusicGlassPanel: ViewModifier {
                         MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: false)
                             .frame(width: artworkSize.width, height: artworkSize.height)
                             .offset(x: -origin.x, y: -origin.y)
-                            .blur(radius: 24 * (1 - preferences.glassiness), opaque: true)
+                            .blur(radius: 12 + 16 * (1 - preferences.glassiness), opaque: true)
                             .frame(width: panel.size.width, height: panel.size.height, alignment: .topLeading)
                             .overlay {
-                                KeepTheme.paper.opacity(1 - preferences.glassiness)
+                                KeepTheme.Focus.canvas.opacity(1 - preferences.glassiness)
                             }
                             .overlay {
-                                LinearGradient(colors: [KeepTheme.paper.opacity(colorScheme == .dark ? 0.55 : 0.12),
-                                                        KeepTheme.paper.opacity(colorScheme == .dark ? 0.68 : 0.3)],
+                                LinearGradient(colors: [KeepTheme.Focus.canvas.opacity(colorScheme == .dark ? 0.62 : 0.54),
+                                                        KeepTheme.Focus.canvas.opacity(colorScheme == .dark ? 0.72 : 0.38)],
                                                startPoint: .top, endPoint: .bottom)
                             }
                     }
@@ -39,7 +39,7 @@ struct MusicGlassPanel: ViewModifier {
                     .accessibilityHidden(true)
                 }
                 .overlay {
-                    shape.strokeBorder(KeepTheme.paper.opacity(0.65), lineWidth: 1).allowsHitTesting(false)
+                    shape.strokeBorder(.white.opacity(colorScheme == .dark ? 0.24 : 0.7), lineWidth: 1).allowsHitTesting(false)
                 }
         }
     }

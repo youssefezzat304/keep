@@ -36,7 +36,7 @@ struct SettingsView: View {
                         Button("Retry") { preferences.retryPersistence() }
                     }
                     .font(.system(size: 13)).padding(14)
-                    .background(KeepTheme.highlight, in: RoundedRectangle(cornerRadius: 12))
+                    .background(KeepTheme.Focus.selection, in: RoundedRectangle(cornerRadius: 12))
                 }
                 HStack(spacing: 0) {
                     sidebar(compact: compact)
@@ -60,7 +60,7 @@ struct SettingsView: View {
             }
             .padding(compact ? 12 : 20)
         }
-        .buttonStyle(WorkspaceGlassButton())
+        .buttonStyle(KeepButtonStyle())
         .foregroundStyle(KeepTheme.Focus.ink)
         .tint(KeepTheme.Focus.pine)
         .fileImporter(isPresented: $choosingFolder, allowedContentTypes: [.folder]) { result in
@@ -96,7 +96,7 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 .background { if page == item { WorkspaceGlass(radius: 12, emphasized: true) } }
                 .focused($focusedPage, equals: item)
-                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(focusedPage == item ? KeepTheme.focusRing : .clear, lineWidth: 2) }
+                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(focusedPage == item ? KeepTheme.Focus.pine : .clear, lineWidth: 2) }
                 .accessibilityLabel(item.rawValue).help(item.rawValue)
                 .accessibilityAddTraits(page == item ? .isSelected : [])
             }
@@ -216,7 +216,7 @@ struct SettingsView: View {
                     .buttonStyle(KeepButtonStyle(emphasis: .primary))
                     .disabled(addingChannel || channelURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
-            if let channelError { Text(channelError).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.pine) }
+            if let channelError { Text(channelError).font(.system(size: 12)).foregroundStyle(KeepTheme.danger) }
             if preferences.snapshot.channels.isEmpty {
                 Text("Your favorite listens will live here.")
                     .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).padding(.vertical, 4)
@@ -226,7 +226,8 @@ struct SettingsView: View {
                     Image(systemName: channel.symbol).font(.system(size: 19)).foregroundStyle(KeepTheme.Focus.pine)
                     VStack(alignment: .leading, spacing: 3) {
                         Link(channel.name, destination: channel.url)
-                            .font(.system(size: 14, weight: .medium)).lineLimit(1).foregroundStyle(KeepTheme.ink)
+                            .buttonStyle(.plain)
+                            .font(.system(size: 14, weight: .medium)).lineLimit(1).foregroundStyle(KeepTheme.Focus.ink)
                         Text(channel.subtitle).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
                     }
                     Spacer(minLength: 8)
@@ -424,5 +425,5 @@ struct SettingsView: View {
 
 #Preview("Settings") {
     SettingsView(preferences: AppPreferences(), player: MusicPlayerModel(), wallpapers: WallpaperLibrary())
-        .frame(width: 1000, height: 856).background(KeepTheme.paper)
+        .frame(width: 1000, height: 856).background(KeepTheme.Focus.canvas)
 }

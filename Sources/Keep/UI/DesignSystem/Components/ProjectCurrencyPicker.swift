@@ -10,13 +10,13 @@ struct ProjectCurrencyPicker: View {
     private func title(_ code: String) -> String { Locale.current.localizedString(forCurrencyCode: code) ?? code }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Currency").font(KeepTheme.headingFont(size: 22))
-            TextField("Search currencies", text: $search).textFieldStyle(.roundedBorder)
+            Text("Currency").font(.system(size: 20, weight: .semibold))
+            TextField("Search currencies", text: $search).modifier(KeepInputStyle())
                 .onSubmit { if let code = currencies.first { onSelect(code) } }
             KeepOptionList(label: "Currencies", options: currencies, selection: selection,
                            title: { "\($0) · \(title($0))" }, onSelect: onSelect)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }.padding(16).frame(width: 330, height: 390)
-            .foregroundStyle(KeepTheme.ink).background(KeepTheme.paper)
+            .workspacePresentation()
     }
 }

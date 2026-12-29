@@ -17,32 +17,31 @@ struct TaskSuggestionPicker: View {
     }
 
     var body: some View {
+        let suggestions = matches
         VStack(alignment: .leading, spacing: 8) {
             if editor.editsHabitExtension {
                 HabitTaskExtensionField(editor: editor, onSubmit: onSubmit)
                     .disabled(!workspace.canTrack)
-                Divider().overlay(KeepTheme.border).padding(.vertical, 6)
+                Divider().overlay(KeepTheme.Focus.ink.opacity(0.13)).padding(.vertical, 6)
             }
             TextField("What are you working on?", text: $editor.text)
-                .textFieldStyle(.plain).font(.system(size: 16, weight: .medium))
-                .padding(12).background(KeepTheme.paper, in: RoundedRectangle(cornerRadius: 10))
-                .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(searchFocused ? KeepTheme.focusRing : KeepTheme.controlBorder, lineWidth: 1).allowsHitTesting(false) }
-                .focused($searchFocused).onSubmit(onSubmit)
+                .modifier(KeepInputStyle(font: .system(size: 15, weight: .medium), height: 40, focus: $searchFocused))
+                .onSubmit(onSubmit)
                 .accessibilityLabel("Task name or search recent tasks")
-            if matches.isEmpty {
+            if suggestions.isEmpty {
                 Text(workspace.taskSuggestions.isEmpty ? "Tasks you use with a timer will appear here." : "No matching tasks. Press Return to use this name.")
-                    .font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
+                    .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
                     .fixedSize(horizontal: false, vertical: true).padding(.vertical, 8)
             } else {
                 KeepScrollView {
                     VStack(alignment: .leading, spacing: 2) {
-                        ForEach(matches) { activity in row(activity) }
+                        ForEach(suggestions) { activity in row(activity) }
                     }
-                }.frame(maxHeight: 300)
+                }.frame(maxHeight: min(300, CGFloat(suggestions.count) * 38))
             }
         }
         .padding(16).frame(width: 380)
-        .foregroundStyle(KeepTheme.ink).background(KeepTheme.surface)
+        .workspacePresentation()
         .onAppear { searchFocused = !editor.editsHabitExtension }
         .onExitCommand(perform: onCancel)
     }
@@ -58,7 +57,7 @@ struct TaskSuggestionPicker: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(activity.title).font(.system(size: 14)).lineLimit(2)
                         if let reference = activity.taskReference {
-                            Text(referenceLabel(reference)).font(.system(size: 10)).foregroundStyle(KeepTheme.mutedInk)
+                            Text(referenceLabel(reference)).font(.system(size: 10)).foregroundStyle(KeepTheme.Focus.secondary)
                         }
                     }
                     Label(activity.project.name, systemImage: "folder.fill")
@@ -72,8 +71,9 @@ struct TaskSuggestionPicker: View {
             .accessibilityLabel("Select task \(activity.title), project \(activity.project.name)")
             Button { workspace.toggleTaskPin(activity) } label: {
                 Image(systemName: activity.isPinned ? "pin.fill" : "pin").font(.system(size: 12))
+                    .foregroundStyle(activity.isPinned ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary)
             }
-            .buttonStyle(KeepButtonStyle(emphasis: .quiet))
+            .buttonStyle(KeepButtonStyle(emphasis: .plain))
             .help(activity.isPinned ? "Unpin task" : "Pin task")
             .accessibilityLabel("\(activity.isPinned ? "Unpin" : "Pin") task \(activity.title), project \(activity.project.name)")
             .disabled(!workspace.canTrack)
@@ -86,8 +86,8 @@ private struct TaskSuggestionRowStyle: ButtonStyle {
     @Environment(\.isFocused) private var focused
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(hovered || configuration.isPressed ? KeepTheme.mutedWarm.opacity(0.45) : .clear, in: RoundedRectangle(cornerRadius: 8))
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false) }
+            .background(hovered || configuration.isPressed ? KeepTheme.Focus.selection.opacity(0.45) : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? KeepTheme.Focus.pine : .clear, lineWidth: 2).allowsHitTesting(false) }
             .onHover { hovered = $0 }
     }
 }
