@@ -8,21 +8,31 @@ struct TimerWorkspaceCard: View {
     var preferences: AppPreferences?
 
     var body: some View {
-        VStack(spacing: isCompact ? 2 : 6) {
-            panels
-            CombinedTimerButton(workspace: workspace, beforeAction: beforeAction, isDocked: false)
+        let pomodoro = preferences?.showPomodoroTimer != false
+        let flow = preferences?.showFlowTimer != false
+        VStack(spacing: isCompact ? 12 : 18) {
+            if pomodoro || flow {
+                TimerDisplay(timer: pomodoro ? workspace.pomodoro : workspace.flow,
+                             digitSize: pomodoro ? digitSize : 108,
+                             showProgress: pomodoro && (preferences?.showPomodoroProgress ?? true))
+            }
+            VStack(spacing: 12) {
+                if pomodoro {
+                    PomodoroTimerPanel(workspace: workspace, beforeAction: beforeAction)
+                }
+                if pomodoro && flow { Divider() }
+                if flow {
+                    FlowTimerPanel(workspace: workspace, beforeAction: beforeAction, preferences: preferences)
+                }
+                CombinedTimerButton(workspace: workspace, beforeAction: beforeAction, isDocked: false)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .frame(width: 324)
+            .background { WorkspaceGlass(radius: 26, tintOpacity: 0.32) }
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         }
         .padding(.horizontal, 16)
-    }
-
-    @ViewBuilder private var panels: some View {
-        if preferences?.showPomodoroTimer != false {
-            PomodoroTimerPanel(workspace: workspace, digitSize: digitSize, beforeAction: beforeAction,
-                showProgress: preferences?.showPomodoroProgress ?? true)
-        }
-        if preferences?.showFlowTimer != false {
-            FlowTimerPanel(workspace: workspace, beforeAction: beforeAction, preferences: preferences)
-        }
     }
 }
 

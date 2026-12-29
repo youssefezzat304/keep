@@ -18,14 +18,17 @@ struct CombinedTimerButton: View {
         } label: {
             Label(bothRunning ? "Pause both" : isBreak ? "Start focus + flow" : "Start both",
                   systemImage: bothRunning ? "pause.fill" : "play.fill")
+                .font(isDocked ? nil : .system(size: 15, weight: .semibold))
+                .foregroundStyle(isDocked ? KeepTheme.Focus.onPine : KeepTheme.Focus.pine)
                 .fixedSize()
-                .frame(minWidth: isDocked ? 126 : nil)
+                .frame(minWidth: isDocked ? 126 : nil, maxWidth: isDocked ? nil : .infinity)
+                .contentShape(Rectangle())
         }
         .modifier(CombinedStyle(docked: isDocked))
         .focused($isFocused)
         .overlay {
             RoundedRectangle(cornerRadius: isDocked ? 21 : 13)
-                .strokeBorder(isFocused ? KeepTheme.focusRing : .clear, lineWidth: 2)
+                .strokeBorder(isFocused ? KeepTheme.Focus.pine : .clear, lineWidth: 2)
                 .padding(-3)
                 .allowsHitTesting(false)
         }
@@ -43,8 +46,7 @@ private struct CombinedStyle: ViewModifier {
         if docked {
             content.buttonStyle(KeepButtonStyle(emphasis: .primary, cornerRadius: 18))
         } else {
-            content.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.pine)
-                .padding(4)
+            content.buttonStyle(KeepButtonStyle(cornerRadius: 12))
         }
     }
 }

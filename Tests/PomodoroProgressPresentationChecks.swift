@@ -72,7 +72,10 @@ import SwiftUI
     }
 
     static func card(_ timer: FocusTimer) -> some View {
-        FocusTimerCard(timer: timer, onPlay: {}, onStop: {}, onReset: {}, onBreak: {}, onSettings: { _ in true })
+        VStack {
+            TimerDisplay(timer: timer, digitSize: timer.mode == .pomodoro ? 160 : 108, showProgress: timer.mode == .pomodoro)
+            FocusTimerCard(timer: timer, onPlay: {}, onStop: {}, onReset: {}, onBreak: {}, onSettings: { _ in true })
+        }
     }
 
     static func render<V: View>(_ root: V, size: NSSize, to url: URL) async throws {

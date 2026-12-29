@@ -2,7 +2,6 @@ import SwiftUI
 
 struct FocusTimerCard: View {
     let timer: FocusTimer
-    var digitSize: CGFloat = 160
     var compactFlow = false
     var canPlay = true
     var flowOverrides = false
@@ -15,11 +14,9 @@ struct FocusTimerCard: View {
     var pomodoroPresets: [PomodoroPreset] = []
     var onSavePreset: ((String, PomodoroSettings) throws -> Void)? = nil
     var onRemovePreset: ((UUID) throws -> Void)? = nil
-    var showPomodoroProgress = true
     var flowReminderMinutes: Int?
     var onFlowReminder: ((Int?) -> Bool)?
     var canConfigureReminders = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showsSettings = false
     @State private var showsReminder = false
     @FocusState private var breakFocused: Bool
@@ -28,28 +25,27 @@ struct FocusTimerCard: View {
     private var isBreak: Bool { isPomodoro && timer.interval == .rest }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: isPomodoro && !reduceMotion ? 0.25 : 1, paused: timer.phase() != .running)) { _ in
+        TimelineView(.animation(minimumInterval: 1, paused: timer.phase() != .running)) { _ in
             let instant = ContinuousClock.now
             let phase = timer.phase(at: instant)
             if compactFlow {
                 HStack(spacing: 10) {
-                    Text("Flow")
-                    readout(at: instant, size: 15)
+                    Text("Flow").fontWeight(.semibold)
+                    TimerDigits(timer: timer, instant: instant, size: 17, compact: true)
+                    Spacer(minLength: 0)
                     playButton(phase)
                     if phase != .idle { resetButton(phase) }
                     settings
                 }
-                .font(.system(size: 14))
-                .foregroundStyle(KeepTheme.Focus.secondary)
+                .font(.system(size: 16))
+                .foregroundStyle(KeepTheme.Focus.ink)
             } else {
                 VStack(spacing: 10) {
-                    readout(at: instant, size: isPomodoro ? digitSize : 108)
-                        .padding(.horizontal, 12)
-                    if isPomodoro && showPomodoroProgress {
-                        ticks(timer.elapsed(at: instant) / timer.intervalDuration)
-                    }
-                    Text(caption(phase)).font(.system(size: 14)).foregroundStyle(KeepTheme.Focus.secondary)
-                    HStack(spacing: 14) {
+                    Text(caption(phase))
+                        .font(.system(size: 15, weight: .semibold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
                         resetButton(phase)
                         playButton(phase)
                         settings
@@ -62,28 +58,6 @@ struct FocusTimerCard: View {
                 .foregroundStyle(KeepTheme.Focus.ink)
             }
         }
-    }
-
-    private func readout(at instant: ContinuousClock.Instant, size: CGFloat) -> some View {
-        Text(timer.display(at: instant))
-            .font(.system(size: size, weight: compactFlow ? .regular : .ultraLight))
-            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
-            .accessibilityLabel(isBreak ? "Break time remaining" : isPomodoro ? "Pomodoro time remaining" : "Flow time elapsed")
-            .accessibilityValue(timer.display(at: instant))
-    }
-
-    private func ticks(_ fraction: Double) -> some View {
-        let marker = Int((min(1, max(0, fraction)) * 48).rounded())
-        return HStack(spacing: 0) {
-            ForEach(0...48, id: \.self) { index in
-                Rectangle()
-                    .fill(index <= marker ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary.opacity(0.3))
-                    .frame(width: index == marker ? 3 : 1.5, height: index == marker ? 23 : 12)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-        .frame(maxWidth: digitSize * 3.2).padding(.horizontal, 30)
-        .accessibilityHidden(true)
     }
 
     private func caption(_ phase: FocusTimer.Phase) -> String {
@@ -102,7 +76,7 @@ struct FocusTimerCard: View {
         } label: {
             timerIcon
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TimerControlStyle(compact: compactFlow))
         .disabled(isPomodoro ? !canPlay || onSettings == nil : !canConfigureReminders || onFlowReminder == nil)
         .accessibilityLabel(isPomodoro ? "Pomodoro settings" : "Flow reminder settings")
         .accessibilityValue(isPomodoro ? "\(minutes(timer.focusDuration)) minutes" : flowReminderMinutes.map { "Every \($0) minutes" } ?? "Off")
@@ -131,12 +105,12 @@ struct FocusTimerCard: View {
                 if !compactFlow { Text(title) }
             }
             .font(.system(size: compactFlow ? 13 : 16, weight: .medium))
-            .frame(width: compactFlow ? 30 : 156, height: compactFlow ? 30 : 40)
-            .foregroundStyle(compactFlow ? KeepTheme.Focus.secondary : KeepTheme.Focus.onPine)
-            .background(compactFlow ? .clear : KeepTheme.Focus.pine, in: RoundedRectangle(cornerRadius: 8))
+            .frame(width: compactFlow ? 34 : 180, height: compactFlow ? 34 : 42)
+            .foregroundStyle(compactFlow ? KeepTheme.Focus.pine : KeepTheme.Focus.onPine)
+            .background(compactFlow ? .clear : KeepTheme.Focus.pine, in: RoundedRectangle(cornerRadius: 12))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TimerControlStyle(compact: compactFlow, primary: !compactFlow))
         .disabled(!canPlay)
         .accessibilityLabel(phase == .completed ? "Start a new Pomodoro focus interval" : "\(title) \(isBreak ? "Pomodoro break" : isPomodoro ? "Pomodoro" : "flow timer")")
         .help(phase == .running ? "Pause and keep the current time" : title)
@@ -146,9 +120,9 @@ struct FocusTimerCard: View {
         Button(action: onReset) {
             Image(systemName: "arrow.counterclockwise")
                 .font(.system(size: compactFlow ? 14 : 18))
-                .frame(width: compactFlow ? 30 : 40, height: compactFlow ? 30 : 40)
+                .frame(width: compactFlow ? 34 : 42, height: compactFlow ? 34 : 42)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TimerControlStyle(compact: compactFlow))
         .disabled(phase == .idle)
         .accessibilityLabel("Reset \(isPomodoro ? "Pomodoro" : "flow timer")")
         .help(isPomodoro ? "Reset the Pomodoro cycle using your saved focus duration" : "Reset elapsed time to zero")
@@ -177,7 +151,7 @@ struct FocusTimerCard: View {
     private var timerIcon: some View {
         Image(systemName: isBreak ? "cup.and.saucer" : isPomodoro ? "timer" : flowReminderMinutes == nil ? "leaf" : "bell")
             .font(.system(size: compactFlow ? 14 : 18, weight: .regular))
-            .frame(width: compactFlow ? 30 : 40, height: compactFlow ? 30 : 40)
+            .frame(width: compactFlow ? 34 : 42, height: compactFlow ? 34 : 42)
     }
 
     private func minutes(_ duration: TimeInterval) -> Int { Int((duration / 60).rounded(.up)) }
@@ -189,5 +163,85 @@ struct FocusTimerCard: View {
             return kind + (phase == .stopped ? " paused" : "") + " · Not counted by Pomodoro"
         }
         return timer.nextBreakIsLong ? "Focus complete · Long break ready" : "Focus complete · Short break ready"
+    }
+}
+
+private struct TimerDigits: View {
+    let timer: FocusTimer
+    let instant: ContinuousClock.Instant
+    let size: CGFloat
+    var compact = false
+
+    var body: some View {
+        let isPomodoro = timer.mode == .pomodoro
+        let isBreak = isPomodoro && timer.interval == .rest
+        Text(timer.display(at: instant))
+            .font(.system(size: size, weight: compact ? .regular : .ultraLight))
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
+            .accessibilityLabel(isBreak ? "Break time remaining" : isPomodoro ? "Pomodoro time remaining" : "Flow time elapsed")
+            .accessibilityValue(timer.display(at: instant))
+    }
+}
+
+struct TimerDisplay: View {
+    let timer: FocusTimer
+    let digitSize: CGFloat
+    let showProgress: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: showProgress && !reduceMotion ? 0.25 : 1, paused: timer.phase() != .running)) { _ in
+            let instant = ContinuousClock.now
+            VStack(spacing: 10) {
+                TimerDigits(timer: timer, instant: instant, size: digitSize)
+                    .padding(.horizontal, 12)
+                if showProgress {
+                    ticks(timer.elapsed(at: instant) / timer.intervalDuration)
+                }
+            }
+        }
+        .foregroundStyle(KeepTheme.Focus.ink)
+    }
+
+    private func ticks(_ fraction: Double) -> some View {
+        let marker = Int((min(1, max(0, fraction)) * 48).rounded())
+        return HStack(spacing: 0) {
+            ForEach(0...48, id: \.self) { index in
+                Rectangle()
+                    .fill(index <= marker ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary.opacity(0.3))
+                    .frame(width: index == marker ? 3 : 1.5, height: index == marker ? 23 : 12)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(maxWidth: digitSize * 3.2).padding(.horizontal, 30)
+        .accessibilityHidden(true)
+    }
+}
+
+private struct TimerControlStyle: ButtonStyle {
+    let compact: Bool
+    var primary = false
+    @Environment(\.isFocused) private var focused
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovered = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(compact ? KeepTheme.Focus.pine : KeepTheme.Focus.ink)
+            .background {
+                if !primary {
+                    Circle()
+                        .fill(KeepTheme.Focus.canvas.opacity(hovered ? 0.94 : 0.65))
+                        .overlay { Circle().strokeBorder(.white.opacity(0.35), lineWidth: 1) }
+                        .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+                }
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: primary ? 14 : compact ? 17 : 21)
+                    .strokeBorder(focused ? KeepTheme.Focus.pine : .clear, lineWidth: 2)
+                    .padding(-3).allowsHitTesting(false)
+            }
+            .opacity(!enabled ? 0.5 : configuration.isPressed ? 0.7 : 1)
+            .onHover { hovered = $0 }
     }
 }
