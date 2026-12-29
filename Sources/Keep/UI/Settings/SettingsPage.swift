@@ -37,7 +37,6 @@ struct ThemeThumbnail: View {
                 .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(.primary.opacity(0.13)) }
                 .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
         }
-        .frame(height: 90)
         .accessibilityHidden(true)
     }
 

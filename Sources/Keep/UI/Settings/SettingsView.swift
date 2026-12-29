@@ -43,7 +43,7 @@ struct SettingsView: View {
                     Divider()
                     ZStack {
                         if page != .data {
-                            pageScroll(page) { controls }.id(page)
+                            pageScroll(page) { controls(height: bounds.size.height) }.id(page)
                         }
                         // Preserve the export form and its window bridge between sections.
                         pageScroll(.data) {
@@ -117,13 +117,12 @@ struct SettingsView: View {
         }
     }
 
-    @ViewBuilder private var controls: some View {
+    @ViewBuilder private func controls(height: CGFloat) -> some View {
         switch page {
         case .appearance:
             Group {
-                section("Theme", symbol: "circle.lefthalf.filled") { appearanceChoices }
-                wallpaper
-                section("Music player", symbol: "rectangle.on.rectangle") { glassSettings }
+                section("Theme", symbol: "circle.lefthalf.filled") { appearanceChoices(height: min(220, max(110, height * 0.18))) }
+                wallpaper(height: min(400, max(150, height * 0.31)))
             }.disabled(!preferences.canEdit)
         case .general: general
         case .timers:
@@ -134,7 +133,7 @@ struct SettingsView: View {
         }
     }
 
-    private var wallpaper: some View {
+    private func wallpaper(height: CGFloat) -> some View {
         section("Wallpaper", symbol: "photo") {
             settingRow("Source") {
                 Picker("Wallpaper source", selection: $preferences.wallpaperSource) {
@@ -143,7 +142,7 @@ struct SettingsView: View {
             }
 
             MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: false)
-                .frame(height: 116)
+                .frame(height: height)
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             HStack(spacing: 10) {
                 Image(systemName: "folder").foregroundStyle(KeepTheme.Focus.pine)
@@ -319,37 +318,12 @@ struct SettingsView: View {
         }
     }
 
-    private var glassSettings: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Glassiness").font(.system(size: 13, weight: .medium))
-                Spacer()
-                Text("\(Int((preferences.glassiness * 100).rounded()))%")
-                    .font(.system(size: 12)).monospacedDigit().foregroundStyle(KeepTheme.Focus.secondary)
-            }
-            Slider(value: $preferences.glassiness, in: 0...1)
-                .tint(KeepTheme.Focus.pine)
-                .frame(height: 22)
-                .accessibilityLabel("Glassiness")
-                .accessibilityValue("\(Int((preferences.glassiness * 100).rounded())) percent")
-            HStack {
-                Text("Solid paper")
-                Spacer()
-                Text("Clear glass")
-            }.font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
-            MusicPlayerCard(player: player, preferences: preferences, wallpapers: wallpapers, wallpaperIsActive: isVisible)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Music card preview")
-        }
-    }
-
-    private var appearanceChoices: some View {
+    private func appearanceChoices(height: CGFloat) -> some View {
         HStack(spacing: 12) {
             ForEach(AppAppearance.allCases) { choice in
                 Button { preferences.appearance = choice } label: {
                     VStack(spacing: 8) {
-                        ThemeThumbnail(choice: choice)
+                        ThemeThumbnail(choice: choice).frame(height: height)
                         Text(choice.title).font(.system(size: 13, weight: .medium))
                             .overlay(alignment: .leading) {
                                 if preferences.appearance == choice {
