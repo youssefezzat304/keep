@@ -140,8 +140,6 @@ import SwiftUI
         let panelWorkspace = WorkspaceModel()
         let panelTasks = DailyTaskStore()
         let panelPreferences = AppPreferences()
-        let panelWallpapers = WallpaperLibrary()
-        let panelMusic = MusicPlayerModel(preferences: panelPreferences)
         for populated in [false, true] {
             if populated {
                 let day = TaskDay.id(for: panelWorkspace.today, calendar: panelTasks.calendar)
@@ -153,8 +151,8 @@ import SwiftUI
             for appearance in [AppAppearance.light, .dark] {
                 panelPreferences.appearance = appearance
                 let host = NSHostingController(rootView: MenuBarWorkspaceView(
-                    workspace: panelWorkspace, music: panelMusic,
-                    tasks: panelTasks, preferences: panelPreferences, wallpapers: panelWallpapers))
+                    workspace: panelWorkspace,
+                    tasks: panelTasks, preferences: panelPreferences))
                 for proposal in [CGSize.zero, CGSize(width: 380, height: 1)] {
                     let size = host.sizeThatFits(in: proposal)
                     expect(size.width >= 320 && size.width <= 500 && size.height >= 400 && size.height <= 700,

@@ -10,7 +10,7 @@ private final class VideoFixtureWindow: NSWindow {
     override var occlusionState: NSWindow.OcclusionState { visibleForChecks ? .visible : [] }
 }
 
-/// Generates silent local media; never touches user folders, music, or live archives.
+/// Generates silent local media; never touches user folders or live archives.
 @main enum WallpaperVideoChecks {
     static var checks = 0
     static func expect(_ value: Bool, _ message: String) { checks += 1; precondition(value, message) }
@@ -77,7 +77,7 @@ private final class VideoFixtureWindow: NSWindow {
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         for appearance in [AppAppearance.light, .dark] {
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
-                try await render(MusicPlayerCard(player: MusicPlayerModel(), preferences: preferences, wallpapers: library)
+                try await render(WallpaperView(preferences: preferences, wallpapers: library)
                     .padding(24).background(KeepTheme.paper).keepAppearance(appearance), size: size,
                                  url: output.appendingPathComponent("video-\(name)-\(appearance.rawValue).png"))
             }
@@ -112,7 +112,7 @@ private final class VideoFixtureWindow: NSWindow {
     static func nativePresentation(preferences: AppPreferences, library: WallpaperLibrary) async throws {
         let window = VideoFixtureWindow(contentRect: NSRect(x: 0, y: 0, width: 160, height: 120), styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let root = MusicArtworkView(preferences: preferences, wallpapers: library)
+        let root = WallpaperView(preferences: preferences, wallpapers: library)
         let host = NSHostingView(rootView: root)
         window.contentView = host; host.frame = NSRect(x: 0, y: 0, width: 160, height: 120)
         host.layoutSubtreeIfNeeded()
@@ -133,7 +133,7 @@ private final class VideoFixtureWindow: NSWindow {
         NotificationCenter.default.post(name: NSWindow.didChangeOcclusionStateNotification, object: window)
         try await waitUntil { player.rate > 0 }
         expect(player.items().count > 0, "Visible window resumes decorative playback")
-        host.rootView = MusicArtworkView(preferences: preferences, wallpapers: library, animates: false)
+        host.rootView = WallpaperView(preferences: preferences, wallpapers: library, animates: false)
         try await waitUntil { nativePlayer(in: host) == nil }
         expect(player.items().isEmpty, "Disabling animation removes native playback and retains the prepared poster")
     }

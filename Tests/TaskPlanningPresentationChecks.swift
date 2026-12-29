@@ -29,7 +29,7 @@ import SwiftUI
         _ = workspace.updatePomodoroSettings(PomodoroSettings(focusMinutes: 50, shortBreakMinutes: 10, longBreakMinutes: 20, iterationsBeforeLongBreak: 4), at: origin, date: now.addingTimeInterval(-300))
         workspace.startTask(task, on: day, timers: .both, at: origin, date: now.addingTimeInterval(-300))
         workspace.synchronize(at: .now, date: now)
-        let music = MusicPlayerModel(preferences: preferences), wallpapers = WallpaperLibrary()
+        let wallpapers = WallpaperLibrary()
         for appearance in [AppAppearance.light, .dark] {
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
                 let taskList = TasksCard(store: tasks, today: now, workspace: workspace) { task, timers in workspace.startTask(task, on: day, timers: timers) }
@@ -41,7 +41,7 @@ import SwiftUI
                            onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {}, onEnterZen: {})
                     GeometryReader { viewport in
                         KeepScrollView {
-                            FocusSessionView(workspace: workspace, music: music, tasks: tasks,
+                            FocusSessionView(workspace: workspace, tasks: tasks,
                                 preferences: preferences, wallpapers: wallpapers, isCompact: size.width < 820,
                                 isActive: false, minimumWidth: viewport.size.width, minimumHeight: viewport.size.height)
                         }

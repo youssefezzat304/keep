@@ -10,7 +10,6 @@ enum WorkspaceTab {
 
 struct AppShellView: View {
     @State private var workspace: WorkspaceModel
-    @State private var music: MusicPlayerModel
     @State private var tasks: DailyTaskStore
     @State private var habits: HabitStore
     @State private var preferences: AppPreferences
@@ -22,11 +21,10 @@ struct AppShellView: View {
     private var backup: BackupModel?
     private var importer: ImportCoordinator?
 
-    init(initialTab: WorkspaceTab = .focus, workspace: WorkspaceModel = WorkspaceModel(), music: MusicPlayerModel = MusicPlayerModel(), tasks: DailyTaskStore? = nil, habits: HabitStore = HabitStore(), preferences: AppPreferences = AppPreferences(), wallpapers: WallpaperLibrary = WallpaperLibrary(), loginItem: LoginItemModel = LoginItemModel(), zen: ZenModeModel? = nil, updater: AppUpdater = AppUpdater(), backup: BackupModel? = nil, importer: ImportCoordinator? = nil) {
+    init(initialTab: WorkspaceTab = .focus, workspace: WorkspaceModel = WorkspaceModel(), tasks: DailyTaskStore? = nil, habits: HabitStore = HabitStore(), preferences: AppPreferences = AppPreferences(), wallpapers: WallpaperLibrary = WallpaperLibrary(), loginItem: LoginItemModel = LoginItemModel(), zen: ZenModeModel? = nil, updater: AppUpdater = AppUpdater(), backup: BackupModel? = nil, importer: ImportCoordinator? = nil) {
         self.backup = backup
         self.importer = importer
         _workspace = State(initialValue: workspace)
-        _music = State(initialValue: music)
         _tasks = State(initialValue: tasks ?? DailyTaskStore(habits: habits))
         _habits = State(initialValue: habits)
         _preferences = State(initialValue: preferences)
@@ -66,7 +64,7 @@ struct AppShellView: View {
                     ZStack(alignment: .top) {
                         GeometryReader { viewport in
                             KeepScrollView {
-                                FocusSessionView(workspace: workspace, music: music, tasks: tasks, preferences: preferences, wallpapers: wallpapers, isCompact: geometry.size.width < 820, isActive: selectedTab == .focus && !zen.isPresented, minimumWidth: viewport.size.width, minimumHeight: viewport.size.height, onEnterZen: { zen.enter() })
+                                FocusSessionView(workspace: workspace, tasks: tasks, preferences: preferences, wallpapers: wallpapers, isCompact: geometry.size.width < 820, isActive: selectedTab == .focus && !zen.isPresented, minimumWidth: viewport.size.width, minimumHeight: viewport.size.height)
                                     .frame(maxWidth: .infinity, alignment: .topLeading)
                             }
                         }
@@ -89,7 +87,7 @@ struct AppShellView: View {
                             .allowsHitTesting(selectedTab == .stats)
                             .accessibilityHidden(selectedTab != .stats)
 
-                        SettingsView(preferences: preferences, player: music, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, exportCapture: SnapshotCapture(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: backup?.gate), importer: importer, isVisible: selectedTab == .settings && !zen.isPresented)
+                        SettingsView(preferences: preferences, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, exportCapture: SnapshotCapture(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: backup?.gate), importer: importer, isVisible: selectedTab == .settings && !zen.isPresented)
                         .opacity(selectedTab == .settings ? 1 : 0)
                         .allowsHitTesting(selectedTab == .settings)
                         .accessibilityHidden(selectedTab != .settings)
@@ -97,7 +95,7 @@ struct AppShellView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
                         if selectedTab == .habits || selectedTab == .stats || selectedTab == .settings {
-                            let poster = MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: false)
+                            let poster = WallpaperView(preferences: preferences, wallpapers: wallpapers, animates: false)
                             poster
                                 .overlay {
                                     poster.blur(radius: 14, opaque: true).drawingGroup()
@@ -112,7 +110,6 @@ struct AppShellView: View {
                         }
                     }
                 }
-                .environment(\.musicArtworkViewport, geometry.size)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 .background(KeepTheme.Focus.canvas)
                 .clipped()
@@ -120,7 +117,7 @@ struct AppShellView: View {
                 .allowsHitTesting(!zen.isPresented)
                 .accessibilityHidden(zen.isPresented)
                 if zen.isPresented {
-                    ZenModeView(workspace: workspace, music: music, preferences: preferences, wallpapers: wallpapers, onExit: { zen.exit() })
+                    ZenModeView(workspace: workspace, preferences: preferences, wallpapers: wallpapers, onExit: { zen.exit() })
                 }
             }
         }
@@ -137,9 +134,6 @@ struct AppShellView: View {
         .keepAppearance(preferences.appearance)
         .onChange(of: preferences.snapshot.wallpaperConfiguration, initial: true) { _, configuration in
             wallpapers.configure(configuration, preferences: preferences)
-        }
-        .onChange(of: music.track?.artworkURL, initial: true) { _, url in
-            wallpapers.setArtworkURL(url)
         }
         .onAppear { workspace.startUpdating() }
     }

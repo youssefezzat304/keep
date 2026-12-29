@@ -79,13 +79,13 @@ struct ImportReviewView: View {
                                 HabitDateField(label: "Import through date", date: $through, calendar: calendar).frame(width: 180)
                             }.disabled(model.phase.busy)
                         }
-                        Text("Related projects, habits and goals are included. Definition and goal changes apply beyond the selected dates. Saved channels are included with All information only.")
+                        Text("Related projects, habits and goals are included. Definition and goal changes apply beyond the selected dates.")
                             .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     if let review = model.review {
                         Text("\(review.additions) added · \(review.identical) unchanged · \(review.replacements) replaced")
                             .font(.system(size: 14, weight: .medium)).fixedSize(horizontal: false, vertical: true)
-                        Text("\(review.supportingRecords) supporting definitions or linked tasks. Timers stop when you apply the import; elapsed time is saved first. Music continues.")
+                        Text("\(review.supportingRecords) supporting definitions or linked tasks. Timers stop when you apply the import; elapsed time is saved first.")
                             .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
                         if !review.hasChanges { Text("This import contains no changes.").foregroundStyle(KeepTheme.Focus.secondary) }
                         if !review.issues.isEmpty {

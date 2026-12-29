@@ -5,7 +5,6 @@ struct keepApp: App {
     @NSApplicationDelegateAdaptor(WorkspaceApplicationDelegate.self) private var appDelegate
     @State private var workspace: WorkspaceModel
     @State private var updater: AppUpdater
-    @State private var music: MusicPlayerModel
     @State private var preferences: AppPreferences
     @State private var timerSounds = TimerSoundPlayer()
     @State private var pomodoroOverlays = PomodoroOverlayController()
@@ -34,14 +33,10 @@ struct keepApp: App {
         _tasks = State(initialValue: tasks)
         let workspace = WorkspaceModel(persistence: workspacePersistence, timerPreferences: preferences, tasks: tasks, habits: habits)
         _workspace = State(initialValue: workspace)
-        let music = MusicPlayerModel(preferences: preferences, systemControls: MusicSystemController())
         let wallpapers = WallpaperLibrary()
-        music.onTrackChange = { [weak wallpapers] id in wallpapers?.songChanged(trackID: id) }
         _wallpapers = State(initialValue: wallpapers)
-        music.selectChannel(preferences.selectedChannel)
         _preferences = State(initialValue: preferences)
-        _music = State(initialValue: music)
-        let backup = BackupModel(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, music: music, gate: gate, transaction: transaction)
+        let backup = BackupModel(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: gate, transaction: transaction)
         _backup = State(initialValue: backup)
         _importer = State(initialValue: ImportCoordinator(capture: SnapshotCapture(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: gate), gate: gate, transaction: transaction, backup: backup))
         _updater = State(initialValue: AppUpdater(workspace: workspace, preferences: preferences))
@@ -49,7 +44,7 @@ struct keepApp: App {
 
     var body: some Scene {
         WindowGroup("Keep", id: "workspace") {
-            AppShellView(workspace: workspace, music: music, tasks: tasks, habits: habits, preferences: preferences, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, importer: importer)
+            AppShellView(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, importer: importer)
                 .environment(timerSounds)
                 .id(backup.gate.generation)
                 .disabled(backup.gate.isLocked)
@@ -71,7 +66,6 @@ struct keepApp: App {
         }
         .defaultSize(width: 1000, height: 900)
         .commands {
-            MusicCommands(player: music, preferences: preferences)
             CommandGroup(after: .appInfo) {
                 Button("Check for Updates…") { updater.checkForUpdates() }
                     .disabled(!updater.isStarted || !updater.canCheckForUpdates)
@@ -79,7 +73,7 @@ struct keepApp: App {
         }
 
         MenuBarExtra(isInserted: Binding(get: { preferences.menuBarEnabled }, set: { preferences.menuBarEnabled = $0 })) {
-            MenuBarWorkspaceView(workspace: workspace, music: music, tasks: tasks, preferences: preferences, wallpapers: wallpapers)
+            MenuBarWorkspaceView(workspace: workspace, tasks: tasks, preferences: preferences)
                 .environment(timerSounds)
                 .id(backup.gate.generation)
                 .disabled(backup.gate.isLocked)
@@ -96,7 +90,6 @@ struct keepApp: App {
     private func connectRuntime() {
         appDelegate.backup = backup
         appDelegate.workspace = workspace
-        appDelegate.music = music
         appDelegate.wallpapers = wallpapers
         appDelegate.timerSounds = timerSounds
         appDelegate.pomodoroOverlays = pomodoroOverlays

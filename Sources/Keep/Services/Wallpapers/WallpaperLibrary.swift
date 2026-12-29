@@ -83,12 +83,8 @@ final class WallpaperLibrary {
     @ObservationIgnored private var rotationTask: Task<Void, Never>?
     @ObservationIgnored private var bundledBackdropTask: Task<Void, Never>?
     @ObservationIgnored private var generation = UUID()
-    @ObservationIgnored private var artworkURL: URL?
-    @ObservationIgnored private var lastSong: String?
-    @ObservationIgnored private let session: URLSession
 
-    init(session: URLSession? = nil) {
-        self.session = session ?? URLSession(configuration: .ephemeral)
+    init() {
         prepareBundledBackdrop()
     }
 
@@ -129,7 +125,6 @@ final class WallpaperLibrary {
         if newValue.source != .folder {
             loadTask?.cancel(); generation = UUID()
             video = nil; image = nil; isLoading = false; error = nil
-            if newValue.source == .audius { loadArtwork() }
             return
         }
         if needsReload || files.isEmpty { loadFolder(preferences: preferences) }
@@ -140,57 +135,6 @@ final class WallpaperLibrary {
                 if let selected { cycle.select(selected) }
             }
             armRotation()
-        }
-    }
-
-    /// Called once by the app-owned music model, including with no workspace windows open.
-    /// Cover refreshes, pause/resume and repeated track identities never advance a wallpaper.
-    func songChanged(trackID: String?) {
-        guard let trackID else { return }
-        let previous = lastSong
-        lastSong = trackID
-        guard let previous, previous != trackID,
-              let configuration, configuration.source == .folder, configuration.automatic,
-              configuration.trigger == .song, count > 1, !isLoading else { return }
-        if let index = cycle.advance(shuffled: configuration.order == .shuffle) {
-            showWallpaper(at: index)
-        }
-    }
-
-    /// One decoded artwork image feeds both the player and the window, across tabs/windows.
-    func setArtworkURL(_ url: URL?) {
-        guard artworkURL != url else { return }
-        artworkURL = url
-        if configuration?.source == .audius { loadArtwork() }
-    }
-
-    private func loadArtwork() {
-        loadTask?.cancel(); generation = UUID()
-        let token = generation
-        image = nil; isLoading = false
-        let url = artworkURL
-        guard let url, url.scheme == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil else { return }
-        isLoading = true
-        loadTask = Task { [weak self, session] in
-            do {
-                let request = URLRequest(url: url, timeoutInterval: 20)
-                let (data, response) = try await session.data(for: request)
-                guard let response = response as? HTTPURLResponse, (200...299).contains(response.statusCode) else { throw CocoaError(.fileReadCorruptFile) }
-                try Task.checkCancellation()
-                guard !data.isEmpty, data.count <= 12 * 1024 * 1024 else { throw CocoaError(.fileReadCorruptFile) }
-                let operation = Task.detached { try Self.artworkThumbnail(data) }
-                let thumbnail = try await withTaskCancellationHandler { try await operation.value } onCancel: { operation.cancel() }
-                try Task.checkCancellation()
-                guard let self, self.generation == token else { return }
-                self.image = NSImage(data: thumbnail.image)
-                self.decodedBackdrop = NSImage(data: thumbnail.wash)
-                self.decodedPalette = thumbnail.palette
-                self.isLoading = false
-            } catch {
-                guard !Task.isCancelled, let self, self.generation == token else { return }
-                // Artwork failure never affects audio; both surfaces use the forest fallback.
-                self.image = nil; self.isLoading = false
-            }
         }
     }
 
@@ -327,12 +271,6 @@ final class WallpaperLibrary {
             let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .contentTypeKey])
             return values.isRegularFile == true && values.isSymbolicLink != true && (values.contentType?.conforms(to: .image) == true || url.pathExtension.lowercased() == "mp4")
         }.sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-    }
-
-    nonisolated private static func artworkThumbnail(_ data: Data) throws -> DecodedArtwork {
-        try Task.checkCancellation()
-        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { throw CocoaError(.fileReadCorruptFile) }
-        return try decode(source)
     }
 
     nonisolated private static func decode(_ source: CGImageSource) throws -> DecodedArtwork {

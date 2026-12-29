@@ -32,7 +32,7 @@ final class WallpaperVideo {
     deinit { if scoped { folder.stopAccessingSecurityScopedResource() } }
 }
 
-/// Decorative playback never changes Music, system volume, or the focus recorder.
+/// Decorative playback never changes system volume or the focus recorder.
 final class WallpaperVideoPlayback {
     let player = AVQueuePlayer()
     private(set) var looper: AVPlayerLooper?

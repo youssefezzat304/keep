@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Captures real Keep views with isolated example data and silent playback for the website.
-/// Run through Tools/run-app-checks.py; no live archives, Music access or network requests.
+/// Run through Tools/run-app-checks.py; no live archives, network requests.
 @main enum WebsitePresentationChecks {
     static func main() async throws {
         _ = NSApplication.shared
@@ -57,18 +57,11 @@ import SwiftUI
         workspace.startTask("Bring the homepage to life", timers: .focus)
         let preferences = AppPreferences()
         preferences.weeklyFocusGoalMinutes = 600
-        let music = MusicPlayerModel(catalog: WebsiteCatalog(), playback: WebsitePlayback(), preferences: preferences)
-        music.togglePlayback()
-        for _ in 0..<100 {
-            if music.state == .playing { break }
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        precondition(music.state == .playing, "Website fixture must show the silent example track")
         let wallpapers = WallpaperLibrary()
         let size = NSSize(width: 1200, height: 900)
         preferences.appearance = .light
         for (name, tab) in [("focus", WorkspaceTab.focus), ("timesheet", .dashboard), ("habits", .habits), ("stats", .stats)] {
-            try await render(AppShellView(initialTab: tab, workspace: workspace, music: music, tasks: tasks,
+            try await render(AppShellView(initialTab: tab, workspace: workspace, tasks: tasks,
                 habits: habits, preferences: preferences, wallpapers: wallpapers), size: size,
                 to: output.appendingPathComponent("\(name)-light.png"))
         }
@@ -82,13 +75,13 @@ import SwiftUI
         try await render(ExportSettingsView(capture: capture).padding(48)
             .frame(maxWidth: .infinity, maxHeight: .infinity).background(KeepTheme.paper).keepAppearance(.light),
             size: NSSize(width: 1000, height: 500), to: output.appendingPathComponent("exports-light.png"))
-        try await render(MenuBarWorkspaceView(workspace: workspace, music: music, tasks: tasks,
-            preferences: preferences, wallpapers: wallpapers).keepAppearance(.light), size: NSSize(width: 380, height: 680),
+        try await render(MenuBarWorkspaceView(workspace: workspace, tasks: tasks,
+            preferences: preferences).keepAppearance(.light), size: NSSize(width: 380, height: 680),
             to: output.appendingPathComponent("menu-light.png"))
-        try await render(ZenModeView(workspace: workspace, music: music, preferences: preferences,
+        try await render(ZenModeView(workspace: workspace, preferences: preferences,
             wallpapers: wallpapers, onExit: {}).keepAppearance(.light), size: NSSize(width: 1440, height: 900),
             to: output.appendingPathComponent("zen.png"))
-        workspace.shutdown(); wallpapers.shutdown(); music.shutdown()
+        workspace.shutdown(); wallpapers.shutdown()
         print("Captured eight light native Keep screenshots with isolated example data in \(output.path)")
     }
 
@@ -105,24 +98,5 @@ import SwiftUI
         view.cacheDisplay(in: view.bounds, to: bitmap)
         guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.coderInvalidValue) }
         try png.write(to: url); window.close()
-    }
-}
-
-private final class WebsitePlayback: MusicPlayback {
-    var volume: Float = 0.5
-    func load(_ url: URL, autoplay: Bool, onEvent: @escaping @MainActor (MusicPlaybackEvent) -> Void) { if autoplay { onEvent(.playing) } }
-    func play() {}
-    func pause() {}
-    func stop() {}
-}
-
-private struct WebsiteCatalog: MusicCatalog {
-    func lofiTracks() async throws -> [MusicTrack] {
-        [MusicTrack(id: "website-example", title: "A slower afternoon", artist: "Example track", permalink: nil)]
-    }
-    func tracks(for channel: MusicChannel) async throws -> [MusicTrack] { try await lofiTracks() }
-    func streamURL(for track: MusicTrack) async throws -> URL {
-        guard let url = URL(string: "https://example.invalid/silent-fixture") else { throw MusicFailure.unavailable }
-        return url
     }
 }

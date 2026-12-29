@@ -13,10 +13,18 @@ nonisolated enum AppAppearance: String, Codable, CaseIterable, Identifiable {
 
 nonisolated enum WallpaperSource: String, Codable, CaseIterable, Identifiable {
     // Preserve the stored value in existing preferences and backups.
-    case forest = "cozy", folder, audius
+    case forest = "cozy", folder
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let value = try container.decode(String.self)
+        if value == "audius" { self = .forest }
+        else if let choice = Self(rawValue: value) { self = choice }
+        else { throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown wallpaper option") }
+    }
+
     var id: String { rawValue }
     var title: String {
-        switch self { case .forest: "Forest"; case .folder: "My folder"; case .audius: "Track artwork" }
+        switch self { case .forest: "Forest"; case .folder: "My folder" }
     }
 }
 
@@ -27,11 +35,18 @@ nonisolated enum WallpaperOrder: String, Codable, CaseIterable, Identifiable {
 }
 
 nonisolated enum WallpaperRotationTrigger: String, Codable, CaseIterable {
-    case interval, song, never
+    case interval, never
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let value = try container.decode(String.self)
+        if value == "song" { self = .never }
+        else if let choice = Self(rawValue: value) { self = choice }
+        else { throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown wallpaper option") }
+    }
+
     var title: String {
         switch self {
         case .interval: "On a timer"
-        case .song: "With each song"
         case .never: "Never"
         }
     }
@@ -54,20 +69,6 @@ enum WallpaperIntervalChoice: Hashable {
     }
 }
 
-// Retain the archive field while migrating the retired Liquid Glass selection to frosted.
-nonisolated enum MusicGlassStyle: String, Codable {
-    case frosted
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        switch try container.decode(String.self) {
-        case "frosted", "liquid": self = .frosted
-        default:
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown music card material")
-        }
-    }
-}
-
 nonisolated enum MenuBarTimer: String, Codable, CaseIterable, Identifiable {
     case pomodoro, flow, none
     var id: String { rawValue }
@@ -86,12 +87,6 @@ nonisolated struct SettingsArchive: Codable, Equatable {
     var wallpaperOrder: WallpaperOrder = .sequential
     var rotationSeconds: Int = 60
     var automaticallyRotate = true
-    var glassStyle: MusicGlassStyle = .frosted
-    var glassiness: Double = 0.45
-    var channels: [MusicChannel] = []
-    var selectedChannelID: String?
-    // Optional additions preserve archives written before volume preferences existed.
-    var musicVolume: Double?
     // Missing menu-bar fields in older archives use the current defaults.
     var menuBarEnabled: Bool?
     var menuBarTimer: MenuBarTimer?
@@ -116,14 +111,9 @@ nonisolated struct SettingsArchive: Codable, Equatable {
     var effectiveRotationSeconds: Int { customRotationMinutes.map { $0 * 60 } ?? rotationSeconds }
 
     var isValid: Bool {
-        glassiness.isFinite && (0...1).contains(glassiness)
-        && Self.rotationIntervals.contains(rotationSeconds)
+        Self.rotationIntervals.contains(rotationSeconds)
         && (customRotationMinutes == nil || customRotationMinutes.map { (1...59999).contains($0) } == true)
         && (folderBookmark == nil) == (folderName == nil)
-        && channels.allSatisfy(\.isValid)
-        && Set(channels.map(\.id)).count == channels.count
-        && (selectedChannelID == nil || channels.contains { $0.id == selectedChannelID })
-        && (musicVolume == nil || musicVolume.map { $0.isFinite && (0...1).contains($0) } == true)
         && (weeklyFocusGoalMinutes == nil || weeklyFocusGoalMinutes.map { (1...10080).contains($0) } == true)
         && (pomodoroSoundRepeatCount == nil || pomodoroSoundRepeatCount.map { (2...20).contains($0) } == true)
         && (flowReminderMinutes == nil || flowReminderMinutes.map { FlowReminderSchedule.minuteRange.contains($0) } == true)
@@ -153,7 +143,7 @@ struct SettingsPersistence {
     }
 }
 
-/// A separate app-owned archive; appearance/music settings never touch recording or task data.
+/// A separate app-owned archive; appearance settings never touch recording or task data.
 @Observable
 final class AppPreferences {
     private(set) var snapshot = SettingsArchive()
@@ -217,15 +207,6 @@ final class AppPreferences {
     var automaticallyRotate: Bool {
         get { snapshot.automaticallyRotate }
         set { update { $0.automaticallyRotate = newValue } }
-    }
-    var glassiness: Double {
-        get { snapshot.glassiness }
-        set { update { $0.glassiness = newValue.isFinite ? min(1, max(0, newValue)) : 0.45 } }
-    }
-    var selectedChannel: MusicChannel? { snapshot.channels.first { $0.id == snapshot.selectedChannelID } }
-    var musicVolume: Double {
-        get { snapshot.musicVolume ?? 0.5 }
-        set { update { $0.musicVolume = newValue.isFinite ? min(1, max(0, newValue)) : 0.5 } }
     }
     var menuBarEnabled: Bool {
         get { snapshot.menuBarEnabled ?? true }
@@ -301,19 +282,6 @@ final class AppPreferences {
         return true
     }
 
-    func saveChannel(_ channel: MusicChannel) {
-        update { archive in
-            if let index = archive.channels.firstIndex(where: { $0.id == channel.id }) { archive.channels[index] = channel }
-            else { archive.channels.append(channel) }
-        }
-    }
-    func removeChannel(_ channel: MusicChannel) {
-        update {
-            $0.channels.removeAll { $0.id == channel.id }
-            if $0.selectedChannelID == channel.id { $0.selectedChannelID = nil }
-        }
-    }
-    func selectChannel(_ channel: MusicChannel?) { update { $0.selectedChannelID = channel?.id } }
     func setFolder(bookmark: Data, name: String, preservingSelection: Bool = false) {
         update {
             $0.folderBookmark = bookmark; $0.folderName = name; $0.wallpaperSource = .folder

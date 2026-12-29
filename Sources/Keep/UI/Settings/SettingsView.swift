@@ -4,7 +4,6 @@ import UniformTypeIdentifiers
 
 struct SettingsView: View {
     @Bindable var preferences: AppPreferences
-    @Bindable var player: MusicPlayerModel
     var wallpapers: WallpaperLibrary
     var loginItem = LoginItemModel()
     var updater = AppUpdater()
@@ -15,10 +14,6 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var choosingFolder = false
     @State private var importError: String?
-    @State private var channelURL = ""
-    @State private var channelError: String?
-    @State private var addingChannel = false
-    @State private var channelRequest: Task<Void, Never>?
 
     @State var page: SettingsPage = .appearance
     @FocusState private var focusedPage: SettingsPage?
@@ -70,7 +65,6 @@ struct SettingsView: View {
                 if (error as? CocoaError)?.code != .userCancelled { importError = "The folder couldn’t be selected. Please try again." }
             }
         }
-        .onDisappear { channelRequest?.cancel() }
         .task(id: isVisible) {
             if isVisible { loginItem.refresh() }
         }
@@ -127,7 +121,6 @@ struct SettingsView: View {
         case .general: general
         case .timers:
             section("Timer controls", symbol: "timer") { TimerSettingsControls(preferences: preferences) }
-        case .music: channels.disabled(!preferences.canEdit)
         case .about: updates
         case .data: EmptyView()
         }
@@ -141,7 +134,7 @@ struct SettingsView: View {
                 }.labelsHidden().pickerStyle(.menu).frame(width: 190)
             }
 
-            MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: false)
+            WallpaperView(preferences: preferences, wallpapers: wallpapers, animates: false)
                 .frame(height: height)
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             HStack(spacing: 10) {
@@ -199,48 +192,6 @@ struct SettingsView: View {
                 .font(.system(size: 13))
                 .controlSize(.small)
                 helper("Use ⌘⌥← and ⌘⌥→ in Focus or Zen to change wallpapers, including while typing.")
-            }
-        }
-    }
-
-    private var channels: some View {
-        section("Saved Audius channels", symbol: "bookmark") {
-            HStack(spacing: 10) {
-                TextField("Paste an Audius artist or playlist link…", text: $channelURL)
-                    .modifier(KeepInputStyle())
-                    .accessibilityLabel("Audius artist or playlist link")
-                    .onSubmit { addChannel() }
-                if addingChannel { ProgressView().controlSize(.small).accessibilityLabel("Saving Audius channel") }
-                Button("Save channel") { addChannel() }
-                    .buttonStyle(KeepButtonStyle(emphasis: .primary))
-                    .disabled(addingChannel || channelURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-            if let channelError { Text(channelError).font(.system(size: 12)).foregroundStyle(KeepTheme.danger) }
-            if preferences.snapshot.channels.isEmpty {
-                Text("Your favorite listens will live here.")
-                    .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).padding(.vertical, 4)
-            }
-            ForEach(preferences.snapshot.channels) { channel in
-                HStack(spacing: 12) {
-                    Image(systemName: channel.symbol).font(.system(size: 19)).foregroundStyle(KeepTheme.Focus.pine)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Link(channel.name, destination: channel.url)
-                            .buttonStyle(.plain)
-                            .font(.system(size: 14, weight: .medium)).lineLimit(1).foregroundStyle(KeepTheme.Focus.ink)
-                        Text(channel.subtitle).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
-                    }
-                    Spacer(minLength: 8)
-                    if player.selectedChannel?.id == channel.id {
-                        Text("Selected").font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
-                    }
-                    Button { select(channel, autoplay: true) } label: { Label("Play", systemImage: "play.fill") }
-                        .accessibilityLabel("Play \(channel.name)")
-                    Button {
-                        if player.selectedChannel?.id == channel.id { player.selectChannel(nil) }
-                        preferences.removeChannel(channel)
-                    } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel("Remove saved channel \(channel.name)").help("Remove saved channel")
-                }.padding(.vertical, 6)
             }
         }
     }
@@ -370,34 +321,9 @@ struct SettingsView: View {
     private func helper(_ text: String) -> some View {
         Text(text).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
     }
-    private func select(_ channel: MusicChannel, autoplay: Bool) {
-        preferences.selectChannel(channel)
-        if player.selectedChannel?.id == channel.id {
-            if autoplay && !player.wantsPlayback { player.togglePlayback() }
-        } else { player.selectChannel(channel, autoplay: autoplay) }
-    }
-    private func addChannel() {
-        guard preferences.canEdit, !addingChannel, !channelURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        let text = channelURL
-        channelError = nil; addingChannel = true
-        channelRequest?.cancel()
-        channelRequest = Task {
-            defer { addingChannel = false }
-            do {
-                let channel = try await AudiusClient().resolveChannel(text)
-                try Task.checkCancellation()
-                preferences.saveChannel(channel)
-                if channelURL == text { channelURL = "" }
-            } catch {
-                guard !Task.isCancelled else { return }
-                channelError = (error as? ChannelFailure)?.message ?? (error as? MusicFailure)?.message
-                    ?? "The channel couldn’t be loaded. Check your connection and try again."
-            }
-        }
-    }
 }
 
 #Preview("Settings") {
-    SettingsView(preferences: AppPreferences(), player: MusicPlayerModel(), wallpapers: WallpaperLibrary())
+    SettingsView(preferences: AppPreferences(), wallpapers: WallpaperLibrary())
         .frame(width: 1000, height: 856).background(KeepTheme.Focus.canvas)
 }

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct FocusSessionView: View {
     @Bindable var workspace: WorkspaceModel
-    var music = MusicPlayerModel()
     var tasks = DailyTaskStore()
     var preferences = AppPreferences()
     var wallpapers = WallpaperLibrary()
@@ -10,7 +9,6 @@ struct FocusSessionView: View {
     var isActive = true
     var minimumWidth: CGFloat = 1000
     var minimumHeight: CGFloat = 0
-    var onEnterZen: (() -> Void)? = nil
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.colorScheme) private var scheme
@@ -21,7 +19,6 @@ struct FocusSessionView: View {
         let taskWidth = max(330, minimumWidth * 0.35)
         let timerWidth = isCompact ? minimumWidth : minimumWidth - taskWidth
         let digitSize = min(218, timerWidth * 0.235, max(100, minimumHeight * 0.21))
-        let playerHeight = max(160, minimumHeight * 0.31)
         layout {
             VStack(spacing: 0) {
                 Spacer(minLength: 24)
@@ -30,20 +27,17 @@ struct FocusSessionView: View {
                 Spacer(minLength: 14)
                 TimerWorkspaceCard(workspace: workspace, isCompact: isCompact, digitSize: digitSize,
                     beforeAction: { taskEditor.commit(to: workspace) }, preferences: preferences)
-                MusicPlayerCard(player: music, preferences: preferences, wallpapers: wallpapers,
-                    onEnterZen: onEnterZen.map { enter in { taskEditor.commit(to: workspace); enter() } },
-                    wallpaperIsActive: isActive, inFocus: true)
-                    .frame(height: playerHeight)
+                Spacer(minLength: 24)
             }
             .frame(maxWidth: .infinity, minHeight: minimumHeight)
             .background {
-                MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: isActive)
+                WallpaperView(preferences: preferences, wallpapers: wallpapers, animates: isActive)
                     .overlay {
                         Group {
                             if reduceTransparency || contrast == .increased {
                                 KeepTheme.Focus.canvas
                             } else {
-                                MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: false)
+                                WallpaperView(preferences: preferences, wallpapers: wallpapers, animates: false)
                                     .blur(radius: 24, opaque: true)
                                     .drawingGroup()
                                     .overlay(KeepTheme.Focus.canvas.opacity(scheme == .dark ? 0.55 : 0.44))

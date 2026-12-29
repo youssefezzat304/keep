@@ -1,19 +1,6 @@
 import AppKit
 import Foundation
 
-private final class SilentPlayback: MusicPlayback {
-    var volume: Float = 0
-    var stops = 0
-    func load(_ url: URL, autoplay: Bool, onEvent: @escaping @MainActor (MusicPlaybackEvent) -> Void) {}
-    func play() {}
-    func pause() {}
-    func stop() { stops += 1 }
-}
-private struct SilentCatalog: MusicCatalog {
-    func lofiTracks() async throws -> [MusicTrack] { throw MusicFailure.noTracks }
-    func tracks(for channel: MusicChannel) async throws -> [MusicTrack] { throw MusicFailure.noTracks }
-    func streamURL(for track: MusicTrack) async throws -> URL { throw MusicFailure.unavailable }
-}
 private final class FakeCloud: BackupCloudStorage {
     var account: Data? = Data("account-a".utf8)
     var versions: [BackupVersion] = []
@@ -61,13 +48,11 @@ private final class Fixture {
     let gate = BackupRestoreGate()
     let cloud = FakeCloud()
     let clock = TestClock()
-    let playback = SilentPlayback()
     let transaction: BackupRestoreTransaction
     let workspace: WorkspaceModel
     let tasks: DailyTaskStore
     let habits: HabitStore
     let preferences: AppPreferences
-    let music: MusicPlayerModel
     let backup: BackupModel
     init() throws {
         guard let defaults = UserDefaults(suiteName: suite) else { throw BackupFailure.writeFailed }; self.defaults = defaults
@@ -79,12 +64,11 @@ private final class Fixture {
         workspace = WorkspaceModel(persistence: wp)
         habits = HabitStore(persistence: hp); tasks = DailyTaskStore(persistence: tp, habits: habits)
         preferences = AppPreferences(persistence: sp)
-        music = MusicPlayerModel(catalog: SilentCatalog(), playback: playback, preferences: preferences)
-        backup = BackupModel(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, music: music,
+        backup = BackupModel(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences,
                              gate: gate, cloud: cloud, transaction: transaction, defaults: defaults, now: { [clock] in clock.date })
     }
     func clean() async throws {
-        backup.stop(); workspace.shutdown(); music.shutdown()
+        backup.stop(); workspace.shutdown()
         defaults.removePersistentDomain(forName: suite)
         if FileManager.default.fileExists(atPath: root.path) { try FileManager.default.removeItem(at: root) }
     }
@@ -124,23 +108,23 @@ private final class Fixture {
         expect(payload.habits.logs.count == 1 && payload.settings.appearance == .dark, "Habits and settings included")
         guard var legacyPayload = try JSONSerialization.jsonObject(with: original.payload) as? [String: Any],
               var legacySettings = legacyPayload["settings"] as? [String: Any] else { throw BackupFailure.invalidArchive }
-        legacySettings["glassStyle"] = "liquid"
+        legacySettings["wallpaperSource"] = "audius"
+        legacySettings["wallpaperRotationTrigger"] = "song"
+        legacySettings["channels"] = [["name": "Legacy"]]
         legacyPayload["settings"] = legacySettings
         let legacyEnvelope = BackupEnvelope(payload: try JSONSerialization.data(withJSONObject: legacyPayload),
                                             deviceID: original.deviceID, date: original.createdAt, appVersion: original.appVersion)
         let migratedPayload = try legacyEnvelope.validatedPayload()
-        expect(migratedPayload.settings.applying(to: f.preferences.snapshot) == payload.settings.applying(to: f.preferences.snapshot),
-               "Liquid Glass backups restore as frosted while preserving portable and device-local settings")
+        var expected = payload.settings.applying(to: f.preferences.snapshot)
+        expected.wallpaperSource = .forest
+        expected.wallpaperRotationTrigger = .never
+        expect(migratedPayload.settings.applying(to: f.preferences.snapshot) == expected,
+               "Retired wallpaper options fall back safely without discarding other settings")
         let rewritten = try BackupEnvelope(snapshot: migratedPayload, deviceID: original.deviceID,
                                            date: original.createdAt, appVersion: original.appVersion)
         guard let rewrittenPayload = try JSONSerialization.jsonObject(with: rewritten.payload) as? [String: Any],
               let rewrittenSettings = rewrittenPayload["settings"] as? [String: Any] else { throw BackupFailure.invalidArchive }
-        expect(rewrittenSettings["glassStyle"] as? String == "frosted", "New backups normalize the retired material without changing schema")
-        legacySettings["glassStyle"] = "unknown-material"
-        legacyPayload["settings"] = legacySettings
-        let invalidMaterialEnvelope = BackupEnvelope(payload: try JSONSerialization.data(withJSONObject: legacyPayload),
-                                                     deviceID: original.deviceID, date: original.createdAt, appVersion: original.appVersion)
-        rejects("Unknown backup material must fail validation") { _ = try invalidMaterialEnvelope.validatedPayload() }
+        expect(rewrittenSettings["channels"] == nil, "New backups omit retired settings")
         let text = String(decoding: original.payload, as: UTF8.self)
         expect(!text.contains("folderBookmark") && !text.contains("Device folder") && !text.contains("local-folder-only") && !text.contains("automaticBackup"), "Device access and local backup state excluded")
         f.cloud.confirm(); try await drain()
@@ -181,7 +165,6 @@ private final class Fixture {
         expect(f.workspace.selectedProject == nil && f.workspace.taskName.isEmpty && f.workspace.lastTimesheetRemoval == nil, "Runtime target and Undo cleared")
         expect(f.gate.generation != priorGeneration, "All windows invalidate stale drafts")
         expect(f.preferences.snapshot.folderBookmark == Data("local-folder-only".utf8), "Local folder permissions retained")
-        expect(!f.music.wantsPlayback && f.playback.stops > 0, "Restore never autoplays")
         expect(f.backup.versions.contains { $0.isRecovery }, "Recovery versions exposed")
         expect(!FileManager.default.fileExists(atPath: f.transaction.journalURL.path), "Completed journal cleaned")
         let reloaded = try TimesheetPersistence(defaults: f.defaults).load()
@@ -232,7 +215,7 @@ private final class Fixture {
         rejects("Reject altered payload") { _ = try BackupEnvelope.decode(JSONSerialization.data(withJSONObject: object)) }
         rejects("Reject malformed archive") { _ = try BackupEnvelope.decode(Data("broken".utf8)) }
         rejects("Reject oversized archive before decoding") { _ = try BackupEnvelope.decode(Data(count: BackupEnvelope.maximumBytes + 1)) }
-        var badSettings = SettingsArchive(); badSettings.glassiness = .nan
+        var badSettings = SettingsArchive(); badSettings.rotationSeconds = -1
         rejects("Validate every store") { try BackupPayload(workspace: TimesheetLedger(), tasks: TaskArchive(), habits: HabitArchive(), settings: PortableSettings(badSettings)).validate() }
         let legacy = try JSONDecoder().decode(TimesheetLedger.self, from: Data("{\"entries\":[]}".utf8))
         try TimesheetPersistence.validate(legacy)
@@ -248,7 +231,7 @@ private final class Fixture {
         let broken = try Fixture()
         broken.defaults.set(Data("corrupt".utf8), forKey: "keep.tasks.v1")
         let protectedTasks = DailyTaskStore(persistence: TaskPersistence(defaults: broken.defaults))
-        let blocked = BackupModel(workspace: broken.workspace, tasks: protectedTasks, habits: broken.habits, preferences: broken.preferences, music: broken.music, gate: broken.gate, cloud: broken.cloud, transaction: broken.transaction, defaults: broken.defaults)
+        let blocked = BackupModel(workspace: broken.workspace, tasks: protectedTasks, habits: broken.habits, preferences: broken.preferences, gate: broken.gate, cloud: broken.cloud, transaction: broken.transaction, defaults: broken.defaults)
         await blocked.backUpNow()
         expect(broken.cloud.submissions.isEmpty && protectedTasks.loadFailed, "Unreadable local stores cannot become empty backups")
         expect(broken.defaults.data(forKey: "keep.tasks.v1") == Data("corrupt".utf8), "Failed backup preserves corrupt bytes")
@@ -256,7 +239,7 @@ private final class Fixture {
 
         let resumed = try Fixture()
         await resumed.backup.backUpNow()
-        let newModel = BackupModel(workspace: resumed.workspace, tasks: resumed.tasks, habits: resumed.habits, preferences: resumed.preferences, music: resumed.music, gate: resumed.gate, cloud: resumed.cloud, transaction: resumed.transaction, defaults: resumed.defaults, now: { [clock = resumed.clock] in clock.date })
+        let newModel = BackupModel(workspace: resumed.workspace, tasks: resumed.tasks, habits: resumed.habits, preferences: resumed.preferences, gate: resumed.gate, cloud: resumed.cloud, transaction: resumed.transaction, defaults: resumed.defaults, now: { [clock = resumed.clock] in clock.date })
         newModel.start(); try await drain()
         expect(resumed.cloud.submissions.count == 1, "Relaunch retries the same immutable file without duplicate versions")
         resumed.cloud.confirm(); try await drain()
@@ -311,7 +294,7 @@ private final class Fixture {
         let recoveryFaults = FaultFiles(root: recoveryFailure.root.appendingPathComponent("failed-recovery"))
         await recoveryFaults.configure(recovery: true)
         let recoveryTransaction = BackupRestoreTransaction(defaults: recoveryFailure.defaults, domain: recoveryFailure.suite, disk: recoveryFaults)
-        let recoveryModel = BackupModel(workspace: recoveryFailure.workspace, tasks: recoveryFailure.tasks, habits: recoveryFailure.habits, preferences: recoveryFailure.preferences, music: recoveryFailure.music, gate: recoveryFailure.gate, cloud: recoveryFailure.cloud, transaction: recoveryTransaction, defaults: recoveryFailure.defaults)
+        let recoveryModel = BackupModel(workspace: recoveryFailure.workspace, tasks: recoveryFailure.tasks, habits: recoveryFailure.habits, preferences: recoveryFailure.preferences, gate: recoveryFailure.gate, cloud: recoveryFailure.cloud, transaction: recoveryTransaction, defaults: recoveryFailure.defaults)
         await recoveryModel.prepareRestore(recoveryFailure.cloud.versions[0])
         let originalWorkspace = recoveryFailure.defaults.data(forKey: "keep.timesheet.v1")
         await recoveryModel.restore()
@@ -377,7 +360,7 @@ private final class Fixture {
         await cleanup.backup.backUpNow()
         let removalFault = FaultFiles(root: cleanup.root)
         let removalTransaction = BackupRestoreTransaction(defaults: cleanup.defaults, domain: cleanup.suite, disk: removalFault)
-        let cleanupModel = BackupModel(workspace: cleanup.workspace, tasks: cleanup.tasks, habits: cleanup.habits, preferences: cleanup.preferences, music: cleanup.music, gate: cleanup.gate, cloud: cleanup.cloud, transaction: removalTransaction, defaults: cleanup.defaults)
+        let cleanupModel = BackupModel(workspace: cleanup.workspace, tasks: cleanup.tasks, habits: cleanup.habits, preferences: cleanup.preferences, gate: cleanup.gate, cloud: cleanup.cloud, transaction: removalTransaction, defaults: cleanup.defaults)
         cleanupModel.start(); try await drain()
         await removalFault.configure(removal: true)
         cleanup.cloud.account = Data("new-account".utf8); cleanup.cloud.onChange?(); try await drain()

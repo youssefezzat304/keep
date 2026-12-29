@@ -4,7 +4,6 @@ enum SettingsPage: String, CaseIterable {
     case general = "General"
     case appearance = "Appearance"
     case timers = "Timers"
-    case music = "Music"
     case data = "Data & Backups"
     case about = "About"
 
@@ -13,7 +12,6 @@ enum SettingsPage: String, CaseIterable {
         case .general: "gearshape"
         case .appearance: "paintbrush"
         case .timers: "timer"
-        case .music: "music.note"
         case .data: "externaldrive"
         case .about: "info.circle"
         }

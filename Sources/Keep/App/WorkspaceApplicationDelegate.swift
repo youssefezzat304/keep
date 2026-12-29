@@ -5,13 +5,11 @@ final class WorkspaceApplicationDelegate: NSObject, NSApplicationDelegate {
     weak var workspace: WorkspaceModel?
     weak var wallpapers: WallpaperLibrary?
     weak var backup: BackupModel?
-    weak var music: MusicPlayerModel?
     weak var timerSounds: TimerSoundPlayer?
     weak var pomodoroOverlays: PomodoroOverlayController?
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard backup?.gate.isLocked != true || backup?.gate.recoveryError != nil else { return .terminateCancel }
-        music?.shutdown()
         return .terminateNow
     }
 
@@ -20,7 +18,6 @@ final class WorkspaceApplicationDelegate: NSObject, NSApplicationDelegate {
         pomodoroOverlays?.shutdown()
         workspace?.shutdown()
         timerSounds?.stop()
-        music?.shutdown()
         wallpapers?.shutdown()
     }
 }

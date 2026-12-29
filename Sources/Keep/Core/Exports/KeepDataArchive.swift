@@ -28,19 +28,18 @@ nonisolated struct KeepDataPayload: Codable, Equatable, Sendable {
     var tasks: TaskArchive
     var habits: HabitArchive
     var weeklyFocusGoalMinutes: Int?
-    var channels: [MusicChannel]
     var reportingTimeZone: String
 
     init(_ snapshot: PersistentSnapshot) throws {
         guard let tasks = snapshot.tasks, let habits = snapshot.habits, let settings = snapshot.settings else { throw ExportFailure.unavailable }
         self.workspace = TrackedWorkspace(snapshot.workspace); self.tasks = tasks; self.habits = habits
-        weeklyFocusGoalMinutes = settings.weeklyFocusGoalMinutes; channels = settings.channels
+        weeklyFocusGoalMinutes = settings.weeklyFocusGoalMinutes
         reportingTimeZone = snapshot.calendar.timeZone.identifier
     }
 
     init(backup: BackupPayload, timeZone: String) {
         workspace = TrackedWorkspace(backup.workspace); tasks = backup.tasks; habits = backup.habits
-        weeklyFocusGoalMinutes = backup.settings.weeklyFocusGoalMinutes; channels = backup.settings.channels
+        weeklyFocusGoalMinutes = backup.settings.weeklyFocusGoalMinutes
         reportingTimeZone = timeZone
     }
 
@@ -49,7 +48,6 @@ nonisolated struct KeepDataPayload: Codable, Equatable, Sendable {
         try TaskPersistence.validate(tasks)
         guard habits.isValid, TimeZone(identifier: reportingTimeZone) != nil,
               weeklyFocusGoalMinutes.map({ (1...10080).contains($0) }) ?? true,
-              channels.allSatisfy(\.isValid), Set(channels.map(\.id)).count == channels.count,
               workspace.entries.allSatisfy({ TaskDay.isValid($0.dayID) }) else { throw ImportFailure.invalidArchive }
         // Historical orphan references are valid after task/habit deletion. If a definition
         // is present, however, its identity and the saved record must remain unambiguous.
@@ -60,7 +58,7 @@ nonisolated struct KeepDataPayload: Codable, Equatable, Sendable {
 
     func applyingContent(to settings: SettingsArchive) -> SettingsArchive {
         var result = settings
-        result.weeklyFocusGoalMinutes = weeklyFocusGoalMinutes; result.channels = channels
+        result.weeklyFocusGoalMinutes = weeklyFocusGoalMinutes
         return result
     }
 }

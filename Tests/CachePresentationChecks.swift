@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Native offscreen views with isolated data and silent Audius playback fixtures. Never touches live archives.
+/// Native offscreen views with isolated data. Never touches live archives.
 @main enum CachePresentationChecks {
     static func main() async throws {
         _ = NSApplication.shared
@@ -9,16 +9,14 @@ import SwiftUI
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let workspace = StatsPreviewData.workspace(), habits = StatsPreviewData.habits(), tasks = DailyTaskStore()
         let preferences = AppPreferences()
-        let music = MusicPlayerModel(catalog: AudiusClient(), playback: SilentPlayback(), preferences: preferences)
         let wallpapers = WallpaperLibrary()
         for appearance in [AppAppearance.light, .dark] {
             preferences.appearance = appearance
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
-                try await render(AppShellView(initialTab: .dashboard, workspace: workspace, music: music, tasks: tasks, habits: habits, preferences: preferences, wallpapers: wallpapers), size: size, url: output.appendingPathComponent("timesheet-\(name)-\(appearance.rawValue).png"))
+                try await render(AppShellView(initialTab: .dashboard, workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, wallpapers: wallpapers), size: size, url: output.appendingPathComponent("timesheet-\(name)-\(appearance.rawValue).png"))
                 try await render(DashboardView(workspace: workspace, initialPage: .calendar).frame(width: size.width - 48, height: size.height - 48).padding(24).background(KeepTheme.paper).keepAppearance(appearance), size: size, url: output.appendingPathComponent("calendar-\(name)-\(appearance.rawValue).png"))
             }
         }
-        music.shutdown()
         wallpapers.shutdown(); workspace.shutdown()
         print("Rendered 12 native cached Dashboard layouts in \(output.path)")
     }
@@ -34,11 +32,4 @@ import SwiftUI
         guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.coderInvalidValue) }
         try png.write(to: url); window.close()
     }
-}
-private final class SilentPlayback: MusicPlayback {
-    var volume: Float = 0.5
-    func load(_ url: URL, autoplay: Bool, onEvent: @escaping @MainActor (MusicPlaybackEvent) -> Void) {}
-    func play() {}
-    func pause() {}
-    func stop() {}
 }

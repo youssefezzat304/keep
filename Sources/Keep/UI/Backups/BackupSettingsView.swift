@@ -104,7 +104,7 @@ struct BackupRestoreView: View {
                     Text("Backup from \(preview.createdAt.formatted(date: .abbreviated, time: .shortened))")
                         .font(.system(size: 14, weight: .semibold))
                     Text(backup.previewSummary).font(.system(size: 13))
-                    Text("Timers will stop and music will pause. A recovery copy is saved first. Wallpaper folders stay local; reselect a folder if it is unavailable.")
+                    Text("Timers will stop. A recovery copy is saved first. Wallpaper folders stay local; reselect a folder if it is unavailable.")
                         .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -126,7 +126,7 @@ struct BackupRestoreView: View {
             Button("Replace data and restore", role: .destructive) { Task { await backup.restore(); if !backup.gate.isLocked && backup.preview == nil { dismiss() } } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Timers stop and music pauses. Your current saved data is copied to local recovery storage before replacement.")
+            Text("Timers stop. Your current saved data is copied to local recovery storage before replacement.")
         }
     }
 }

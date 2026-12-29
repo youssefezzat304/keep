@@ -8,11 +8,6 @@ nonisolated struct PortableSettings: Codable {
     let wallpaperOrder: WallpaperOrder
     let rotationSeconds: Int
     let automaticallyRotate: Bool
-    let glassStyle: MusicGlassStyle
-    let glassiness: Double
-    let channels: [MusicChannel]
-    let selectedChannelID: String?
-    let musicVolume: Double?
     let menuBarEnabled: Bool?
     let menuBarTimer: MenuBarTimer?
     let menuBarShowSeconds: Bool?
@@ -35,8 +30,6 @@ nonisolated struct PortableSettings: Codable {
     init(_ s: SettingsArchive) {
         appearance = s.appearance; wallpaperSource = s.wallpaperSource; wallpaperOrder = s.wallpaperOrder
         rotationSeconds = s.rotationSeconds; automaticallyRotate = s.automaticallyRotate
-        glassStyle = s.glassStyle; glassiness = s.glassiness; channels = s.channels
-        selectedChannelID = s.selectedChannelID; musicVolume = s.musicVolume
         menuBarEnabled = s.menuBarEnabled; menuBarTimer = s.menuBarTimer; menuBarShowSeconds = s.menuBarShowSeconds
         weeklyFocusGoalMinutes = s.weeklyFocusGoalMinutes; wallpaperRotationTrigger = s.wallpaperRotationTrigger
         customRotationMinutes = s.customRotationMinutes
@@ -53,8 +46,6 @@ nonisolated struct PortableSettings: Codable {
         var s = local
         s.appearance = appearance; s.wallpaperSource = wallpaperSource; s.wallpaperOrder = wallpaperOrder
         s.rotationSeconds = rotationSeconds; s.automaticallyRotate = automaticallyRotate
-        s.glassStyle = glassStyle; s.glassiness = glassiness; s.channels = channels
-        s.selectedChannelID = selectedChannelID; s.musicVolume = musicVolume
         s.menuBarEnabled = menuBarEnabled; s.menuBarTimer = menuBarTimer; s.menuBarShowSeconds = menuBarShowSeconds
         s.weeklyFocusGoalMinutes = weeklyFocusGoalMinutes; s.wallpaperRotationTrigger = wallpaperRotationTrigger
         s.customRotationMinutes = customRotationMinutes

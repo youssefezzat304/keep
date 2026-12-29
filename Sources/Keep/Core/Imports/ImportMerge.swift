@@ -323,7 +323,6 @@ nonisolated enum ImportMerge {
                     changed(id, "Goals", "Overall weekly goal", original.weeklyFocusGoalMinutes == nil ? .addition : .replacement)
                 }
             }
-            if scope.isAll { merge(source.channels, into: &result.channels, key: \.id, category: "Saved channels", label: { "\($0.name) · \($0.url.absoluteString)" }) }
 
             // Imported history is silent, including the next live tick after installation.
             let effective = result.habits.effectiveProgress(recorded: TaskTimeTotals(sessions: result.workspace.sessions).habits)
@@ -383,7 +382,6 @@ nonisolated enum ImportMerge {
             value.workspace.customProjects.sort { $0.id < $1.id }; value.workspace.projectOverrides.sort { $0.id < $1.id }
             value.workspace.completedPomodoros.sort { $0.id.uuidString < $1.id.uuidString }; value.workspace.taskActivities.sort { $0.id.uuidString < $1.id.uuidString }
             value.habits.habits.sort { $0.id.uuidString < $1.id.uuidString }; value.habits.logs.sort { $0.habitID == $1.habitID ? $0.dayID < $1.dayID : $0.habitID.uuidString < $1.habitID.uuidString }
-            value.channels.sort { $0.id < $1.id }
             value.tasks.days = value.tasks.days.filter { !$0.value.isEmpty }
             value.tasks.hiddenHabitIDs = value.tasks.hiddenHabitIDs.filter { !$0.value.isEmpty }
             let consumed = (value.habits.consumedTimerGoals ?? [:]).filter { !$0.value.isEmpty }

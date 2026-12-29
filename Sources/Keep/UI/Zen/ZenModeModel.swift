@@ -5,7 +5,7 @@ import Observation
     func toggleFullScreen()
 }
 
-/// Window-local presentation only. Timer recording and music retain their existing owners.
+/// Window-local presentation only. Timer recording remains workspace-owned.
 @Observable @MainActor final class ZenModeModel {
     enum Phase { case inactive, entering, active, leaving }
     private(set) var phase: Phase = .inactive

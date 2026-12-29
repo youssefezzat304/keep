@@ -105,10 +105,8 @@ private final class ImportFixture {
         ledger.rememberTask("Pinned", project: project, date: date("2026-10-01"))
         if let activity = ledger.taskActivities.first { ledger.toggleTaskPin(id: activity.id) }
         ledger.setPomodoroSettings(.defaults)
-        var settings = SettingsArchive(); settings.appearance = .dark; settings.musicVolume = 0.1
+        var settings = SettingsArchive(); settings.appearance = .dark
         settings.weeklyFocusGoalMinutes = 120
-        guard let url = URL(string: "https://audius.co/artist") else { throw CocoaError(.coderInvalidValue) }
-        settings.channels = [.init(resourceID: "abc", name: "Artist", kind: .artist, url: url)]
         let habit = Habit(id: UUID(), name: "Read", icon: .book, startDay: "2026-09-01", endDay: nil, goal: .amount(target: 10, unit: .minutes), weeklyTargets: .init(goal: 60, minimum: 30))
         let countedHabit = Habit(id: UUID(), name: "Water", icon: .water, startDay: "2026-09-01", endDay: nil, goal: .amount(target: 5, unit: .times))
         let tasks = TaskArchive(days: ["2027-01-01": [FocusTask(title: "Future", isComplete: true, estimateMinutes: 30)]], hiddenHabitIDs: ["2026-10-01": [habit.id]])
@@ -118,10 +116,10 @@ private final class ImportFixture {
         let encoded = try JSONEncoder().encode(envelope)
         expect(try KeepDataEnvelope.decode(encoded) == data, "All tracked values round-trip losslessly")
         let text = String(decoding: envelope.payload, as: UTF8.self)
-        for excluded in ["appearance", "pomodoroSettings", "pomodoroPresets", "musicVolume", "folderBookmark", "selectedChannelID", "dashboardPage", "notchFlowTimer"] {
+        for excluded in ["appearance", "pomodoroSettings", "pomodoroPresets", "folderBookmark", "dashboardPage", "notchFlowTimer"] {
             expect(!text.contains("\"" + excluded + "\""), "Configuration is excluded: " + excluded)
         }
-        expect(text.contains("weeklyFocusGoalMinutes") && text.contains("channels"), "Goals and saved channels are explicitly included")
+        expect(text.contains("weeklyFocusGoalMinutes"), "Goals are explicitly included")
         var object = try JSONSerialization.jsonObject(with: encoded) as? [String: Any] ?? [:]
         object["checksum"] = "wrong"
         rejects("Damaged checksum rejected") { _ = try KeepDataEnvelope.decode(JSONSerialization.data(withJSONObject: object)) }
@@ -189,11 +187,10 @@ private final class ImportFixture {
         var sessionLedger = TimesheetLedger()
         sessionLedger.record(project: project, from: date("2026-10-01"), seconds: 60, calendar: calendar, sessionID: UUID(), task: task.title, taskReference: .task(id: task.id, dayID: "2027-01-01"))
         habitSource.workspace = TrackedWorkspace(sessionLedger)
-        habitSource.channels = [.init(resourceID: "xyz", name: "Saved", kind: .artist, url: URL(string: "https://audius.co/saved") ?? URL(fileURLWithPath: "/"))]
         let period = ImportScope.dates(from: "2026-10-01", through: "2026-10-01")
         let periodReview = try ImportMerge.review(source: habitSource, local: payload(), scope: period)
         expect(periodReview.candidate.tasks.days["2027-01-01"]?.first == task, "Missing linked tasks outside dates are supporting definitions")
-        expect(periodReview.candidate.channels.isEmpty && periodReview.candidate.habits.habits.count == 1, "Period import includes scheduled habits and excludes channels")
+        expect(periodReview.candidate.habits.habits.count == 1, "Period import includes scheduled habits")
         var edited = task; edited.title = "Keep local future task"
         var withExisting = payload(); withExisting.tasks.days["2027-01-01"] = [edited]
         let preserve = try ImportMerge.review(source: habitSource, local: withExisting, scope: period)
@@ -330,7 +327,7 @@ private final class ImportFixture {
     static func transactionChecks() async throws {
         for failure in ["none", "write", "verify", "commit"] {
             let fixture = try ImportFixture(); defer { do { try fixture.clean() } catch { preconditionFailure("Fixture cleanup failed: \(error)") } }
-            fixture.preferences.appearance = .dark; fixture.preferences.musicVolume = 0.23
+            fixture.preferences.appearance = .dark
             let settingsBefore = fixture.preferences.snapshot
             var data = try KeepDataPayload(fixture.capture.capture(.backup))
             data.tasks.days["2027-01-01"] = [FocusTask(title: "Imported future plan")]

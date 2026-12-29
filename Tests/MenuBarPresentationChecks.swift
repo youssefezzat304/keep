@@ -8,8 +8,6 @@ import SwiftUI
     @State private var workspace = WorkspaceModel(focusDuration: 120, breakDuration: 60)
     @State private var preferences = AppPreferences()
     @State private var tasks = DailyTaskStore()
-    @State private var wallpapers = WallpaperLibrary()
-    @State private var music = MusicPlayerModel()
 
     var body: some Scene {
         WindowGroup("Keep — isolated menu bar fixture") {
@@ -25,8 +23,8 @@ import SwiftUI
                     Toggle("Pomodoro", isOn: $preferences.showPomodoroTimer)
                     Toggle("Flow", isOn: $preferences.showFlowTimer)
                 }
-                MenuBarWorkspaceView(workspace: workspace, music: music, tasks: tasks,
-                    preferences: preferences, wallpapers: wallpapers)
+                MenuBarWorkspaceView(workspace: workspace, tasks: tasks,
+                    preferences: preferences)
             }.padding(20).background(KeepTheme.paper).keepAppearance(preferences.appearance)
                 .task {
                     preferences.menuBarTimer = .flow
@@ -38,8 +36,8 @@ import SwiftUI
                 .onDisappear { workspace.shutdown() }
         }.defaultSize(width: 500, height: 800)
         MenuBarExtra {
-            MenuBarWorkspaceView(workspace: workspace, music: music, tasks: tasks,
-                preferences: preferences, wallpapers: wallpapers)
+            MenuBarWorkspaceView(workspace: workspace, tasks: tasks,
+                preferences: preferences)
         } label: {
             MenuBarLabel(workspace: workspace, timer: preferences.menuBarTimer,
                 showFlowSeconds: preferences.menuBarShowSeconds,
@@ -59,8 +57,8 @@ import SwiftUI
                 settings.appearance = appearance
                 settings.showPomodoroTimer = !["hide-pomodoro", "hide-both"].contains(state)
                 settings.showFlowTimer = !["hide-flow", "hide-both"].contains(state)
-                let root = MenuBarWorkspaceView(workspace: model, music: MusicPlayerModel(), tasks: DailyTaskStore(),
-                    preferences: settings, wallpapers: WallpaperLibrary())
+                let root = MenuBarWorkspaceView(workspace: model, tasks: DailyTaskStore(),
+                    preferences: settings)
                 let host = NSHostingView(rootView: root)
                 let size = NSSize(width: 380, height: 680)
                 let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless,

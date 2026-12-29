@@ -31,9 +31,9 @@ import SwiftUI
         expect(preferences.wallpaperIntervalChoice == .preset(86400), "Save 24-hour preset")
         preferences.wallpaperIntervalChoice = .custom
         preferences.customRotationMinutes = 750
-        preferences.wallpaperRotationTrigger = .song
+        preferences.wallpaperRotationTrigger = .interval
         let reopened = AppPreferences(persistence: persistence)
-        expect(reopened.wallpaperIntervalChoice == .custom && reopened.customRotationMinutes == 750 && reopened.snapshot.effectiveRotationSeconds == 45000 && reopened.wallpaperRotationTrigger == .song, "Custom selection, duration and song trigger survive reload")
+        expect(reopened.wallpaperIntervalChoice == .custom && reopened.customRotationMinutes == 750 && reopened.snapshot.effectiveRotationSeconds == 45000 && reopened.wallpaperRotationTrigger == .interval, "Custom selection, duration and timer trigger survive reload")
         preferences.wallpaperRotationTrigger = .never
         let never = AppPreferences(persistence: persistence)
         expect(never.wallpaperRotationTrigger == .never && !never.snapshot.wallpaperConfiguration.automatic, "Never persists using the existing automatic rotation flag")
@@ -41,8 +41,8 @@ import SwiftUI
         preferences.wallpaperIntervalChoice = .custom
         expect(preferences.automaticallyRotate && preferences.customRotationMinutes == 750 && preferences.wallpaperRotationTrigger == .interval, "Choosing custom resumes timed rotation with the remembered duration")
         preferences.wallpaperRotationTrigger = .never
-        preferences.wallpaperRotationTrigger = .song
-        expect(preferences.automaticallyRotate, "Choosing song rotation explicitly leaves Never")
+        preferences.wallpaperRotationTrigger = .interval
+        expect(preferences.automaticallyRotate, "Choosing timed rotation explicitly leaves Never")
         preferences.customRotationMinutes = 0
         expect(preferences.customRotationMinutes == 750, "Invalid writes preserve saved preference")
         preferences.rotationSeconds = 18000
@@ -97,26 +97,10 @@ import SwiftUI
         expect(!library.isLoading && library.image?.tiffRepresentation == second, "Changing timing retains the current wallpaper without decoding again")
         library.previous(); try await settle(library)
         expect(library.image?.tiffRepresentation == first, "Previous restores the preceding wallpaper")
-        settings.wallpaperRotationTrigger = .song; settings.automaticallyRotate = true
-        library.configure(settings.snapshot.wallpaperConfiguration, preferences: settings)
-        library.songChanged(trackID: "one")
-        expect(!library.isLoading && library.image?.tiffRepresentation == first, "First track establishes baseline without jumping")
-        library.songChanged(trackID: "two"); try await settle(library)
-        expect(library.image?.tiffRepresentation == second, "A different song advances once")
-        expect(settings.snapshot.selectedWallpaperName == "1.png", "Song rotation remembers the displayed wallpaper")
-        library.songChanged(trackID: nil)
-        library.songChanged(trackID: "two")
-        expect(!library.isLoading && library.image?.tiffRepresentation == second, "Nil reads and repeated identity never double-advance")
-        library.songChanged(trackID: "three"); try await settle(library)
-        expect(library.image?.tiffRepresentation != second, "Subsequent Audius song changes keep advancing")
-        let third = library.image?.tiffRepresentation
-        library.songChanged(trackID: "four"); try await settle(library)
-        expect(library.image?.tiffRepresentation == first, "Song rotation wraps automatically at the final wallpaper")
         library.previous(); try await settle(library)
-        expect(library.image?.tiffRepresentation == third, "Manual Previous wraps back to the final wallpaper")
+        let third = library.image?.tiffRepresentation
+        expect(third != first && third != second, "Manual Previous wraps to the final wallpaper")
         settings.wallpaperRotationTrigger = .never; library.configure(settings.snapshot.wallpaperConfiguration, preferences: settings)
-        library.songChanged(trackID: "five")
-        expect(!library.isLoading && library.image?.tiffRepresentation == third, "Never suppresses song rotation")
         settings.automaticallyRotate = true; settings.wallpaperRotationTrigger = .interval
         var fast = settings.snapshot.wallpaperConfiguration
         fast = WallpaperConfiguration(source: fast.source, bookmark: fast.bookmark, order: fast.order, seconds: 1, automatic: true)

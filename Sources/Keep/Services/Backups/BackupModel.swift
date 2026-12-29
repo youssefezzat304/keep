@@ -56,7 +56,6 @@ struct BackupLocalState: Codable {
     @ObservationIgnored private let tasks: DailyTaskStore
     @ObservationIgnored private let habits: HabitStore
     @ObservationIgnored private let preferences: AppPreferences
-    @ObservationIgnored private let music: MusicPlayerModel
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var loop: Task<Void, Never>?
@@ -70,11 +69,11 @@ struct BackupLocalState: Codable {
     private static let stateKey = "keep.backup.local.v1"
 
     init(workspace: WorkspaceModel, tasks: DailyTaskStore, habits: HabitStore, preferences: AppPreferences,
-         music: MusicPlayerModel, gate: BackupRestoreGate, cloud: (any BackupCloudStorage)? = nil,
+         gate: BackupRestoreGate, cloud: (any BackupCloudStorage)? = nil,
          transaction: BackupRestoreTransaction = BackupRestoreTransaction(), defaults: UserDefaults = .standard,
          now: @escaping () -> Date = { .now }) {
         self.workspace = workspace; self.tasks = tasks; self.habits = habits; self.preferences = preferences
-        self.music = music; self.gate = gate; self.cloud = cloud ?? ICloudBackupStorage(); self.transaction = transaction
+        self.gate = gate; self.cloud = cloud ?? ICloudBackupStorage(); self.transaction = transaction
         self.defaults = defaults; self.now = now; disk = transaction.disk
         if let value = defaults.object(forKey: Self.stateKey) {
             do {
@@ -318,7 +317,6 @@ struct BackupLocalState: Codable {
             let recovery: BackupPayload?
             if workspace.canTrack && tasks.canEdit && habits.canEdit && preferences.canEdit { recovery = try capture() }
             else { recovery = nil }
-            music.shutdown()
             gate.isLocked = true
             var restoredWorkspace = candidate.workspace
             // Match normal legacy loading: start coverage now, without inventing completions.
@@ -343,8 +341,6 @@ struct BackupLocalState: Codable {
             workspace.installBackup(restoredWorkspace); habits.installBackup(candidate.habits)
             tasks.installBackup(candidate.tasks); preferences.installBackup(settings)
             gate.generation = UUID(); gate.isLocked = false; gate.recoveryError = nil
-            music.selectChannel(preferences.selectedChannel)
-            music.volume = preferences.musicVolume
             self.preview = nil; previewPayload = nil; previewEpoch = nil; localState.lastChecksum = nil; localState.lastCreated = nil
             queued = nil; localState.queuedIsAutomatic = nil; try await disk.remove(queuedFile)
             if configurationError == nil { try saveState() }

@@ -11,10 +11,9 @@ import SwiftUI
         guard let defaults = UserDefaults(suiteName: suite) else { throw BackupFailure.writeFailed }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
         let workspace = WorkspaceModel(), habits = HabitStore(), tasks = DailyTaskStore(habits: habits), preferences = AppPreferences()
-        let music = MusicPlayerModel(catalog: SilentCatalog(), playback: SilentPlayback(), preferences: preferences)
         let cloud = SilentCloud()
         let transaction = BackupRestoreTransaction(defaults: defaults, domain: suite, root: root)
-        let backup = BackupModel(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, music: music, gate: BackupRestoreGate(), cloud: cloud, transaction: transaction, defaults: defaults)
+        let backup = BackupModel(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: BackupRestoreGate(), cloud: cloud, transaction: transaction, defaults: defaults)
         for appearance in [AppAppearance.light, .dark] {
             preferences.appearance = appearance
             for (name, size) in [("default", NSSize(width: 920, height: 350)), ("narrow", NSSize(width: 600, height: 390))] {
@@ -39,7 +38,7 @@ import SwiftUI
         backup.cancelPreview(); cloud.isOffline = false; cloud.account = nil; cloud.onChange?()
         try await Task.sleep(for: .milliseconds(100))
         try await render(BackupSettingsView(backup: backup).padding(16).background(KeepTheme.paper).keepAppearance(.light), size: NSSize(width: 600, height: 420), url: output.appendingPathComponent("account-changed-light.png"))
-        workspace.shutdown(); music.shutdown()
+        workspace.shutdown()
         defaults.removePersistentDomain(forName: suite)
         if FileManager.default.fileExists(atPath: root.path) { try FileManager.default.removeItem(at: root) }
         print("Rendered \(count) native backup layouts in \(output.path)")
@@ -59,18 +58,6 @@ import SwiftUI
         // Let SwiftUI finish onDisappear before the next fixture prepares its preview.
         try await Task.sleep(for: .milliseconds(100))
     }
-}
-private final class SilentPlayback: MusicPlayback {
-    var volume: Float = 0.5
-    func load(_ url: URL, autoplay: Bool, onEvent: @escaping @MainActor (MusicPlaybackEvent) -> Void) {}
-    func play() {}
-    func pause() {}
-    func stop() {}
-}
-private struct SilentCatalog: MusicCatalog {
-    func lofiTracks() async throws -> [MusicTrack] { throw MusicFailure.noTracks }
-    func tracks(for channel: MusicChannel) async throws -> [MusicTrack] { throw MusicFailure.noTracks }
-    func streamURL(for track: MusicTrack) async throws -> URL { throw MusicFailure.unavailable }
 }
 private final class SilentCloud: BackupCloudStorage {
     var account: Data? = Data("presentation-only".utf8)

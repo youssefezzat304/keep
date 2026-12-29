@@ -3,10 +3,8 @@ import SwiftUI
 
 struct MenuBarWorkspaceView: View {
     let workspace: WorkspaceModel
-    @Bindable var music: MusicPlayerModel
     let tasks: DailyTaskStore
     let preferences: AppPreferences
-    let wallpapers: WallpaperLibrary
     @Environment(\.openWindow) private var openWindow
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.self) private var environment
@@ -70,8 +68,6 @@ struct MenuBarWorkspaceView: View {
             StopPomodoroSoundButton(workspace: workspace)
             rule
             todayTasks.frame(maxHeight: .infinity, alignment: .top)
-            rule
-            musicControls.fixedSize(horizontal: false, vertical: true)
         }
         .padding(20)
     }
@@ -224,49 +220,8 @@ struct MenuBarWorkspaceView: View {
         }
     }
 
-    private var musicControls: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Music").font(KeepTheme.headingFont(size: 18))
-                Spacer()
-                Text("Audius").font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
-            }
-            if let track = music.track {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(track.title).font(.system(size: 13, weight: .medium)).lineLimit(1).help(track.title)
-                    Text(track.artist).font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk).lineLimit(1)
-                }
-            }
-            HStack(spacing: 6) {
-                musicButton("Previous track", symbol: "backward.end.fill", enabled: music.canSkip) { music.previous() }
-                musicButton(music.wantsPlayback ? "Pause music" : "Play music", symbol: music.wantsPlayback ? "pause.fill" : "play.fill") { music.togglePlayback() }
-                musicButton("Next track", symbol: "forward.end.fill", enabled: music.canSkip) { music.next() }
-                if music.state == .loading {
-                    ProgressView().controlSize(.small).accessibilityLabel("Loading music")
-                }
-                musicButton(music.volume > 0 ? "Mute music" : "Unmute music", symbol: music.volume > 0 ? "speaker.wave.2.fill" : "speaker.slash.fill", enabled: preferences.canEdit) { music.toggleMute() }
-                Slider(value: $music.volume, in: 0...1)
-                    .frame(height: 36).disabled(!preferences.canEdit)
-                    .accessibilityLabel("Music volume")
-                    .accessibilityValue("\(Int(music.volume * 100)) percent")
-            }
-        }
-        .padding(12)
-        .background {
-            MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: page == .controls)
-                .overlay(KeepTheme.paper.opacity(environment.colorScheme == .dark ? 0.72 : 0.78))
-                .allowsHitTesting(false)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-        .overlay {
-            RoundedRectangle(cornerRadius: 14).strokeBorder(KeepTheme.border, lineWidth: 1)
-                .allowsHitTesting(false)
-        }
-    }
-
     private var hasIssues: Bool {
         if workspace.persistenceError != nil || tasks.persistenceError != nil || tasks.habitPersistenceError != nil { return true }
-        if case .failed = music.state { return true }
         return false
     }
 
@@ -279,20 +234,11 @@ struct MenuBarWorkspaceView: View {
                 if let error = tasks.persistenceError ?? tasks.habitPersistenceError {
                     errorMessage(error) { tasks.retryPersistence() }
                 }
-                if case .failed(let failure) = music.state {
-                    errorMessage(failure.message) { music.retry() }
-                }
             }.padding(20)
         }
         .frame(width: 320, height: 260)
         .background(KeepTheme.paper).foregroundStyle(KeepTheme.ink)
         .keepAppearance(preferences.appearance)
-    }
-
-    private func musicButton(_ title: String, symbol: String, enabled: Bool = true, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: symbol).frame(width: 16) }
-            .buttonStyle(KeepButtonStyle(emphasis: .quiet))
-            .disabled(!enabled).accessibilityLabel(title).help(title)
     }
 
     private func errorMessage(_ message: String, retry: @escaping () -> Void) -> some View {
