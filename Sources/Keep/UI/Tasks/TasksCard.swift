@@ -126,11 +126,8 @@ struct TasksCard: View {
                         .disabled(!store.canEdit)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 3)
-                        .background(KeepTheme.Focus.canvas, in: RoundedRectangle(cornerRadius: 8))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 8)
-                                .strokeBorder(isAddingTask ? KeepTheme.Focus.pine : .clear, lineWidth: isAddingTask ? 2 : 1)
-                        }
+                        .background(KeepTheme.Focus.ink.opacity(isAddingTask ? 0.10 : 0.055),
+                                    in: RoundedRectangle(cornerRadius: 8))
                         .id("new-task")
                     }
                 }
