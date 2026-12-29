@@ -48,7 +48,6 @@ struct MenuBarLabel {
         .foregroundStyle(.black)
         .padding(.horizontal, text == nil ? 0 : 8)
         .frame(height: 20)
-        .background(.black.opacity(text == nil ? 0 : 0.08), in: Capsule())
         .overlay {
             if let progress {
                 PomodoroProgressBorder(progress: progress, isRunning: false,

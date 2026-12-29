@@ -66,8 +66,14 @@ final class MenuBarController: NSObject {
         if popover.isShown {
             popover.performClose(nil)
         } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
+            // Let the status click and activation settle before the transient popover
+            // starts watching for outside clicks.
+            if !NSApp.isActive { NSApp.activate() }
+            DispatchQueue.main.async { [weak self, weak button] in
+                guard let self, let button, button === self.item?.button else { return }
+                self.popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+                self.popover.contentViewController?.view.window?.makeKeyAndOrderFront(nil)
+            }
         }
     }
 }
