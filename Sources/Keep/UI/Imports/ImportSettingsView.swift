@@ -33,8 +33,7 @@ struct ImportSettingsView: View {
             }
         }
         .padding(24).frame(maxWidth: .infinity, alignment: .leading)
-        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(KeepTheme.border).allowsHitTesting(false) }
+        .background { WorkspaceGlass(radius: 16, emphasized: true) }
         // Archives copied from another Mac may still be cached as plain text before
         // Launch Services registers their type. Validate extension and contents on open.
         .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.data]) { result in

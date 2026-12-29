@@ -66,8 +66,7 @@ struct ExportSettingsView: View {
             }
         }
         .padding(24).frame(maxWidth: .infinity, alignment: .leading)
-        .background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(KeepTheme.border).allowsHitTesting(false) }
+        .background { WorkspaceGlass(radius: 16, emphasized: true) }
         .background(ExportWindowBridge(model: model).frame(width: 0, height: 0))
         .onDisappear { model.cancel() }
         .onChange(of: model.capture.gate?.generation) { model.cancel() }

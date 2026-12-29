@@ -19,6 +19,7 @@ struct DashboardCalendarView: View {
         VStack(alignment: .leading, spacing: 12) {
             GeometryReader { viewport in
                 let width = max(viewport.size.width, 846)
+                let fadeHeight = min(72, viewport.size.height * 0.14)
                 let column = (width - gutter) / 7
                 KeepScrollView(.horizontal) {
                     VStack(spacing: 0) {
@@ -26,6 +27,7 @@ struct DashboardCalendarView: View {
                         ScrollViewReader { reader in
                             KeepScrollView(.vertical) {
                                 timeline(width: width, columnWidth: column)
+                                    .padding(.bottom, fadeHeight)
                                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                             }
                             .onAppear { reader.scrollTo("hour-8", anchor: .top) }
@@ -34,6 +36,19 @@ struct DashboardCalendarView: View {
                     .frame(width: width)
                     // One continuous grid behind the fixed header and scrollable entries.
                     .background { dayColumns(columnWidth: column) }
+                    // Fade only the grid so the panel's glass continues through the footer.
+                    .mask(alignment: .bottom) {
+                        VStack(spacing: 0) {
+                            Color.white
+                            LinearGradient(
+                                colors: [.white, .white.opacity(0.96), .white.opacity(0.84),
+                                         .white.opacity(0.64), .white.opacity(0.36),
+                                         .white.opacity(0.16), .white.opacity(0.04), .clear],
+                                startPoint: .top, endPoint: .bottom
+                            )
+                            .frame(height: fadeHeight)
+                        }
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -101,7 +116,11 @@ struct DashboardCalendarView: View {
     }
 
     private func timeline(width: CGFloat, columnWidth: CGFloat) -> some View {
-        ZStack(alignment: .topLeading) {
+        let days = week.days.map { day in
+            CalendarProjectBlock.placements(projection.calendarBlocksByDay[day.id, default: []], hourHeight: Double(hourHeight))
+        }
+        let height = days.compactMap { $0.last.map { $0.top + $0.height } }.max() ?? 0
+        return ZStack(alignment: .topLeading) {
             VStack(spacing: 0) {
                 ForEach(0..<24, id: \.self) { hour in
                     HStack(alignment: .top, spacing: 0) {
@@ -121,27 +140,24 @@ struct DashboardCalendarView: View {
             }
             .accessibilityHidden(true)
             ForEach(week.days.indices, id: \.self) { dayIndex in
-                let placements = CalendarProjectBlock.placements(projection.calendarBlocksByDay[week.days[dayIndex].id, default: []], hourHeight: Double(hourHeight))
-                ForEach(placements) { placement in
-                    let laneWidth = (columnWidth - 10) / CGFloat(placement.laneCount)
+                ForEach(days[dayIndex]) { placement in
                     let block = placement.block
                     Button {
                         if block.sessions.count == 1, let session = block.sessions.first { selection = .session(session) }
                         else { selection = .block(block) }
                     } label: {
-                        CalendarProjectBlockView(block: block, hourHeight: hourHeight)
-                            .frame(width: max(1, laneWidth - 2), height: max(30, CGFloat(block.endMinute - block.startMinute) / 60 * hourHeight - 4))
+                        CalendarProjectBlockView(block: block, hourHeight: hourHeight, visibleHeight: placement.visibleHeight)
+                            .frame(width: columnWidth - 10, height: placement.height)
                     }
                     .buttonStyle(CalendarBlockStyle())
-                    .offset(x: gutter + CGFloat(dayIndex) * columnWidth + 5 + CGFloat(placement.lane) * laneWidth,
-                            y: min(hourHeight * 24 - 30, CGFloat(block.startMinute) / 60 * hourHeight + 2))
+                    .offset(x: gutter + CGFloat(dayIndex) * columnWidth + 5, y: placement.top)
                     .accessibilityLabel("\(block.project.name): \(block.titles.joined(separator: ", "))")
                     .accessibilityValue("\(week.days[dayIndex].label), \(block.startTime) to \(block.endTime), \(block.sessions.count) entries, \(TimesheetDuration.clock(block.seconds)) recorded, \(block.gaps.count) gaps")
                     .help(blockHelp(block))
                 }
             }
         }
-        .frame(width: width, height: hourHeight * 24)
+        .frame(width: width, height: max(height, hourHeight * 24), alignment: .topLeading)
     }
 
     private func blockHelp(_ block: CalendarProjectBlock) -> String {

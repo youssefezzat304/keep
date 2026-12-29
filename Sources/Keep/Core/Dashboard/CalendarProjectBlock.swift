@@ -44,25 +44,28 @@ struct CalendarProjectBlock: Identifiable {
 
     struct Placement: Identifiable {
         let block: CalendarProjectBlock
-        let lane: Int
-        let laneCount: Int
+        let top: Double
+        let height: Double
+        let visibleHeight: Double
         var id: String { block.id }
     }
+
     static func placements(_ blocks: [CalendarProjectBlock], hourHeight: Double) -> [Placement] {
-        var ends: [Double] = []
-        var result: [Placement] = [], cluster: [(CalendarProjectBlock, Int)] = []
-        func finishCluster() {
-            result.append(contentsOf: cluster.map { .init(block: $0.0, lane: $0.1, laneCount: max(1, ends.count)) })
-            cluster = []; ends = []
+        // Reserve a selectable title strip, backing up late stacks at midnight.
+        let strip = 24.0
+        let bottom = max(24 * hourHeight, Double(blocks.count) * strip + 6)
+        var tops: [Double] = []
+        for (index, block) in blocks.enumerated() {
+            let ideal = block.startMinute / 60 * hourHeight + 2
+            let latest = bottom - 30 - Double(blocks.count - index - 1) * strip
+            tops.append(min(latest, max(ideal, (tops.last ?? -strip) + strip)))
         }
-        for block in blocks {
-            if let lastEnd = ends.max(), block.startMinute >= lastEnd { finishCluster() }
-            let lane = ends.firstIndex { $0 <= block.startMinute } ?? ends.count
-            let end = max(block.endMinute, block.startMinute + 34 / hourHeight * 60)
-            if lane == ends.count { ends.append(end) } else { ends[lane] = end }
-            cluster.append((block, lane))
+        return blocks.enumerated().map { index, block in
+            let top = tops[index]
+            let next = index + 1 < tops.count ? tops[index + 1] : bottom
+            let end = block.endMinute / 60 * hourHeight - 2
+            let height = max(30, end - top)
+            return Placement(block: block, top: top, height: height, visibleHeight: min(height, next - top))
         }
-        finishCluster()
-        return result
     }
 }

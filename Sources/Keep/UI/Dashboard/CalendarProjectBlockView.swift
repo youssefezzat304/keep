@@ -3,46 +3,57 @@ import SwiftUI
 struct CalendarProjectBlockView: View {
     let block: CalendarProjectBlock
     let hourHeight: CGFloat
+    let visibleHeight: CGFloat
 
     var body: some View {
-        GeometryReader { bounds in
-            ZStack(alignment: .topLeading) {
-                let colors = block.project.accent.calendarColors
-                colors.fill
-                ForEach(Array(block.gaps.enumerated()), id: \.offset) { _, gap in
-                    let height = CGFloat(gap.upperBound - gap.lowerBound) / 60 * hourHeight
-                    CalendarGapFill()
-                        .overlay {
-                            if height >= 24 {
-                                Text("Gap").font(.system(size: 9)).foregroundStyle(KeepTheme.Focus.secondary)
-                            }
-                        }
-                        .frame(height: height)
-                        .offset(y: CGFloat(gap.lowerBound - block.startMinute) / 60 * hourHeight)
-                        .accessibilityHidden(true)
-                }
-                Rectangle().fill(colors.edge).frame(width: 4)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(block.project.name)
-                        .font(.system(size: 13, weight: .semibold))
-                    if bounds.size.height >= 38 {
-                        Text("\(calendarTime(block.startMinute)) – \(calendarTime(block.endMinute))")
-                            .font(.system(size: 11)).monospacedDigit()
-                    }
-                    if bounds.size.height >= 56 {
-                        Text(block.titles.joined(separator: " · ")).font(.system(size: 11))
-                    }
-                    if bounds.size.height >= 76 {
-                        Text(TimesheetDuration.clock(block.seconds)).font(.system(size: 11)).monospacedDigit()
-                    }
-                }
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .padding(.leading, 10).padding(.trailing, 4)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        ZStack(alignment: .topLeading) {
+            let colors = block.project.accent.calendarColors
+            colors.fill.overlay {
+                LinearGradient(colors: [.white.opacity(0.13), .clear, colors.edge.opacity(0.22)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
             }
-            .foregroundStyle(KeepTheme.Focus.ink)
-            .clipShape(RoundedRectangle(cornerRadius: 9))
+            ForEach(Array(block.gaps.enumerated()), id: \.offset) { _, gap in
+                let height = CGFloat(gap.upperBound - gap.lowerBound) / 60 * hourHeight
+                CalendarGapFill()
+                    .overlay {
+                        if height >= 24, CGFloat(gap.lowerBound - block.startMinute) / 60 * hourHeight + height / 2 >= 80 {
+                            Text("Gap").font(.system(size: 9)).foregroundStyle(KeepTheme.Focus.secondary)
+                        }
+                    }
+                    .frame(height: height)
+                    .offset(y: CGFloat(gap.lowerBound - block.startMinute) / 60 * hourHeight)
+                    .accessibilityHidden(true)
+            }
+            Rectangle().fill(colors.edge).frame(width: 4)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(block.project.name)
+                    .font(.system(size: 13, weight: .semibold))
+                if visibleHeight >= 38 {
+                    Text("\(calendarTime(block.startMinute)) – \(calendarTime(block.endMinute))")
+                        .font(.system(size: 11)).monospacedDigit()
+                }
+                if visibleHeight >= 56 {
+                    Text(block.titles.joined(separator: " · ")).font(.system(size: 11))
+                }
+                if visibleHeight >= 76 {
+                    Text(TimesheetDuration.clock(block.seconds)).font(.system(size: 11)).monospacedDigit()
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.leading, 10).padding(.trailing, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, visibleHeight >= 76 ? 7 : 4)
+            .frame(height: visibleHeight, alignment: .topLeading)
         }
+        .foregroundStyle(KeepTheme.Focus.ink)
+        .clipShape(RoundedRectangle(cornerRadius: 9))
+        .overlay {
+            RoundedRectangle(cornerRadius: 9)
+                .strokeBorder(.white.opacity(0.36), lineWidth: 0.75)
+        }
+        .compositingGroup()
+        .shadow(color: .black.opacity(0.12), radius: 5, y: 3)
+        .shadow(color: .black.opacity(0.07), radius: 1.5, y: 1)
     }
 }
 

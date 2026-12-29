@@ -22,6 +22,8 @@ import SwiftUI
         // Include all four Calendar color families and a block in today's highlighted column.
         ledger.record(project: FocusProject.defaults[3], from: date.addingTimeInterval(-5 * 3600),
                       seconds: 3600, calendar: calendar, sessionID: UUID(), task: "Research")
+        ledger.record(project: FocusProject.defaults[1], from: date.addingTimeInterval(-4.5 * 3600),
+                      seconds: 4200, calendar: calendar, sessionID: UUID(), task: "Review")
         let linked = WorkspaceModel(ledger: ledger, calendar: workspace.calendar, date: today, tasks: tasks, habits: habits)
         defer { workspace.shutdown(); linked.shutdown() }
         let output = URL(fileURLWithPath: "/tmp/keep-dashboard-entry-renders")

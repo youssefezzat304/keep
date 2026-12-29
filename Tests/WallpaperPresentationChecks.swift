@@ -35,10 +35,18 @@ import SwiftUI
         for appearance in [AppAppearance.light, .dark] {
             preferences.appearance = appearance
             preferences.menuBarShowSeconds = appearance == .light
+            let capture = SnapshotCapture(workspace: workspace, tasks: tasks, habits: HabitStore(), preferences: preferences)
+            for page in SettingsPage.allCases {
+                try await render(SettingsView(preferences: preferences, player: music, wallpapers: wallpapers,
+                                              exportCapture: capture, isVisible: false, page: page)
+                    .background(KeepTheme.Focus.canvas).keepAppearance(appearance),
+                    size: NSSize(width: 680, height: 606),
+                    url: output.appendingPathComponent("page-\(page.rawValue)-\(appearance.rawValue).png"))
+            }
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
                 try await render(AppShellView(initialTab: .settings, music: music, preferences: preferences, wallpapers: wallpapers),
                                  size: size, url: output.appendingPathComponent("settings-shell-\(name)-\(appearance.rawValue).png"))
-                try await render(settingsSection(preferences: preferences, music: music, wallpapers: wallpapers, anchor: .bottom)
+                try await render(settingsSection(preferences: preferences, music: music, wallpapers: wallpapers)
                     .keepAppearance(appearance), size: size,
                                  url: output.appendingPathComponent("settings-full-\(name)-\(appearance.rawValue).png"))
             }
@@ -61,16 +69,16 @@ import SwiftUI
                 .keepAppearance(appearance), size: NSSize(width: 500, height: 400),
                 url: output.appendingPathComponent("music-card-\(appearance.rawValue).png"))
             preferences.wallpaperRotationTrigger = .song
-            try await render(settingsSection(preferences: preferences, music: music, wallpapers: wallpapers, anchor: .bottom)
+            try await render(settingsSection(preferences: preferences, music: music, wallpapers: wallpapers)
                 .keepAppearance(appearance), size: NSSize(width: 680, height: 900),
                              url: output.appendingPathComponent("song-settings-\(appearance.rawValue).png"))
             preferences.wallpaperRotationTrigger = .interval
             preferences.wallpaperRotationTrigger = .never
-            try await render(settingsSection(preferences: preferences, music: music, wallpapers: wallpapers, anchor: .bottom)
+            try await render(settingsSection(preferences: preferences, music: music, wallpapers: wallpapers)
                 .keepAppearance(appearance), size: NSSize(width: 680, height: 900),
                 url: output.appendingPathComponent("never-settings-\(appearance.rawValue).png"))
             try await render(SettingsView(preferences: preferences, player: music, wallpapers: wallpapers, isVisible: false)
-                .padding(24).fixedSize(horizontal: false, vertical: true).background(KeepTheme.paper).keepAppearance(appearance),
+                .padding(24).background(KeepTheme.paper).keepAppearance(appearance),
                 size: NSSize(width: 680, height: 2600), url: output.appendingPathComponent("all-settings-\(appearance.rawValue).png"))
             try await render(MenuBarWorkspaceView(workspace: workspace, music: music, tasks: tasks,
                 preferences: preferences, wallpapers: wallpapers), size: NSSize(width: 380, height: 680),
@@ -81,6 +89,9 @@ import SwiftUI
                 url: output.appendingPathComponent("menu-changed-wallpaper-\(appearance.rawValue).png"))
             preferences.wallpaperIntervalChoice = .custom
         }
+        let forest = AppPreferences()
+        try await render(AppShellView(initialTab: .settings, preferences: forest),
+                         size: NSSize(width: 1000, height: 900), url: output.appendingPathComponent("settings-forest.png"))
         workspace.shutdown()
         music.shutdown()
         wallpapers.shutdown()
@@ -113,18 +124,9 @@ import SwiftUI
         return folder
     }
 
-    static func settingsSection(preferences: AppPreferences, music: MusicPlayerModel, wallpapers: WallpaperLibrary, anchor: UnitPoint) -> some View {
-        ScrollViewReader { scroll in
-            KeepScrollView {
-                SettingsView(preferences: preferences, player: music, wallpapers: wallpapers, isVisible: false)
-                    .padding(24).id("settings")
-            }
+    static func settingsSection(preferences: AppPreferences, music: MusicPlayerModel, wallpapers: WallpaperLibrary) -> some View {
+        SettingsView(preferences: preferences, player: music, wallpapers: wallpapers, isVisible: false)
             .background(KeepTheme.paper)
-            .task {
-                try? await Task.sleep(for: .milliseconds(100))
-                scroll.scrollTo("settings", anchor: anchor)
-            }
-        }
     }
     static func render<V: View>(_ root: V, size: NSSize, url: URL) async throws {
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: false)

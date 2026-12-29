@@ -42,8 +42,7 @@ struct DashboardView: View {
                 }
                 .padding(.horizontal, compact ? 6 : 18)
                 panel
-                    .padding(.bottom, page == .calendar ? max(0, (viewport.size.height - 660) * 0.26) : 0)
-                Spacer(minLength: 0)
+                if page != .calendar { Spacer(minLength: 0) }
             }
             .padding(compact ? 12 : 20)
             .background { landscape(size: viewport.size) }

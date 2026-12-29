@@ -6,8 +6,6 @@ enum WorkspaceTab {
     case habits
     case stats
     case settings
-
-    var usesLandscape: Bool { self != .settings }
 }
 
 struct AppShellView: View {
@@ -23,7 +21,6 @@ struct AppShellView: View {
     @State private var updater: AppUpdater
     private var backup: BackupModel?
     private var importer: ImportCoordinator?
-    @Environment(\.self) private var environment
 
     init(initialTab: WorkspaceTab = .focus, workspace: WorkspaceModel = WorkspaceModel(), music: MusicPlayerModel = MusicPlayerModel(), tasks: DailyTaskStore? = nil, habits: HabitStore = HabitStore(), preferences: AppPreferences = AppPreferences(), wallpapers: WallpaperLibrary = WallpaperLibrary(), loginItem: LoginItemModel = LoginItemModel(), zen: ZenModeModel? = nil, updater: AppUpdater = AppUpdater(), backup: BackupModel? = nil, importer: ImportCoordinator? = nil) {
         self.backup = backup
@@ -43,7 +40,7 @@ struct AppShellView: View {
     var body: some View {
         GeometryReader { geometry in
             ZStack {
-                VStack(spacing: selectedTab.usesLandscape ? 0 : 24) {
+                VStack(spacing: 0) {
                     NavBar(
                         selection: selectedTab,
                         onSelectFocus: { selectedTab = .focus },
@@ -92,17 +89,14 @@ struct AppShellView: View {
                             .allowsHitTesting(selectedTab == .stats)
                             .accessibilityHidden(selectedTab != .stats)
 
-                        KeepScrollView {
-                            SettingsView(preferences: preferences, player: music, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, exportCapture: SnapshotCapture(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: backup?.gate), importer: importer, isVisible: selectedTab == .settings && !zen.isPresented)
-                                .frame(maxWidth: .infinity, alignment: .topLeading)
-                        }
+                        SettingsView(preferences: preferences, player: music, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, exportCapture: SnapshotCapture(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: backup?.gate), importer: importer, isVisible: selectedTab == .settings && !zen.isPresented)
                         .opacity(selectedTab == .settings ? 1 : 0)
                         .allowsHitTesting(selectedTab == .settings)
                         .accessibilityHidden(selectedTab != .settings)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
-                        if selectedTab == .habits || selectedTab == .stats {
+                        if selectedTab == .habits || selectedTab == .stats || selectedTab == .settings {
                             let poster = MusicArtworkView(preferences: preferences, wallpapers: wallpapers, animates: false)
                             poster
                                 .overlay {
@@ -119,25 +113,9 @@ struct AppShellView: View {
                     }
                 }
                 .environment(\.musicArtworkViewport, geometry.size)
-                .padding(selectedTab.usesLandscape ? 0 : 24)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background {
-                    if selectedTab.usesLandscape {
-                        KeepTheme.Focus.canvas
-                    } else {
-                        RoundedRectangle(cornerRadius: 28)
-                            .fill(KeepTheme.artworkSurface(KeepTheme.paper,
-                                tint: wallpapers.palette(for: preferences.wallpaperSource)?.ambient.color,
-                                amount: environment.colorScheme == .dark ? 0.16 : 0.10,
-                                text: KeepTheme.mutedInk, environment: environment))
-                            .strokeBorder(KeepTheme.border.opacity(0.5))
-                    }
-                }
-                .clipShape(RoundedRectangle(cornerRadius: selectedTab.usesLandscape ? 0 : 28))
-                .padding(selectedTab.usesLandscape ? 0 : 16)
-                .background {
-                    if !selectedTab.usesLandscape { ArtworkBackdrop(preferences: preferences, wallpapers: wallpapers) }
-                }
+                .background(KeepTheme.Focus.canvas)
+                .clipped()
                 .opacity(zen.isPresented ? 0 : 1)
                 .allowsHitTesting(!zen.isPresented)
                 .accessibilityHidden(zen.isPresented)
