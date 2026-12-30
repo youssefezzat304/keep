@@ -23,8 +23,8 @@ extension View {
         scaleEffect(pressed ? 0.97 : 1).keepMotion(KeepMotion.press, value: pressed)
     }
 
-    func keepNumber(_ value: String, countsDown: Bool = false) -> some View {
-        contentTransition(.numericText(countsDown: countsDown)).keepMotion(KeepMotion.page, value: value)
+    func keepNumber(_ value: String) -> some View {
+        contentTransition(.numericText()).keepMotion(KeepMotion.page, value: value)
     }
 
     func keepSymbol() -> some View {
@@ -119,7 +119,7 @@ struct KeepProgress<Content: View>: View {
 
 struct KeepPulse: ViewModifier {
     let active: Bool
-    var strength: CGFloat = 0.06
+    private let strength: CGFloat = 0.06
     @Environment(\.accessibilityReduceMotion) private var reduced
     @State private var trigger = false
 

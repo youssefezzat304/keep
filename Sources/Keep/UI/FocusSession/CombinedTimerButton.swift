@@ -44,9 +44,9 @@ private struct CombinedStyle: ViewModifier {
     let docked: Bool
     func body(content: Content) -> some View {
         if docked {
-            content.buttonStyle(KeepButtonStyle(emphasis: .primary, cornerRadius: 18))
+            content.buttonStyle(KeepButtonStyle(emphasis: .primary, cornerRadius: 18, animatesFeedback: false))
         } else {
-            content.buttonStyle(KeepButtonStyle(cornerRadius: 12))
+            content.buttonStyle(KeepButtonStyle(cornerRadius: 12, animatesFeedback: false))
         }
     }
 }

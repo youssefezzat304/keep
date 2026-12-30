@@ -5,6 +5,7 @@ struct KeepButtonStyle: ButtonStyle {
     enum Emphasis { case primary, secondary, quiet, plain, selected, informational, success }
     var emphasis: Emphasis = .secondary
     var cornerRadius: CGFloat = 9
+    var animatesFeedback = true
     @Environment(\.isEnabled) private var enabled
     @Environment(\.isFocused) private var focused
     @State private var hovered = false
@@ -41,8 +42,8 @@ struct KeepButtonStyle: ButtonStyle {
             .opacity(enabled ? (configuration.isPressed ? 0.72 : 1) : 0.5)
             .contentShape(shape)
             .onHover { hovered = $0 }
-            .keepMotion(KeepMotion.hover, value: hovered)
-            .keepPress(configuration.isPressed)
+            .keepMotion(KeepMotion.hover, value: animatesFeedback && hovered)
+            .keepPress(animatesFeedback && configuration.isPressed)
     }
 
     private var ink: Color {
