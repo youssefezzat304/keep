@@ -50,7 +50,7 @@ import SwiftUI
             try await render(KeepOptionList(label: "Wallpaper interval", options: WallpaperIntervalChoice.all, selection: .custom, title: { $0.title }, onSelect: { _ in })
                 .keepAppearance(appearance), size: NSSize(width: 260, height: 296), url: output.appendingPathComponent("interval-list-\(appearance.rawValue).png"))
             try await render(HabitCreationDialog(store: HabitStore(), goal: .amount(target: 20, unit: .minutes)).keepAppearance(appearance),
-                             size: NSSize(width: 460, height: 720), url: output.appendingPathComponent("habit-choices-\(appearance.rawValue).png"))
+                             size: NSSize(width: 644, height: 540), url: output.appendingPathComponent("habit-choices-\(appearance.rawValue).png"))
             editor.text = "A completely new task"
             try await render(ActiveTargetHeader(editor: editor, workspace: workspace, presentation: .menuBar)
                 .background(KeepTheme.paper).keepAppearance(appearance), size: NSSize(width: 380, height: 680),

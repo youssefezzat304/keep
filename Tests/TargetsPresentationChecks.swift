@@ -57,7 +57,11 @@ import SwiftUI
             try await render(HabitActivityGrid(store: habits, today: .now, availableWidth: 576, onSelectDay: { _ in })
                 .padding(22).background(KeepTheme.surface).keepAppearance(appearance), size: NSSize(width: 620, height: 310),
                 to: output.appendingPathComponent("habit-activity-monthly-\(appearance.rawValue).png"))
-            try await render(HabitCreationDialog(store: habits, habit: reading).keepAppearance(appearance), size: NSSize(width: 508, height: 620), to: output.appendingPathComponent("habit-edit-\(appearance.rawValue).png"))
+            let edit = HabitCreationDialog(store: habits, habit: reading).background(KeepTheme.paper).keepAppearance(appearance)
+            try await render(edit, size: NSSize(width: 644, height: 540), to: output.appendingPathComponent("habit-edit-\(appearance.rawValue).png"))
+            let add = HabitCreationDialog(store: habits, goal: .amount(target: 20, unit: .minutes), endDate: .now)
+                .background(KeepTheme.paper).keepAppearance(appearance)
+            try await render(add, size: NSSize(width: 644, height: 540), to: output.appendingPathComponent("habit-add-\(appearance.rawValue).png"))
             if let project = workspace.projects.first {
                 try await render(ProjectGoalsDialog(workspace: workspace, project: project).keepAppearance(appearance), size: NSSize(width: 478, height: 450), to: output.appendingPathComponent("project-goals-\(appearance.rawValue).png"))
             }
