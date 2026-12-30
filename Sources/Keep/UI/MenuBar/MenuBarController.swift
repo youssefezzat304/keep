@@ -54,11 +54,15 @@ final class MenuBarController: NSObject {
         }
     }
 
+    private var buttonFrameOnScreen: NSRect? {
+        guard let button = item?.button, let window = button.window else { return nil }
+        return window.convertToScreen(button.convert(button.bounds, to: nil))
+    }
+
     @objc private func toggle() {
         if panel != nil { dismiss(); return }
-        guard var content, let button = item?.button, let window = button.window,
-              let screen = window.screen else { return }
-        let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
+        guard var content, let anchor = buttonFrameOnScreen,
+              let screen = item?.button?.window?.screen else { return }
         let width = MenuBarWorkspaceView.panelSize.width
         let x = min(max(anchor.midX - width / 2, screen.frame.minX + 6), screen.frame.maxX - width - 6)
         let height = min(MenuBarWorkspaceView.panelSize.height + 12, anchor.minY - screen.frame.minY - 6)
@@ -90,7 +94,10 @@ final class MenuBarController: NSObject {
 
         let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
         outsideClick = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
-            self?.dismiss()
+            // The system can report the status item press before its button action fires.
+            // Let toggle() handle that click so the panel isn't closed and reopened.
+            guard let self, self.buttonFrameOnScreen?.contains(NSEvent.mouseLocation) != true else { return }
+            self.dismiss()
         }
         localClick = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
             // Leave settings popovers, sheets and the status button's own toggle alone.
