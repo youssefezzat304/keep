@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// A narrow, draggable indicator for the menu bar's compact lists.
+/// A narrow, draggable indicator that keeps the content width stable.
 struct KeepSlimScrollView<Content: View>: View {
+    var trailingInset: CGFloat = 12
     @ViewBuilder let content: Content
     @State private var position = ScrollPosition(y: 0)
     @State private var metrics = Metrics()
@@ -20,7 +21,7 @@ struct KeepSlimScrollView<Content: View>: View {
 
     var body: some View {
         ScrollView {
-            content.padding(.trailing, 12)
+            content.padding(.trailing, trailingInset)
         }
         .scrollIndicators(.never)
         .scrollPosition($position)

@@ -15,13 +15,13 @@ struct DayTimeline: View {
 
     var body: some View {
         let height = CGFloat(entryCount) * entryHeight + CGFloat(items.count - entryCount) * intervalHeight
-        KeepScrollView {
+        KeepSlimScrollView(trailingInset: scrollbarInset) {
             LazyVStack(spacing: 0) {
                 ForEach(items.indices, id: \.self) { index in
                     row(items[index], first: index == 0, last: index == items.count - 1)
                 }
             }
-            .padding(.trailing, scrollbarInset)
+            .frame(height: height, alignment: .top)
         }
         // Place the scrollbar in the sheet margin without moving the duration column.
         .padding(.trailing, -scrollbarInset)
