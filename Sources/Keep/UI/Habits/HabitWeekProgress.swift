@@ -95,6 +95,7 @@ struct HabitWeekProgress: View {
                     .stroke(HabitVisualStyle.ink(.teal, in: environment).gradient, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
                 Text(total == 0 ? "—" : "\(completed)").font(.system(size: 9, weight: .medium))
             }.frame(width: 23, height: 23)
+            .keepMotion(KeepMotion.expand, value: completed)
         }
         .frame(width: 32).foregroundStyle(store.calendar.isDate(date, inSameDayAs: today) ? HabitVisualStyle.ink(.teal, in: environment) : KeepTheme.Focus.secondary)
         .accessibilityElement(children: .ignore).accessibilityLabel("\(HabitDates.label(date, calendar: store.calendar, style: .dateTime.weekday(.wide).day().month(.wide).year())), \(completed) of \(total) habits complete")
@@ -127,16 +128,24 @@ struct HabitDayControl: View {
                             Circle().fill(LinearGradient(
                                 colors: [color.mix(with: KeepTheme.Focus.ink, by: 0.32), color],
                                 startPoint: .topLeading, endPoint: .bottomTrailing
-                            ))
+                            )).transition(.scale(scale: 0.45).combined(with: .opacity))
                         }
                     }
                     .overlay { Circle().strokeBorder(complete ? .clear : habit.isScheduled(on: dayID) ? color.opacity(0.65) : KeepTheme.controlBorder.opacity(0.6), lineWidth: 1.3) }
-                if complete && !showsDate {
-                    Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold))
-                } else if showsDate {
+                if !showsDate {
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: 7))
+                        path.addLine(to: CGPoint(x: 5, y: 12))
+                        path.addLine(to: CGPoint(x: 14, y: 1))
+                    }
+                    .trim(from: 0, to: complete ? 1 : 0)
+                    .stroke(style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    .frame(width: 14, height: 13)
+                }
+                if showsDate {
                     Text(String(store.calendar.component(.day, from: date))).font(.system(size: 10, weight: .medium))
                 } else if !habit.isScheduled(on: dayID) { Text("–").font(.system(size: 12)) }
-                else if amount > 0 { Text("\(amount)").font(.system(size: 10, weight: .medium)).minimumScaleFactor(0.6).lineLimit(1) }
+                else if !complete && amount > 0 { Text("\(amount)").font(.system(size: 10, weight: .medium)).minimumScaleFactor(0.6).lineLimit(1) }
                 if !complete && amount > 0 {
                     Circle().trim(from: 0, to: min(1, CGFloat(amount) / CGFloat(habit.goal.target)))
                         .stroke(color.gradient, lineWidth: 2).rotationEffect(.degrees(-90))
@@ -153,6 +162,8 @@ struct HabitDayControl: View {
             .foregroundStyle(complete ? KeepTheme.surface : KeepTheme.Focus.ink).frame(width: 30, height: 30)
         }
         .buttonStyle(HabitCircleButtonStyle()).disabled(!enabled).opacity(enabled ? 1 : 0.6)
+        .keepMotion(KeepMotion.expand, value: amount)
+        .modifier(KeepPulse(active: complete))
         .accessibilityLabel("\(habit.name), \(HabitDates.label(date, calendar: store.calendar, style: .dateTime.weekday(.wide).day().month(.wide).year()))")
         .accessibilityValue(!habit.isScheduled(on: dayID) ? "Not scheduled" : complete ? "Complete, \(amount) of \(habit.goal.target)" : "\(amount) of \(habit.goal.target)")
         .help("\(HabitDates.label(date, calendar: store.calendar, style: .dateTime.weekday(.wide).day().month(.wide).year())) · \(habit.goal.summary) · \(complete ? "Complete" : "\(amount) logged")")
@@ -166,6 +177,7 @@ struct HabitCircleButtonStyle: ButtonStyle {
             .padding(1).contentShape(Circle())
             .overlay { Circle().strokeBorder(focused ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false) }
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .keepPress(configuration.isPressed)
     }
 }
 

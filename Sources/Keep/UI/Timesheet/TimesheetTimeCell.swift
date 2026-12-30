@@ -36,6 +36,7 @@ struct TimesheetTimeCell: View {
         }
         .buttonStyle(.plain)
         .onHover { isHovered = $0 }
+        .keepMotion(KeepMotion.hover, value: isHovered)
         .focused($isFocused)
         .disabled(!canEdit)
         .accessibilityLabel("Edit \(project.name), \(day.label) \(day.number)")

@@ -47,6 +47,17 @@ struct StatsDistributionChart: View {
                 .opacity(selected == nil || selected?.id == row.id ? 1 : 0.4)
         }
         .chartLegend(.hidden)
+        .mask {
+            KeepProgress { progress in
+                ZStack {
+                    Circle().scaleEffect(0.8)
+                    Circle().trim(from: 0, to: progress)
+                        .stroke(style: StrokeStyle(lineWidth: 52))
+                        .rotationEffect(.degrees(-90))
+                }
+            }
+        }
+        .keepMotion(KeepMotion.progress, value: rows.map(\.seconds))
         .chartBackground { _ in
             VStack(spacing: 8) {
                 Text(selected?.name ?? "Total focus")

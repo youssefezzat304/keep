@@ -64,6 +64,14 @@ struct StatsBarChart: View {
             }
             .chartForegroundStyleScale(domain: scaleDomain, range: scaleRange.map(\.gradient))
             .chartLegend(.hidden)
+            .chartPlotStyle { plot in
+                plot.mask {
+                    KeepProgress { progress in
+                        BarReveal(columns: points.count, progress: progress)
+                    }
+                }
+            }
+            .keepMotion(KeepMotion.progress, value: points.map(\.seconds))
             .chartXSelection(value: $selected)
             .chartOverlay { proxy in
                 GeometryReader { geometry in
@@ -170,5 +178,27 @@ struct StatsBarChart: View {
         hovered = nil
         let index = points.firstIndex { String($0.id) == selected } ?? (step > 0 ? -1 : points.count)
         selected = String(points[min(points.count - 1, max(0, index + step))].id)
+    }
+}
+
+/// Keep the final scale and selection geometry while revealing each stack from its baseline.
+private struct BarReveal: Shape {
+    let columns: Int
+    var progress: CGFloat
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func path(in rect: CGRect) -> Path {
+        if progress >= 1 { return Path(rect) }
+        var path = Path()
+        let width = rect.width / CGFloat(max(columns, 1))
+        for index in 0..<columns {
+            let delay = 0.24 * CGFloat(index) / CGFloat(max(1, columns - 1))
+            let height = rect.height * min(1, max(0, (progress - delay) / 0.76))
+            path.addRect(CGRect(x: CGFloat(index) * width, y: rect.maxY - height, width: width, height: height))
+        }
+        return path
     }
 }

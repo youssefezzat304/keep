@@ -41,7 +41,7 @@ struct StatsView: View {
                         if let error = model.calculationError {
                             issue(error) { refresh() }
                         }
-                        if let snapshot = model.snapshot {
+                        if let snapshot = model.snapshot ?? model.outgoingSnapshot {
                             if !workspace.canTrack {
                                 issue("Your focus history couldn’t be loaded.") { workspace.retryPersistence(); refresh() }
                             }
@@ -69,6 +69,12 @@ struct StatsView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .id(section)
+                .keepSlide((model.snapshot ?? model.outgoingSnapshot)?.range.start ?? range.start)
+                .allowsHitTesting(model.outgoingSnapshot == nil)
+                .accessibilityHidden(model.outgoingSnapshot != nil)
+                .opacity(model.outgoingSnapshot == nil ? 1 : 0.65)
+                .keepMotion(KeepMotion.page, value: section)
+                .keepMotion(KeepMotion.page, value: model.outgoingSnapshot != nil)
                 .padding(inset)
                 .background { WorkspaceGlass(radius: 28, tintOpacity: 0.19) }
             }
@@ -424,7 +430,7 @@ struct StatsView: View {
     private func metric(_ title: String, symbol: String, value: String, progress: Double? = nil) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(title, systemImage: symbol).font(.system(size: 15, weight: .medium))
-            Text(value).font(.system(size: 32, weight: .regular)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+            Text(value).font(.system(size: 32, weight: .regular)).keepNumber(value).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
         }.frame(maxWidth: .infinity, minHeight: 68, alignment: .topLeading)
             .padding(16)
             .overlay(alignment: .bottom) {
@@ -434,6 +440,7 @@ struct StatsView: View {
                         Capsule().fill(LinearGradient(colors: [KeepTheme.Focus.pine, FocusProject.Accent.fern.calendarColors.edge],
                                                       startPoint: .leading, endPoint: .trailing))
                             .frame(width: bounds.size.width * min(1, max(0, progress)))
+                            .keepMotion(KeepMotion.progress, value: progress)
                     }
                     .frame(height: 5).padding(.horizontal, 16).padding(.bottom, 10)
                     .accessibilityHidden(true)

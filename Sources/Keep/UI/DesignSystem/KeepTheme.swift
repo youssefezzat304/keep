@@ -6,6 +6,7 @@ enum KeepTheme {
         static let ink = Color("FocusInk")
         static let secondary = Color("FocusSecondary")
         static let pine = Color("FocusPine")
+        static let todayColumn = pine.opacity(0.045)
         static let selection = Color("FocusSelection")
         static let onPine = Color("FocusOnPine")
     }

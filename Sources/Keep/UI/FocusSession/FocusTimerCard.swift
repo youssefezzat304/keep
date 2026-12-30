@@ -106,6 +106,8 @@ struct FocusTimerCard: View {
         } label: {
             HStack {
                 Image(systemName: phase == .running ? "pause.fill" : "play.fill")
+                    .keepSymbol()
+                    .keepMotion(KeepMotion.page, value: phase)
                 if !compactFlow { Text(title) }
             }
             .font(.system(size: compactFlow ? 13 : 16, weight: .medium))
@@ -180,6 +182,8 @@ private struct TimerDigits: View {
         let isPomodoro = timer.mode == .pomodoro
         let isBreak = isPomodoro && timer.interval == .rest
         Text(timer.display(at: instant))
+            .keepNumber(timer.display(at: instant), countsDown: isPomodoro)
+            .modifier(KeepPulse(active: timer.phase(at: instant) == .completed, strength: 0.035))
             .font(.system(size: size, weight: compact ? .regular : .ultraLight))
             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.35)
             .accessibilityLabel(isBreak ? "Break time remaining" : isPomodoro ? "Pomodoro time remaining" : "Flow time elapsed")
@@ -201,6 +205,7 @@ struct TimerDisplay: View {
                     .padding(.horizontal, 12)
                 if showProgress {
                     ticks(timer.elapsed(at: instant) / timer.intervalDuration)
+                        .keepMotion(.linear(duration: 0.22), value: timer.elapsed(at: instant))
                 }
             }
         }
@@ -247,5 +252,7 @@ private struct TimerControlStyle: ButtonStyle {
             }
             .opacity(!enabled ? 0.5 : configuration.isPressed ? 0.7 : 1)
             .onHover { hovered = $0 }
+            .keepMotion(KeepMotion.hover, value: hovered)
+            .keepPress(configuration.isPressed)
     }
 }

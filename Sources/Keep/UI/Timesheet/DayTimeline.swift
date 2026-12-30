@@ -13,12 +13,42 @@ struct DayTimeline: View {
     private let gutter: CGFloat = 52
     private let scrollbarInset: CGFloat = 16
 
+    private struct TimelineRow: Identifiable {
+        enum ID: Hashable {
+            case entry(String)
+            case gap(after: String, offset: Int)
+        }
+
+        let id: ID
+        let index: Int
+        let item: TimesheetDayProjection.TimelineItem
+    }
+
+    // Anchor gaps to their preceding session so inserting a row doesn't renumber every view.
+    private var rows: [TimelineRow] {
+        var preceding = ""
+        var start = 0
+        return items.enumerated().map { index, item in
+            let id: TimelineRow.ID
+            if case .entry(_, let session) = item {
+                preceding = session.id
+                start = index
+                id = .entry(session.id)
+            } else {
+                id = .gap(after: preceding, offset: index - start)
+            }
+            return TimelineRow(id: id, index: index, item: item)
+        }
+    }
+
     var body: some View {
         let height = CGFloat(entryCount) * entryHeight + CGFloat(items.count - entryCount) * intervalHeight
         KeepSlimScrollView(trailingInset: scrollbarInset) {
             LazyVStack(spacing: 0) {
-                ForEach(items.indices, id: \.self) { index in
-                    row(items[index], first: index == 0, last: index == items.count - 1)
+                ForEach(rows) { element in
+                    row(element.item, first: element.index == 0, last: element.index == items.count - 1)
+                        .keepReveal(index: element.index)
+                        .transition(.scale(scale: 0.97).combined(with: .opacity))
                 }
             }
             .frame(height: height, alignment: .top)
@@ -122,5 +152,7 @@ private struct TimelineButtonStyle: ButtonStyle {
             .overlay { shape.strokeBorder(focused ? KeepTheme.focusRing : .clear, lineWidth: 2).allowsHitTesting(false) }
             .opacity(configuration.isPressed ? 0.7 : 1)
             .onHover { hovered = $0 }
+            .keepMotion(KeepMotion.hover, value: hovered)
+            .keepPress(configuration.isPressed)
     }
 }

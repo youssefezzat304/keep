@@ -2,6 +2,7 @@ import SwiftUI
 
 /// A shared browsed week and mounted Timesheet, Calendar, and Projects viewports.
 struct DashboardView: View {
+    @Namespace private var selectionMotion
     let workspace: WorkspaceModel
     let isVisible: Bool
     @State private var model = DashboardQueryModel()
@@ -90,22 +91,27 @@ struct DashboardView: View {
                 // Ignoring inactive children also keeps nested native scroll controls out of the AX tree.
                 .accessibilityElement(children: page == .timesheet ? .contain : .ignore)
                 .opacity(page == .timesheet ? 1 : 0)
+                .keepMotion(KeepMotion.page, value: page)
                 .allowsHitTesting(page == .timesheet)
                 .accessibilityHidden(page != .timesheet)
 
                 DashboardCalendarView(week: week, workspace: workspace, projection: model.projection, hourHeight: hourHeight)
+                    .environment(\.keepPageVisible, isVisible && page == .calendar)
                     .accessibilityElement(children: page == .calendar ? .contain : .ignore)
                     .opacity(page == .calendar ? 1 : 0)
+                    .keepMotion(KeepMotion.page, value: page)
                     .allowsHitTesting(page == .calendar)
                     .accessibilityHidden(page != .calendar)
 
                 DashboardProjectsView(workspace: workspace)
                     .accessibilityElement(children: page == .projects ? .contain : .ignore)
                     .opacity(page == .projects ? 1 : 0)
+                    .keepMotion(KeepMotion.page, value: page)
                     .allowsHitTesting(page == .projects)
                     .accessibilityHidden(page != .projects)
             }
             .frame(maxWidth: .infinity, maxHeight: page == .timesheet ? sheetHeight : .infinity)
+            .keepSlide(weekOffset)
             Divider()
             footerActions
         }
@@ -207,7 +213,12 @@ struct DashboardView: View {
             }
             .font(.system(size: 14, weight: selected ? .semibold : .regular))
             .padding(.horizontal, 12).frame(height: 32)
-            .background(selected ? KeepTheme.Focus.canvas : .clear, in: RoundedRectangle(cornerRadius: 7))
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: 7).fill(KeepTheme.Focus.canvas)
+                        .matchedGeometryEffect(id: "page", in: selectionMotion)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -232,6 +243,7 @@ struct DashboardView: View {
         .background(KeepTheme.Focus.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Dashboard view")
+        .keepMotion(KeepMotion.selection, value: page)
     }
 
     private var weekPicker: some View {

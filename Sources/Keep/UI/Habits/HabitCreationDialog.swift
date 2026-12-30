@@ -80,6 +80,11 @@ struct HabitCreationDialog: View {
             }
         }
         .padding(24).frame(width: 644)
+        .keepMotion(KeepMotion.expand, value: weeklyEnabled)
+        .keepMotion(KeepMotion.expand, value: hasEndDate)
+        .keepMotion(KeepMotion.expand, value: goalKind)
+        .keepMotion(KeepMotion.selection, value: icon)
+        .keepMotion(KeepMotion.selection, value: weekdays)
         .tint(accent)
         .foregroundStyle(KeepTheme.Focus.ink)
         .presentationBackground {
@@ -100,7 +105,7 @@ struct HabitCreationDialog: View {
         Button { choosingIcon = true } label: {
             HStack {
                 Image(systemName: icon.rawValue).font(.system(size: 17))
-                Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
+                Image(systemName: "chevron.down").keepChevron(choosingIcon).font(.system(size: 10, weight: .semibold))
             }
             .foregroundStyle(accent).frame(width: 66, height: 36)
             .background(accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
@@ -281,6 +286,7 @@ private struct HabitChoiceStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .keepPress(configuration.isPressed)
             .overlay {
                 RoundedRectangle(cornerRadius: 9)
                     .strokeBorder(focused ? KeepTheme.focusRing : .clear, lineWidth: 2)

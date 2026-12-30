@@ -27,9 +27,11 @@ struct TimesheetView: View {
                 .padding(12)
                 .background(KeepTheme.Focus.canvas, in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityElement(children: .contain)
+                .transition(.offset(y: 10).combined(with: .opacity))
             }
         }
         .foregroundStyle(KeepTheme.Focus.ink)
+        .keepMotion(KeepMotion.expand, value: workspace.lastTimesheetRemoval != nil)
     }
 }
 

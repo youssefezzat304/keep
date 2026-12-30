@@ -94,7 +94,7 @@ struct DashboardCalendarView: View {
         HStack(spacing: 0) {
             Color.clear.frame(width: gutter)
             ForEach(week.days) { day in
-                Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? KeepTheme.Focus.pine.opacity(0.045) : .clear)
+                Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? KeepTheme.Focus.todayColumn : .clear)
                     .frame(width: columnWidth)
                     .overlay(alignment: .leading) { KeepTheme.Focus.secondary.opacity(0.18).frame(width: 1) }
             }
@@ -138,6 +138,7 @@ struct DashboardCalendarView: View {
                             .frame(width: columnWidth - 10, height: placement.height)
                     }
                     .buttonStyle(CalendarBlockStyle())
+                    .keepReveal(scale: 0.97)
                     .offset(x: gutter + CGFloat(dayIndex) * columnWidth + 5, y: placement.top)
                     .accessibilityLabel("\(block.project.name): \(block.titles.joined(separator: ", "))")
                     .accessibilityValue("\(week.days[dayIndex].label), \(block.startTime) to \(block.endTime), \(block.sessions.count) entries, \(TimesheetDuration.clock(block.seconds)) recorded, \(block.gaps.count) gaps")

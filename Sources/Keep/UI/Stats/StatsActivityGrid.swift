@@ -31,7 +31,7 @@ struct StatsActivityGrid: View {
                         }
                         Text(week.month).font(.system(size: 10)).foregroundStyle(KeepTheme.Focus.secondary)
                             .fixedSize().frame(width: size, alignment: .leading)
-                    }
+                    }.keepReveal(index: index, stagger: 0.006)
                 }
             }.frame(maxWidth: .infinity, alignment: .center)
 

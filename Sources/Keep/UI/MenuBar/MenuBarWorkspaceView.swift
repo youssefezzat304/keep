@@ -100,10 +100,13 @@ struct MenuBarWorkspaceView: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: task.isComplete ? "checkmark.circle.fill" : "circle")
+                        .keepSymbol()
+                        .keepMotion(KeepMotion.selection, value: task.isComplete)
                         .font(.system(size: 19))
                         .foregroundStyle(task.isComplete ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(task.title).font(.system(size: 15)).strikethrough(task.isComplete)
+                    .keepMotion(KeepMotion.selection, value: task.isComplete)
                             .fixedSize(horizontal: false, vertical: true)
                         if task.habitID != nil { Text("Habit").font(.caption).foregroundStyle(KeepTheme.Focus.secondary) }
                     }

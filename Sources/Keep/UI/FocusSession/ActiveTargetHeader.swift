@@ -94,11 +94,15 @@ struct ActiveTargetHeader: View {
             HStack(spacing: 9) {
                 Image(systemName: "folder").foregroundStyle(projectColor)
                 Text(selectedProject?.name ?? "No project").lineLimit(1)
+                    .contentTransition(.opacity)
                 Image(systemName: "chevron.right").font(.caption)
+                    .rotationEffect(.degrees(expanded == .project ? 90 : 0))
             }
             .font(.system(size: 16, weight: .medium))
             .padding(6)
             .background(projectButtonHovered ? KeepTheme.Focus.selection : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .keepMotion(KeepMotion.selection, value: selectedProject)
+            .keepMotion(KeepMotion.hover, value: projectButtonHovered)
         }
         .buttonStyle(.plain)
         .onHover { projectButtonHovered = $0 }

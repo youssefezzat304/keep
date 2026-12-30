@@ -37,6 +37,7 @@ private struct KeepPrimaryButtonStyle: ButtonStyle {
                     .fill(KeepTheme.paper.opacity(configuration.isPressed ? 0.15 : 0))
             }
             .contentShape(RoundedRectangle(cornerRadius: 12))
+            .keepPress(configuration.isPressed)
     }
 }
 

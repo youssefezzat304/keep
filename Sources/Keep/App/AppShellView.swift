@@ -1,11 +1,23 @@
 import SwiftUI
 
-enum WorkspaceTab {
+enum WorkspaceTab: Int {
     case focus
     case dashboard
     case habits
     case stats
     case settings
+}
+
+private extension View {
+    func workspacePage(_ tab: WorkspaceTab, selection: WorkspaceTab) -> some View {
+        let active = tab == selection
+        return environment(\.keepPageVisible, active)
+            .offset(x: CGFloat(tab.rawValue - selection.rawValue) * 6)
+            .opacity(active ? 1 : 0)
+            .keepMotion(KeepMotion.page, value: selection)
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+    }
 }
 
 struct AppShellView: View {
@@ -63,25 +75,15 @@ struct AppShellView: View {
                                 .frame(maxWidth: .infinity, alignment: .topLeading)
                         }
                     }
-                    .opacity(selectedTab == .focus ? 1 : 0)
-                    .allowsHitTesting(selectedTab == .focus)
-                    .accessibilityHidden(selectedTab != .focus)
+                    .workspacePage(.focus, selection: selectedTab)
                     DashboardView(workspace: workspace, preferences: preferences, wallpapers: wallpapers, isVisible: selectedTab == .dashboard)
-                        .opacity(selectedTab == .dashboard ? 1 : 0)
-                        .allowsHitTesting(selectedTab == .dashboard)
-                        .accessibilityHidden(selectedTab != .dashboard)
+                        .workspacePage(.dashboard, selection: selectedTab)
                     HabitTrackerView(store: habits, today: workspace.today, canDeleteHabit: workspace.canTrack, onDeleteHabit: { workspace.deleteHabit($0) })
-                        .opacity(selectedTab == .habits ? 1 : 0)
-                        .allowsHitTesting(selectedTab == .habits)
-                        .accessibilityHidden(selectedTab != .habits)
+                        .workspacePage(.habits, selection: selectedTab)
                     StatsView(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, isVisible: selectedTab == .stats)
-                        .opacity(selectedTab == .stats ? 1 : 0)
-                        .allowsHitTesting(selectedTab == .stats)
-                        .accessibilityHidden(selectedTab != .stats)
+                        .workspacePage(.stats, selection: selectedTab)
                     SettingsView(preferences: preferences, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, exportCapture: SnapshotCapture(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: backup?.gate), importer: importer, isVisible: selectedTab == .settings)
-                    .opacity(selectedTab == .settings ? 1 : 0)
-                    .allowsHitTesting(selectedTab == .settings)
-                    .accessibilityHidden(selectedTab != .settings)
+                        .workspacePage(.settings, selection: selectedTab)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background {

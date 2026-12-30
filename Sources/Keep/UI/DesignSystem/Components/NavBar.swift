@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct NavBar: View {
+    @Namespace private var selectionMotion
     let selection: WorkspaceTab
     let onSelectFocus: () -> Void
     let onSelectDashboard: () -> Void
@@ -34,6 +35,7 @@ struct NavBar: View {
         }
         .foregroundStyle(KeepTheme.Focus.ink)
         .padding(.horizontal, 16)
+        .keepMotion(KeepMotion.navigation, value: selection)
         .overlay(alignment: .bottom) { Divider() }
     }
 
@@ -49,7 +51,7 @@ struct NavBar: View {
                 .padding(.horizontal, isCompact ? 6 : 12)
                 .frame(height: 44)
                 .overlay(alignment: .bottom) {
-                    if isSelected && selection != .settings { KeepTheme.Focus.pine.frame(height: 3) }
+                    if isSelected && selection != .settings { KeepTheme.Focus.pine.frame(height: 3).matchedGeometryEffect(id: "underline", in: selectionMotion) }
                 }
                 .background {
                     if isSelected && selection == .settings {

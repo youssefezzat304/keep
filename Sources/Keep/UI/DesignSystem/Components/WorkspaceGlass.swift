@@ -50,6 +50,8 @@ struct WorkspaceGlassButton: ButtonStyle {
             .contentShape(Rectangle())
             .opacity(enabled ? (configuration.isPressed ? 0.7 : 1) : 0.45)
             .onHover { hovered = $0 }
+            .keepMotion(KeepMotion.hover, value: hovered)
+            .keepPress(configuration.isPressed)
     }
 }
 

@@ -12,7 +12,7 @@ struct HabitDateField: View {
                 Image(systemName: "calendar").foregroundStyle(KeepTheme.Focus.pine)
                 Text(HabitDates.label(date, calendar: calendar, style: .dateTime.day().month(.abbreviated).year()))
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(KeepTheme.Focus.secondary)
+                Image(systemName: "chevron.down").keepChevron(presented).font(.system(size: 9, weight: .semibold)).foregroundStyle(KeepTheme.Focus.secondary)
             }
         }
         .buttonStyle(KeepButtonStyle())

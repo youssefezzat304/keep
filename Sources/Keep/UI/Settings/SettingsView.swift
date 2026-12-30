@@ -3,6 +3,7 @@ import ServiceManagement
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
+    @Namespace private var selectionMotion
     @Bindable var preferences: AppPreferences
     var wallpapers: WallpaperLibrary
     var loginItem = LoginItemModel()
@@ -88,7 +89,7 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .background { if page == item { WorkspaceGlass(radius: 12, emphasized: true) } }
+                .background { if page == item { WorkspaceGlass(radius: 12, emphasized: true).matchedGeometryEffect(id: "settings", in: selectionMotion) } }
                 .focused($focusedPage, equals: item)
                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(focusedPage == item ? KeepTheme.Focus.pine : .clear, lineWidth: 2) }
                 .accessibilityLabel(item.rawValue).help(item.rawValue)
@@ -97,6 +98,7 @@ struct SettingsView: View {
             Spacer(minLength: 0)
         }
         .padding(12)
+        .keepMotion(KeepMotion.page, value: page)
         .frame(width: compact ? 76 : 212)
     }
 

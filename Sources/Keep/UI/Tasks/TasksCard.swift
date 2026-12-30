@@ -237,6 +237,8 @@ private struct TaskRow: View {
         HStack(spacing: 10) {
             if timedHabit != nil {
                 Image(systemName: task.isComplete ? "checkmark.circle.fill" : "circle")
+                        .keepSymbol()
+                        .keepMotion(KeepMotion.selection, value: task.isComplete)
                     .font(.system(size: 18)).frame(width: 18, height: 18)
                     .foregroundStyle(task.isComplete ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary)
                     .accessibilityLabel("\(task.title) habit goal").accessibilityValue(habitStore?.recordedDataAvailable == false ? "Recorded progress unavailable" : task.isComplete ? "Complete" : "In progress")
@@ -244,6 +246,8 @@ private struct TaskRow: View {
             } else {
                 Button { isComplete.toggle() } label: {
                     Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
+                        .keepSymbol()
+                        .keepMotion(KeepMotion.selection, value: isComplete)
                         .font(.system(size: 19)).foregroundStyle(isComplete ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary)
                 }
                 .buttonStyle(.plain)
@@ -253,6 +257,7 @@ private struct TaskRow: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(task.title).font(.system(size: 15)).strikethrough(task.isComplete)
+                    .keepMotion(KeepMotion.selection, value: task.isComplete)
                 if task.habitID == nil || timedHabit != nil {
                     Text("\(task.estimateMinutes.map { "Planned \($0) min" } ?? "Not estimated") · Focused \(focusedSeconds.map { TaskTimeTotals.minutesLabel(seconds: $0) } ?? "—")")
                         .font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)

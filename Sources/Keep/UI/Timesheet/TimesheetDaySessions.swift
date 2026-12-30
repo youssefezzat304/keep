@@ -40,6 +40,7 @@ struct TimesheetDaySessions: View {
         VStack(alignment: .leading, spacing: 18) {
             header(total: daily.total, accent: accent)
             entries(daily, accent: accent)
+                .keepMotion(KeepMotion.expand, value: daily.sessions.map(\.id))
             if abs(daily.adjustment) >= 0.5 {
                 adjustment(daily.adjustment)
             }
@@ -58,6 +59,7 @@ struct TimesheetDaySessions: View {
             }
         }
         .padding(24).frame(width: 460)
+        .keepSlide(projectPath.count)
         .workspacePresentation()
         .sheet(item: $selection) { selected in
             switch selected {

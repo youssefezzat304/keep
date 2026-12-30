@@ -40,6 +40,7 @@ struct TimesheetTable: View {
                     totals(dayWidth: dayWidth)
                 }
                 .frame(width: tableWidth)
+                .keepMotion(KeepMotion.expand, value: projects.map(\.id))
             }
             .scrollIndicators(.visible)
         }
@@ -130,7 +131,7 @@ struct TimesheetTable: View {
     }
 
     private func dayFill(_ day: TimesheetDay) -> Color {
-        isToday(day) ? KeepTheme.Focus.selection : .clear
+        isToday(day) ? KeepTheme.Focus.todayColumn : .clear
     }
 
     private var divider: some View {

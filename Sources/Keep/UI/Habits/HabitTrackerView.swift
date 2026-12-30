@@ -71,10 +71,14 @@ struct HabitTrackerView: View {
         HabitWeekProgress(store: store, days: days, today: today, selectedID: selectedHabit?.id, onSelect: { selectedHabitID = $0.id },
             onLogAmount: { logSelection = $0 }, previousWeek: { weekSelection.move(by: -7, today: today, calendar: store.calendar) },
             nextWeek: { weekSelection.move(by: 7, today: today, calendar: store.calendar) }, goToToday: { weekSelection.goToToday() })
+            .keepSlide(days.first ?? today)
     }
     private var statistics: some View {
         HabitStatisticsView(store: store, habit: selectedHabit, today: today, onLogAmount: { logSelection = $0 },
                             canDelete: canDeleteHabit, onDelete: { deletion = $0 })
+            .id(selectedHabit?.id)
+            .transition(.opacity)
+            .keepMotion(KeepMotion.page, value: selectedHabit?.id)
     }
 }
 

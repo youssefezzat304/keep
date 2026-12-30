@@ -5,6 +5,9 @@ import Observation
     struct TaskOption: Identifiable { let id: String; let name: String }
     var query = StatsQuery()
     private(set) var snapshot: StatsSnapshot?
+
+    // Keep chart identities stable while a newly selected filter is being calculated.
+    private(set) var outgoingSnapshot: StatsSnapshot?
     private(set) var projects: [StatsInput.Project] = []
     private(set) var taskOptions: [TaskOption] = []
     private(set) var calculationError: String?
@@ -37,9 +40,15 @@ import Observation
         let sources = [ObjectIdentifier(workspace), ObjectIdentifier(tasks), ObjectIdentifier(habits)]
         if owners != sources {
             cancel(); cache = StatsCache(); cursor = nil; taskRevision = nil; habitRevision = nil; metadataKey = nil
+            snapshot = nil; outgoingSnapshot = nil
             owners = sources
         }
-        if lastQuery != query { cancel(); snapshot = nil; metadataKey = nil }
+        if lastQuery != query {
+            cancel()
+            outgoingSnapshot = snapshot ?? outgoingSnapshot
+            snapshot = nil
+            metadataKey = nil
+        }
         lastQuery = query
         let index = workspace.readIndex
         let calendar = StatsSnapshot.calendar(workspace.calendar)
@@ -88,6 +97,7 @@ import Observation
             do { result = .success(try await operation.value) }
             catch { result = .failure(error) }
             guard !Task.isCancelled, let self, self.generation == requestID else { return }
+            self.outgoingSnapshot = nil
             switch result {
             case .success(let value):
                 self.cursor = (request.batch.epoch, request.batch.revision)

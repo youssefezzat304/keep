@@ -114,7 +114,7 @@ struct CalendarEntryDialog: View {
                     Text(draft.date, format: Date.FormatStyle(date: .abbreviated, time: .omitted, calendar: workspace.calendar, timeZone: workspace.calendar.timeZone))
                         .font(.system(size: 13)).foregroundStyle(KeepTheme.ink)
                     Spacer()
-                    Image(systemName: "chevron.down").font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
+                    Image(systemName: "chevron.down").keepChevron(choosingDate).font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
                 }.padding(.horizontal, 12).frame(minHeight: 36).background(KeepTheme.paper, in: RoundedRectangle(cornerRadius: 10))
                     .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focused == .date ? KeepTheme.focusRing : KeepTheme.border, lineWidth: focused == .date ? 2 : 1).allowsHitTesting(false) }
             }.buttonStyle(.plain).focused($focused, equals: .date).accessibilityLabel("Entry date")

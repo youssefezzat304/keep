@@ -41,6 +41,8 @@ struct KeepButtonStyle: ButtonStyle {
             .opacity(enabled ? (configuration.isPressed ? 0.72 : 1) : 0.5)
             .contentShape(shape)
             .onHover { hovered = $0 }
+            .keepMotion(KeepMotion.hover, value: hovered)
+            .keepPress(configuration.isPressed)
     }
 
     private var ink: Color {
@@ -91,7 +93,7 @@ struct KeepSelectionMenu<Value: Hashable>: View {
                 HStack(spacing: 12) {
                     Text(title(selection)).lineLimit(1)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                    Image(systemName: "chevron.down").keepChevron(isPresented).font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(KeepTheme.Focus.pine)
                 }
                 .frame(maxWidth: .infinity).contentShape(Rectangle())

@@ -17,6 +17,7 @@ struct WeeklyTargetsFields: View {
                     .font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
+        .keepMotion(KeepMotion.expand, value: enabled)
     }
 
     private func target(_ label: String, text: Binding<String>) -> some View {
@@ -37,15 +38,19 @@ struct GoalRing: View {
     var body: some View {
         ZStack {
             Circle().stroke(KeepTheme.Focus.ink.opacity(0.09), lineWidth: 6)
-            Circle().trim(from: 0, to: min(1, max(0, fraction)))
-                .stroke(color.gradient, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+            KeepProgress { progress in
+                Circle().trim(from: 0, to: min(1, max(0, fraction)) * progress)
+                    .stroke(color.gradient, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .keepMotion(KeepMotion.expand, value: fraction)
             if let minimum, minimum < 1 {
                 Circle().fill(KeepTheme.Focus.ink).frame(width: 5, height: 5)
                     .overlay(Circle().stroke(KeepTheme.Focus.canvas, lineWidth: 1))
                     .offset(y: -31).rotationEffect(.degrees(minimum * 360))
             }
             Text(fraction.formatted(.percent.precision(.fractionLength(0))))
+                .keepNumber(fraction.formatted(.percent.precision(.fractionLength(0))))
                 .font(.system(size: 15, weight: .semibold)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.6).frame(width: 48)
         }
