@@ -78,11 +78,8 @@ import SwiftUI
         try await render(MenuBarWorkspaceView(workspace: workspace, tasks: tasks,
             preferences: preferences).keepAppearance(.light), size: NSSize(width: 380, height: 680),
             to: output.appendingPathComponent("menu-light.png"))
-        try await render(ZenModeView(workspace: workspace, preferences: preferences,
-            wallpapers: wallpapers, onExit: {}).keepAppearance(.light), size: NSSize(width: 1440, height: 900),
-            to: output.appendingPathComponent("zen.png"))
         workspace.shutdown(); wallpapers.shutdown()
-        print("Captured eight light native Keep screenshots with isolated example data in \(output.path)")
+        print("Captured seven light native Keep screenshots with isolated example data in \(output.path)")
     }
 
     static func render<V: View>(_ root: V, size: NSSize, to url: URL) async throws {

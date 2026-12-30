@@ -38,7 +38,7 @@ import SwiftUI
                     to: directory.appendingPathComponent("tasks-\(name)-\(appearance.rawValue).png"))
                 let focus = VStack(spacing: 0) {
                     NavBar(selection: .focus, onSelectFocus: {}, onSelectDashboard: {}, onSelectHabits: {},
-                           onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {}, onEnterZen: {})
+                           onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {})
                     GeometryReader { viewport in
                         KeepScrollView {
                             FocusSessionView(workspace: workspace, tasks: tasks,

@@ -16,12 +16,11 @@ struct AppShellView: View {
     @State private var wallpapers: WallpaperLibrary
     @State private var selectedTab: WorkspaceTab
     @State private var loginItem: LoginItemModel
-    @State private var zen: ZenModeModel
     @State private var updater: AppUpdater
     private var backup: BackupModel?
     private var importer: ImportCoordinator?
 
-    init(initialTab: WorkspaceTab = .focus, workspace: WorkspaceModel = WorkspaceModel(), tasks: DailyTaskStore? = nil, habits: HabitStore = HabitStore(), preferences: AppPreferences = AppPreferences(), wallpapers: WallpaperLibrary = WallpaperLibrary(), loginItem: LoginItemModel = LoginItemModel(), zen: ZenModeModel? = nil, updater: AppUpdater = AppUpdater(), backup: BackupModel? = nil, importer: ImportCoordinator? = nil) {
+    init(initialTab: WorkspaceTab = .focus, workspace: WorkspaceModel = WorkspaceModel(), tasks: DailyTaskStore? = nil, habits: HabitStore = HabitStore(), preferences: AppPreferences = AppPreferences(), wallpapers: WallpaperLibrary = WallpaperLibrary(), loginItem: LoginItemModel = LoginItemModel(), updater: AppUpdater = AppUpdater(), backup: BackupModel? = nil, importer: ImportCoordinator? = nil) {
         self.backup = backup
         self.importer = importer
         _workspace = State(initialValue: workspace)
@@ -32,102 +31,87 @@ struct AppShellView: View {
         _loginItem = State(initialValue: loginItem)
         _selectedTab = State(initialValue: initialTab)
         _updater = State(initialValue: updater)
-        _zen = State(initialValue: zen ?? ZenModeModel())
     }
 
     var body: some View {
         GeometryReader { geometry in
-            ZStack {
-                VStack(spacing: 0) {
-                    NavBar(
-                        selection: selectedTab,
-                        onSelectFocus: { selectedTab = .focus },
-                        onSelectDashboard: { selectedTab = .dashboard },
-                        onSelectHabits: { selectedTab = .habits },
-                        onSelectStats: { selectedTab = .stats },
-                        isCompact: geometry.size.width < 900,
-                        onSelectSettings: { selectedTab = .settings }, onEnterZen: { zen.enter() }
-                    )
-
-                    if let message = workspace.persistenceError {
-                        HStack {
-                            Text(message).font(.system(size: 13))
-                            Spacer()
-                            Button("Retry") { workspace.retryPersistence() }
-                        }
-                        .padding(12)
-                        .background(KeepTheme.highlight, in: RoundedRectangle(cornerRadius: 10))
-                        .accessibilityElement(children: .contain)
+            VStack(spacing: 0) {
+                NavBar(
+                    selection: selectedTab,
+                    onSelectFocus: { selectedTab = .focus },
+                    onSelectDashboard: { selectedTab = .dashboard },
+                    onSelectHabits: { selectedTab = .habits },
+                    onSelectStats: { selectedTab = .stats },
+                    isCompact: geometry.size.width < 900,
+                    onSelectSettings: { selectedTab = .settings }
+                )
+                if let message = workspace.persistenceError {
+                    HStack {
+                        Text(message).font(.system(size: 13))
+                        Spacer()
+                        Button("Retry") { workspace.retryPersistence() }
                     }
-
-                    // Each tab keeps its content and scroll position inside the same viewport.
-                    ZStack(alignment: .top) {
-                        GeometryReader { viewport in
-                            KeepScrollView {
-                                FocusSessionView(workspace: workspace, tasks: tasks, preferences: preferences, wallpapers: wallpapers, isCompact: geometry.size.width < 820, isActive: selectedTab == .focus && !zen.isPresented, minimumWidth: viewport.size.width, minimumHeight: viewport.size.height)
-                                    .frame(maxWidth: .infinity, alignment: .topLeading)
-                            }
-                        }
-                        .opacity(selectedTab == .focus ? 1 : 0)
-                        .allowsHitTesting(selectedTab == .focus)
-                        .accessibilityHidden(selectedTab != .focus)
-
-                        DashboardView(workspace: workspace, preferences: preferences, wallpapers: wallpapers, isVisible: selectedTab == .dashboard && !zen.isPresented)
-                            .opacity(selectedTab == .dashboard ? 1 : 0)
-                            .allowsHitTesting(selectedTab == .dashboard)
-                            .accessibilityHidden(selectedTab != .dashboard)
-
-                        HabitTrackerView(store: habits, today: workspace.today, canDeleteHabit: workspace.canTrack, onDeleteHabit: { workspace.deleteHabit($0) })
-                            .opacity(selectedTab == .habits ? 1 : 0)
-                            .allowsHitTesting(selectedTab == .habits)
-                            .accessibilityHidden(selectedTab != .habits)
-
-                        StatsView(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, isVisible: selectedTab == .stats && !zen.isPresented)
-                            .opacity(selectedTab == .stats ? 1 : 0)
-                            .allowsHitTesting(selectedTab == .stats)
-                            .accessibilityHidden(selectedTab != .stats)
-
-                        SettingsView(preferences: preferences, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, exportCapture: SnapshotCapture(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: backup?.gate), importer: importer, isVisible: selectedTab == .settings && !zen.isPresented)
-                        .opacity(selectedTab == .settings ? 1 : 0)
-                        .allowsHitTesting(selectedTab == .settings)
-                        .accessibilityHidden(selectedTab != .settings)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background {
-                        if selectedTab == .habits || selectedTab == .stats || selectedTab == .settings {
-                            let poster = WallpaperView(preferences: preferences, wallpapers: wallpapers, animates: false)
-                            poster
-                                .overlay {
-                                    poster.blur(radius: 14, opaque: true).drawingGroup()
-                                        .mask(LinearGradient(stops: [
-                                            .init(color: .black, location: 0.88),
-                                            .init(color: .clear, location: 1)
-                                        ], startPoint: .top, endPoint: .bottom))
-                                }
-                                .overlay(LinearGradient(colors: [KeepTheme.Focus.canvas.opacity(0.96), KeepTheme.Focus.canvas.opacity(0.54), KeepTheme.Focus.canvas.opacity(0.25)],
-                                                        startPoint: .top, endPoint: .bottom))
-                                .allowsHitTesting(false)
-                        }
-                    }
+                    .padding(12)
+                    .background(KeepTheme.highlight, in: RoundedRectangle(cornerRadius: 10))
+                    .accessibilityElement(children: .contain)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(KeepTheme.Focus.canvas)
-                .clipped()
-                .opacity(zen.isPresented ? 0 : 1)
-                .allowsHitTesting(!zen.isPresented)
-                .accessibilityHidden(zen.isPresented)
-                if zen.isPresented {
-                    ZenModeView(workspace: workspace, preferences: preferences, wallpapers: wallpapers, onExit: { zen.exit() })
+                // Each tab keeps its content and scroll position inside the same viewport.
+                ZStack(alignment: .top) {
+                    GeometryReader { viewport in
+                        KeepScrollView {
+                            FocusSessionView(workspace: workspace, tasks: tasks, preferences: preferences, wallpapers: wallpapers, isCompact: geometry.size.width < 820, isActive: selectedTab == .focus, minimumWidth: viewport.size.width, minimumHeight: viewport.size.height)
+                                .frame(maxWidth: .infinity, alignment: .topLeading)
+                        }
+                    }
+                    .opacity(selectedTab == .focus ? 1 : 0)
+                    .allowsHitTesting(selectedTab == .focus)
+                    .accessibilityHidden(selectedTab != .focus)
+                    DashboardView(workspace: workspace, preferences: preferences, wallpapers: wallpapers, isVisible: selectedTab == .dashboard)
+                        .opacity(selectedTab == .dashboard ? 1 : 0)
+                        .allowsHitTesting(selectedTab == .dashboard)
+                        .accessibilityHidden(selectedTab != .dashboard)
+                    HabitTrackerView(store: habits, today: workspace.today, canDeleteHabit: workspace.canTrack, onDeleteHabit: { workspace.deleteHabit($0) })
+                        .opacity(selectedTab == .habits ? 1 : 0)
+                        .allowsHitTesting(selectedTab == .habits)
+                        .accessibilityHidden(selectedTab != .habits)
+                    StatsView(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, isVisible: selectedTab == .stats)
+                        .opacity(selectedTab == .stats ? 1 : 0)
+                        .allowsHitTesting(selectedTab == .stats)
+                        .accessibilityHidden(selectedTab != .stats)
+                    SettingsView(preferences: preferences, wallpapers: wallpapers, loginItem: loginItem, updater: updater, backup: backup, exportCapture: SnapshotCapture(workspace: workspace, tasks: tasks, habits: habits, preferences: preferences, gate: backup?.gate), importer: importer, isVisible: selectedTab == .settings)
+                    .opacity(selectedTab == .settings ? 1 : 0)
+                    .allowsHitTesting(selectedTab == .settings)
+                    .accessibilityHidden(selectedTab != .settings)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    if selectedTab == .habits || selectedTab == .stats || selectedTab == .settings {
+                        let poster = WallpaperView(preferences: preferences, wallpapers: wallpapers, animates: false)
+                        poster
+                            .overlay {
+                                poster.blur(radius: 14, opaque: true).drawingGroup()
+                                    .mask(LinearGradient(stops: [
+                                        .init(color: .black, location: 0.88),
+                                        .init(color: .clear, location: 1)
+                                    ], startPoint: .top, endPoint: .bottom))
+                            }
+                            .overlay(LinearGradient(colors: [KeepTheme.Focus.canvas.opacity(0.96), KeepTheme.Focus.canvas.opacity(0.54), KeepTheme.Focus.canvas.opacity(0.25)],
+                                                    startPoint: .top, endPoint: .bottom))
+                            .allowsHitTesting(false)
+                    }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(KeepTheme.Focus.canvas)
+            .clipped()
         }
         .background {
-            WallpaperShortcutBridge(enabled: (selectedTab == .focus || zen.isPresented) && wallpapers.canAdvance) {
+            WallpaperShortcutBridge(enabled: selectedTab == .focus && wallpapers.canAdvance) {
                 if $0 < 0 { wallpapers.previous() } else { wallpapers.next() }
             }.allowsHitTesting(false).accessibilityHidden(true)
         }
-        .background { ZenWindowBridge(model: zen).frame(width: 0, height: 0).allowsHitTesting(false).accessibilityHidden(true) }
         .frame(minWidth: 680, minHeight: 650)
+        .windowFullScreenBehavior(.disabled)
         .environment(\.artworkPalette, wallpapers.palette(for: preferences.wallpaperSource))
         .foregroundStyle(KeepTheme.ink)
         .tint(KeepTheme.accentStrong)

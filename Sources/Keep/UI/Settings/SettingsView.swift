@@ -191,7 +191,7 @@ struct SettingsView: View {
                 }
                 .font(.system(size: 13))
                 .controlSize(.small)
-                helper("Use ⌘⌥← and ⌘⌥→ in Focus or Zen to change wallpapers, including while typing.")
+                helper("Use ⌘⌥← and ⌘⌥→ in Focus to change wallpapers, including while typing.")
             }
         }
     }

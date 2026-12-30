@@ -34,7 +34,7 @@ import SwiftUI
                 func dashboard(_ source: WorkspaceModel, _ page: DashboardPage) -> some View {
                     VStack(spacing: 0) {
                         NavBar(selection: .dashboard, onSelectFocus: {}, onSelectDashboard: {}, onSelectHabits: {},
-                               onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {}, onEnterZen: {})
+                               onSelectStats: {}, isCompact: size.width < 900, onSelectSettings: {})
                         DashboardView(workspace: source, wallpapers: wallpapers, initialPage: page)
                     }
                     .background(KeepTheme.Focus.canvas).keepAppearance(appearance)

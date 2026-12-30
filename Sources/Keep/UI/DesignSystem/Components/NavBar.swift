@@ -8,7 +8,6 @@ struct NavBar: View {
     let onSelectStats: () -> Void
     var isCompact = false
     let onSelectSettings: () -> Void
-    var onEnterZen: (() -> Void)?
     @FocusState private var focusedTab: String?
 
     var body: some View {
@@ -31,12 +30,7 @@ struct NavBar: View {
             tab("Stats", isSelected: selection == .stats, action: onSelectStats)
             Spacer(minLength: 12)
             tab("Settings", isSelected: selection == .settings, action: onSelectSettings)
-            if let onEnterZen {
-                Button(action: onEnterZen) {
-                    Image(systemName: "arrow.up.right.and.arrow.down.left").frame(width: 36, height: 36)
-                }
-                .buttonStyle(.plain).help("Enter Zen mode").accessibilityLabel("Enter Zen mode")
-            }
+                .frame(width: 86, alignment: .trailing)
         }
         .foregroundStyle(KeepTheme.Focus.ink)
         .padding(.horizontal, 16)

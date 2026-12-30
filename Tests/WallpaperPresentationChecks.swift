@@ -46,8 +46,6 @@ import SwiftUI
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650))] {
                 try await render(AppShellView(initialTab: .focus, workspace: workspace, tasks: tasks, preferences: preferences, wallpapers: wallpapers),
                                  size: size, url: output.appendingPathComponent("focus-\(name)-\(appearance.rawValue).png"))
-                try await render(ZenModeView(workspace: workspace, preferences: preferences, wallpapers: wallpapers, onExit: {}),
-                                 size: size, url: output.appendingPathComponent("zen-\(name)-\(appearance.rawValue).png"))
             }
             try await render(KeepOptionList(label: "Wallpaper interval", options: WallpaperIntervalChoice.all, selection: .custom, title: { $0.title }, onSelect: { _ in })
                 .keepAppearance(appearance), size: NSSize(width: 260, height: 296), url: output.appendingPathComponent("interval-list-\(appearance.rawValue).png"))
