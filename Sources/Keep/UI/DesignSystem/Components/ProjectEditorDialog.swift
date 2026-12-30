@@ -127,7 +127,7 @@ struct ProjectEditorDialog: View {
         let used = usedColors.contains(color) && project?.accent != color
         return Button { accent = color } label: {
             Circle()
-                .fill(color.color)
+                .fill(color.gradient)
                 .frame(width: 28, height: 28)
                 .overlay {
                     if selected {
@@ -153,7 +153,7 @@ struct ProjectEditorDialog: View {
         }
         .buttonStyle(.plain)
         .disabled(used)
-        .opacity(used ? 0.4 : 1)
+        .opacity(used ? 0.62 : 1)
         .onHover { hoveredColor = $0 ? color : nil }
         .focused($focusedColor, equals: color)
         .accessibilityLabel(used ? "\(color.name), already used" : color.name)

@@ -374,7 +374,7 @@ struct StatsView: View {
                             .font(.system(size: 13)).monospacedDigit()
                     }.padding(.vertical, 6).accessibilityElement(children: .combine)
                     if let saved = habits.habits.first(where: { $0.id == habit.id }), let targets = saved.weeklyTargets {
-                        WeeklyTargetsProgress(targets: targets, amount: Double(habits.weeklyAmount(for: saved)), color: saved.icon.accent.calendarColors.edge) { amount in
+                        WeeklyTargetsProgress(targets: targets, amount: Double(habits.weeklyAmount(for: saved)), color: saved.icon.ink(in: environment)) { amount in
                             saved.weeklyUnit == "minutes" ? TimesheetDuration.total(amount * 60) : "\(Int(amount)) \(saved.weeklyUnit)"
                         }.padding(.bottom, 12)
                     }

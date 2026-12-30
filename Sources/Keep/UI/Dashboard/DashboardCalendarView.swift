@@ -214,7 +214,7 @@ struct CalendarSessionDetail: View {
                 TextField("Unnamed task", text: $taskName).modifier(KeepInputStyle())
                     .accessibilityLabel("Session task name").onSubmit(save)
                 Text(validTaskName ? "Changes this entry only. Leave blank for an unnamed task." : "Use 200 characters or fewer for the task name.")
-                    .font(.system(size: 12)).foregroundStyle(validTaskName ? KeepTheme.mutedInk : KeepTheme.accentStrong)
+                    .font(.system(size: 12)).foregroundStyle(validTaskName ? KeepTheme.mutedInk : KeepTheme.danger)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 14) {
@@ -229,10 +229,10 @@ struct CalendarSessionDetail: View {
             }.font(.system(size: 13))
             Text("HH:mm:ss · \(session.timeZoneID) · 24:00 ends at midnight")
                 .font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong).fixedSize(horizontal: false, vertical: true) }
+            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Button(role: .destructive) { confirmingDelete = true } label: {
-                    Text("Delete…").foregroundStyle(KeepTheme.accentStrong)
+                    Text("Delete…").foregroundStyle(KeepTheme.danger)
                 }
                     .buttonStyle(KeepButtonStyle(emphasis: .quiet)).disabled(!workspace.canTrack)
                 Spacer()

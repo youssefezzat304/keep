@@ -39,8 +39,8 @@ struct TaskEstimateEditor: View {
                 }
             }
             Text(validEstimate ? "Expected focus effort, independent of your timer intervals. Leave it blank if you’re unsure." : "Enter a whole number from 1 to 1,440 minutes, or leave the estimate blank.")
-                .font(.system(size: 12)).foregroundStyle(validEstimate ? KeepTheme.mutedInk : KeepTheme.accentStrong).fixedSize(horizontal: false, vertical: true)
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong).fixedSize(horizontal: false, vertical: true) }
+                .font(.system(size: 12)).foregroundStyle(validEstimate ? KeepTheme.mutedInk : KeepTheme.danger).fixedSize(horizontal: false, vertical: true)
+            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Button("Cancel") { dismiss() }.buttonStyle(KeepButtonStyle(emphasis: .quiet)).keyboardShortcut(.cancelAction)
                 Spacer()

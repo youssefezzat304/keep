@@ -9,13 +9,14 @@ extension FocusProject {
 }
 
 extension FocusProject.Accent {
+    var gradient: LinearGradient {
+        LinearGradient(colors: [color.mix(with: .white, by: 0.36), color, color.mix(with: .black, by: 0.22)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
     var color: Color {
         switch self {
         case .neutral: KeepTheme.mutedInk
-        case .terracotta: KeepTheme.accent
-        case .sage: KeepTheme.sage
-        case .mistBlue: KeepTheme.mistBlue
-        case .butter: KeepTheme.highlight
         default: Color("Project\(rawValue.prefix(1).uppercased())\(rawValue.dropFirst())")
         }
     }

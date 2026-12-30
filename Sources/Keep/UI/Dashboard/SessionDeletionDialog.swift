@@ -16,7 +16,7 @@ struct SessionDeletionDialog: View {
                 .font(.system(size: 13)).foregroundStyle(KeepTheme.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
             if let error {
-                Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong)
+                Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 12) {

@@ -11,7 +11,7 @@ struct RemoveRowButton: View {
     private var ink: Color {
         if destructive { return KeepTheme.danger }
         if subtle { return KeepTheme.Focus.secondary }
-        return hovered ? KeepTheme.accentStrong : KeepTheme.mutedInk
+        return hovered ? KeepTheme.danger : KeepTheme.mutedInk
     }
 
     var body: some View {

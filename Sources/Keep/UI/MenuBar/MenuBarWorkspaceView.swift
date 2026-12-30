@@ -6,6 +6,7 @@ struct MenuBarWorkspaceView: View {
     let workspace: WorkspaceModel
     let tasks: DailyTaskStore
     let preferences: AppPreferences
+    var height = Self.panelSize.height
     var onOpen: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selecting = false
@@ -35,7 +36,7 @@ struct MenuBarWorkspaceView: View {
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: selecting)
         .padding(16)
-        .frame(width: Self.panelSize.width, height: Self.panelSize.height, alignment: .topLeading)
+        .frame(width: Self.panelSize.width, height: height, alignment: .topLeading)
         .foregroundStyle(KeepTheme.Focus.ink).tint(KeepTheme.Focus.pine)
         .keepAppearance(preferences.appearance)
         .onDisappear { editor.cancel(); dismissRequest += 1 }

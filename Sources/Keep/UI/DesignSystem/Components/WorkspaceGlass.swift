@@ -6,7 +6,7 @@ struct WorkspaceGlass: View {
     var tintOpacity: Double = 0.57
     @Environment(\.accessibilityReduceTransparency) private var opaque
     @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.colorScheme) private var scheme
+
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -14,11 +14,21 @@ struct WorkspaceGlass: View {
         let tint = KeepTheme.Focus.canvas
         ZStack {
             shape.fill(tint.opacity(solid ? 1 : emphasized ? 0.72 : tintOpacity))
-            shape.strokeBorder(solid ? KeepTheme.Focus.secondary : .white.opacity(scheme == .dark ? 0.24 : 0.82))
+            WorkspaceGlassBorder(shape: shape, solid: solid)
         }
         .shadow(color: .black.opacity(emphasized ? 0.13 : 0.06), radius: 5, y: 3)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+struct WorkspaceGlassBorder: View {
+    let shape: RoundedRectangle
+    let solid: Bool
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        shape.strokeBorder(solid ? KeepTheme.Focus.secondary : .white.opacity(scheme == .dark ? 0.24 : 0.82))
     }
 }
 

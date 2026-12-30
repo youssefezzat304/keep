@@ -5,43 +5,36 @@ import SwiftUI
 @MainActor
 final class MenuBarController: NSObject {
     private var item: NSStatusItem?
-    private let popover = NSPopover()
+    private var content: MenuContent?
+    private var panel: StatusPanel?
+    private var outsideClick: Any?
+    private var localClick: Any?
     private var lastReadout: MenuBarLabel.Readout?
 
     func install(workspace: WorkspaceModel, tasks: DailyTaskStore, preferences: AppPreferences,
                  openWindow: OpenWindowAction, sounds: TimerSoundPlayer? = nil, gate: BackupRestoreGate? = nil) {
-        guard popover.contentViewController == nil else { return }
-        popover.behavior = .transient
-        popover.contentViewController = NSHostingController(rootView:
-            MenuContent(workspace: workspace, tasks: tasks, preferences: preferences, gate: gate) { [weak self] in
-                self?.popover.performClose(nil)
-                NSApp.activate()
-                if let window = NSApp.windows.first(where: { $0.title == "Keep" && $0.styleMask.contains(.titled) }) {
-                    window.makeKeyAndOrderFront(nil)
-                } else {
-                    openWindow(id: "workspace")
-                }
-            }.environment(sounds)
-        )
-        popover.contentSize = MenuBarWorkspaceView.panelSize
+        guard content == nil else { return }
+        content = MenuContent(workspace: workspace, tasks: tasks, preferences: preferences, gate: gate, sounds: sounds) { [weak self] in
+            self?.dismiss()
+            NSApp.activate()
+            if let window = NSApp.windows.first(where: { $0.title == "Keep" && $0.styleMask.contains(.titled) }) {
+                window.makeKeyAndOrderFront(nil)
+            } else {
+                openWindow(id: "workspace")
+            }
+        }
         observe(workspace, preferences)
     }
 
     private func observe(_ workspace: WorkspaceModel, _ preferences: AppPreferences) {
         withObservationTracking {
             guard preferences.menuBarEnabled else {
-                popover.performClose(nil)
+                dismiss()
                 if let item { NSStatusBar.system.removeStatusItem(item) }
                 item = nil
                 lastReadout = nil
                 return
             }
-            let appearance: NSAppearance? = switch preferences.appearance {
-            case .light: NSAppearance(named: .aqua)
-            case .dark: NSAppearance(named: .darkAqua)
-            case .system: nil
-            }
-            if popover.appearance != appearance { popover.appearance = appearance }
             if item == nil {
                 item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
                 item?.button?.target = self
@@ -62,19 +55,99 @@ final class MenuBarController: NSObject {
     }
 
     @objc private func toggle() {
-        guard let button = item?.button else { return }
-        if popover.isShown {
-            popover.performClose(nil)
-        } else {
-            // Let the status click and activation settle before the transient popover
-            // starts watching for outside clicks.
-            if !NSApp.isActive { NSApp.activate() }
-            DispatchQueue.main.async { [weak self, weak button] in
-                guard let self, let button, button === self.item?.button else { return }
-                self.popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-                self.popover.contentViewController?.view.window?.makeKeyAndOrderFront(nil)
-            }
+        if panel != nil { dismiss(); return }
+        guard var content, let button = item?.button, let window = button.window,
+              let screen = window.screen else { return }
+        let anchor = window.convertToScreen(button.convert(button.bounds, to: nil))
+        let width = MenuBarWorkspaceView.panelSize.width
+        let x = min(max(anchor.midX - width / 2, screen.frame.minX + 6), screen.frame.maxX - width - 6)
+        let height = min(MenuBarWorkspaceView.panelSize.height + 12, anchor.minY - screen.frame.minY - 6)
+        let frame = NSRect(x: x, y: anchor.minY - height, width: width, height: height)
+
+        // Stay in the clicked Space. Activating Keep here can switch to its workspace
+        // and dismiss a transient popover before it ever becomes visible.
+        let panel = StatusPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+                                backing: .buffered, defer: false)
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.level = .popUpMenu
+        panel.isFloatingPanel = true
+        panel.hidesOnDeactivate = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.onCancel = { [weak self] in self?.dismiss() }
+        content.height = height - 12
+        let shape = StatusShape(tip: anchor.midX - x)
+        panel.contentView = NSHostingView(rootView: content
+            .frame(width: width, height: height - 12)
+            .padding(.top, 12)
+            .background { StatusBackdrop().keepAppearance(content.preferences.appearance) }
+            .clipShape(shape)
+            .overlay { shape.stroke(.white.opacity(0.35), lineWidth: 1).allowsHitTesting(false) })
+        self.panel = panel
+        panel.orderFrontRegardless()
+        panel.makeKey()
+
+        let clicks: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        outsideClick = NSEvent.addGlobalMonitorForEvents(matching: clicks) { [weak self] _ in
+            self?.dismiss()
         }
+        localClick = NSEvent.addLocalMonitorForEvents(matching: clicks) { [weak self] event in
+            // Leave settings popovers, sheets and the status button's own toggle alone.
+            if let window = event.window, window.level == .normal, window.parent == nil,
+               window.sheetParent == nil, window !== self?.item?.button?.window {
+                self?.dismiss()
+            }
+            return event
+        }
+    }
+
+    private func dismiss() {
+        if let outsideClick { NSEvent.removeMonitor(outsideClick) }
+        if let localClick { NSEvent.removeMonitor(localClick) }
+        outsideClick = nil
+        localClick = nil
+        panel?.orderOut(nil)
+        panel = nil
+    }
+}
+
+private final class StatusPanel: NSPanel {
+    var onCancel: (() -> Void)?
+    override var canBecomeKey: Bool { true }
+    override func cancelOperation(_ sender: Any?) { onCancel?() }
+}
+
+private struct StatusShape: Shape {
+    let tip: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        let x = min(max(tip, 36), rect.width - 36)
+        var path = Path()
+        path.addRoundedRect(in: CGRect(x: 0, y: 12, width: rect.width, height: rect.height - 12),
+                            cornerSize: CGSize(width: 20, height: 20))
+        var arrow = Path()
+        arrow.move(to: CGPoint(x: x - 14, y: 13))
+        arrow.addLine(to: CGPoint(x: x - 2, y: 1))
+        arrow.addQuadCurve(to: CGPoint(x: x + 2, y: 1), control: CGPoint(x: x, y: -1))
+        arrow.addLine(to: CGPoint(x: x + 14, y: 13))
+        arrow.closeSubpath()
+        return path.union(arrow)
+    }
+}
+
+private struct StatusBackdrop: NSViewRepresentable {
+
+    func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = .popover
+        view.blendingMode = .behindWindow
+        view.state = .active
+        return view
+    }
+
+    func updateNSView(_ view: NSVisualEffectView, context: Context) {
+        view.appearance = NSAppearance(named: context.environment.colorScheme == .dark ? .darkAqua : .aqua)
     }
 }
 
@@ -83,10 +156,13 @@ private struct MenuContent: View {
     let tasks: DailyTaskStore
     let preferences: AppPreferences
     let gate: BackupRestoreGate?
+    var height: CGFloat = MenuBarWorkspaceView.panelSize.height
+    let sounds: TimerSoundPlayer?
     let onOpen: () -> Void
 
     var body: some View {
-        MenuBarWorkspaceView(workspace: workspace, tasks: tasks, preferences: preferences, onOpen: onOpen)
+        MenuBarWorkspaceView(workspace: workspace, tasks: tasks, preferences: preferences, height: height, onOpen: onOpen)
+            .environment(sounds)
             .id(gate?.generation)
             .disabled(gate?.isLocked == true)
     }

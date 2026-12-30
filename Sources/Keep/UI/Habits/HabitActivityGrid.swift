@@ -15,7 +15,7 @@ struct HabitActivityGrid: View {
     }
     private var calendar: Calendar { store.calendar }
     private var year: Int { calendar.component(.year, from: today) }
-    private var color: Color { KeepTheme.Focus.pine }
+    private var color: Color { FocusProject.Accent.habits.color }
 
     var body: some View {
         let snapshot = store.activity(today: today)
@@ -55,7 +55,10 @@ struct HabitActivityGrid: View {
         }
     }
     private func fill(_ count: Int, ink: Color) -> Color {
-        ActivityGridStyle.fill(level: count, ink: ink)
+        guard count > 0 else { return ActivityGridStyle.fill(level: 0, ink: ink) }
+        let intensity = Double(min(count, 4) - 1) / 3
+        return ink.mix(with: KeepTheme.Focus.pine, by: intensity)
+            .opacity(0.52 + 0.48 * intensity)
     }
     private func dailyTile(_ day: HabitActivitySnapshot.Day, size: CGFloat, ink: Color) -> some View {
         Button { onSelectDay(day.date) } label: {

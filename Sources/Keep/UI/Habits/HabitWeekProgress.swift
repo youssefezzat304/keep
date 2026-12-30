@@ -52,7 +52,14 @@ struct HabitWeekProgress: View {
                             }
                         }
                         .padding(.vertical, 10).padding(.horizontal, 8)
-                        .background { WorkspaceGlass(radius: 12, emphasized: selectedID == habit.id) }
+                        .background {
+                            WorkspaceGlass(radius: 12, emphasized: selectedID == habit.id)
+                            if selectedID == habit.id {
+                                RoundedRectangle(cornerRadius: 12)
+                                    .fill(LinearGradient(colors: [habit.icon.accent.color.opacity(0.16), .clear],
+                                                         startPoint: .leading, endPoint: .trailing))
+                            }
+                        }
                     }
                 }.padding(2).frame(minWidth: 480, maxWidth: .infinity)
             }
@@ -85,7 +92,7 @@ struct HabitWeekProgress: View {
             ZStack {
                 Circle().stroke(KeepTheme.Focus.secondary.opacity(0.25), lineWidth: 3)
                 Circle().trim(from: 0, to: total > 0 ? CGFloat(completed) / CGFloat(total) : 0)
-                    .stroke(HabitVisualStyle.ink(.teal, in: environment), style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
+                    .stroke(HabitVisualStyle.ink(.teal, in: environment).gradient, style: StrokeStyle(lineWidth: 3, lineCap: .round)).rotationEffect(.degrees(-90))
                 Text(total == 0 ? "—" : "\(completed)").font(.system(size: 9, weight: .medium))
             }.frame(width: 23, height: 23)
         }
@@ -114,8 +121,16 @@ struct HabitDayControl: View {
             else { onLogAmount(HabitLogSelection(habit: habit, dayID: dayID)) }
         } label: {
             ZStack {
-                Circle().fill(complete ? color : KeepTheme.surface)
-                    .overlay { Circle().strokeBorder(complete ? color : habit.isScheduled(on: dayID) ? color.opacity(0.65) : KeepTheme.controlBorder.opacity(0.6), lineWidth: 1.3) }
+                Circle().fill(KeepTheme.surface)
+                    .overlay {
+                        if complete {
+                            Circle().fill(LinearGradient(
+                                colors: [color.mix(with: KeepTheme.Focus.ink, by: 0.32), color],
+                                startPoint: .topLeading, endPoint: .bottomTrailing
+                            ))
+                        }
+                    }
+                    .overlay { Circle().strokeBorder(complete ? .clear : habit.isScheduled(on: dayID) ? color.opacity(0.65) : KeepTheme.controlBorder.opacity(0.6), lineWidth: 1.3) }
                 if complete && !showsDate {
                     Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold))
                 } else if showsDate {
@@ -124,7 +139,7 @@ struct HabitDayControl: View {
                 else if amount > 0 { Text("\(amount)").font(.system(size: 10, weight: .medium)).minimumScaleFactor(0.6).lineLimit(1) }
                 if !complete && amount > 0 {
                     Circle().trim(from: 0, to: min(1, CGFloat(amount) / CGFloat(habit.goal.target)))
-                        .stroke(color, lineWidth: 2).rotationEffect(.degrees(-90))
+                        .stroke(color.gradient, lineWidth: 2).rotationEffect(.degrees(-90))
                 }
                 if showsDate && complete {
                     Image(systemName: "checkmark").font(.system(size: 6, weight: .bold))

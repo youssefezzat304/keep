@@ -13,7 +13,7 @@ struct HabitDeletionDialog: View {
                 .font(.system(size: 15, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
             Text("This removes its check-ins, streaks and recurring task rows. This cannot be undone.")
-                .font(.system(size: 13)).foregroundStyle(KeepTheme.accentStrong)
+                .font(.system(size: 13)).foregroundStyle(KeepTheme.danger)
                 .fixedSize(horizontal: false, vertical: true)
             Text("Recorded focus time stays in Timesheet and Calendar. Running timers continue with the current task name.")
                 .font(.system(size: 13)).foregroundStyle(KeepTheme.secondaryInk)

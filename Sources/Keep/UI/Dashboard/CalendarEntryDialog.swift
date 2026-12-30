@@ -35,7 +35,7 @@ struct CalendarEntryDialog: View {
             }
             Text("HH:mm:ss · \(workspace.calendar.timeZone.identifier) · 24:00 ends at midnight")
                 .font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong).fixedSize(horizontal: false, vertical: true) }
+            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Button("Cancel") { dismiss() }.buttonStyle(KeepButtonStyle(emphasis: .quiet)).keyboardShortcut(.cancelAction)
                 Spacer()
@@ -95,7 +95,7 @@ struct CalendarEntryDialog: View {
                     }, onClose: { commitTaskSearch(); choosingTask = false; focused = .task })
                         .onDisappear { commitTaskSearch() }
                 }
-            if !validName { Text("Use 200 characters or fewer.").font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong) }
+            if !validName { Text("Use 200 characters or fewer.").font(.system(size: 12)).foregroundStyle(KeepTheme.danger) }
             if draft.reference != nil {
                 HStack {
                     Text("Linked to the selected task or habit").font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)

@@ -20,7 +20,7 @@ struct HabitStatisticsView: View {
                     VStack(alignment: .leading, spacing: 12) { heading(for: habit); actions(for: habit) }
                 }
                 if let targets = habit.weeklyTargets {
-                    WeeklyTargetsProgress(targets: targets, amount: Double(store.weeklyAmount(for: habit, today: today)), color: habit.icon.accent.calendarColors.edge) { amount in
+                    WeeklyTargetsProgress(targets: targets, amount: Double(store.weeklyAmount(for: habit, today: today)), color: habit.icon.ink(in: environment)) { amount in
                         habit.weeklyUnit == "minutes" ? TimesheetDuration.total(amount * 60) : "\(Int(amount)) \(habit.weeklyUnit)"
                     }
                 }

@@ -24,7 +24,7 @@ struct ProjectGoalsDialog: View {
             WeeklyTargetsFields(enabled: $enabled, goal: $goal, minimum: $minimum, unit: "hours", maximum: "168")
             Text("Progress uses your Timesheet totals, Monday to Sunday, including time corrections.")
                 .font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong).fixedSize(horizontal: false, vertical: true) }
+            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(KeepButtonStyle(emphasis: .quiet))
                 Spacer()

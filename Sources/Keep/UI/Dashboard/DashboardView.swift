@@ -117,7 +117,7 @@ struct DashboardView: View {
             } else {
                 shape.fill(.ultraThinMaterial)
                     .overlay(shape.fill(KeepTheme.Focus.canvas.opacity(0.35)))
-                    .overlay(shape.strokeBorder(.white.opacity(0.8), lineWidth: 1.5))
+                    .overlay(WorkspaceGlassBorder(shape: shape, solid: false))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
