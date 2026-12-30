@@ -34,6 +34,7 @@ struct WorkspaceGlassBorder: View {
 
 struct WorkspaceGlassButton: ButtonStyle {
     var primary = false
+    var primaryColor = KeepTheme.Focus.pine
     @Environment(\.isEnabled) private var enabled
     @State private var hovered = false
 
@@ -43,7 +44,7 @@ struct WorkspaceGlassButton: ButtonStyle {
             .foregroundStyle(primary ? KeepTheme.Focus.onPine : KeepTheme.Focus.ink)
             .padding(.horizontal, 12).frame(minHeight: 34)
             .background {
-                if primary { RoundedRectangle(cornerRadius: 9).fill(KeepTheme.Focus.pine) }
+                if primary { RoundedRectangle(cornerRadius: 9).fill(primaryColor) }
                 else { WorkspaceGlass(radius: 9, emphasized: hovered) }
             }
             .contentShape(Rectangle())

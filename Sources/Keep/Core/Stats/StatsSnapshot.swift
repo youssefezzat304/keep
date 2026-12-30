@@ -55,12 +55,6 @@ nonisolated struct StatsRange: Equatable, Sendable {
     /// Exclusive civil-day boundary.
     let end: Date
     func endDay(calendar: Calendar) -> Date { calendar.date(byAdding: .day, value: -1, to: end) ?? start }
-    func title(calendar: Calendar) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = calendar; formatter.timeZone = calendar.timeZone; formatter.locale = calendar.locale
-        formatter.dateFormat = "d MMM yyyy"
-        return "\(formatter.string(from: start)) – \(formatter.string(from: endDay(calendar: calendar)))"
-    }
 }
 
 /// Sendable values deliberately separate background calculations from observable store ownership.

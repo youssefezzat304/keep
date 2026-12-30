@@ -156,20 +156,19 @@ struct StatsView: View {
         }.padding(4).background { WorkspaceGlass(radius: 18) }
     }
     private var dateNavigation: some View {
-        HStack(spacing: 6) {
-            Button { model.query.move(-1, now: .now, calendar: calendar) } label: { Image(systemName: "chevron.left") }
-                .accessibilityLabel("Previous period")
-            Button { showsDates = true } label: { Text(range.title(calendar: calendar)).font(.system(size: 12)).lineLimit(1) }
-                .accessibilityLabel("Choose custom dates, \(range.title(calendar: calendar))")
-            Button { model.query.move(1, now: .now, calendar: calendar) } label: { Image(systemName: "chevron.right") }
-                .accessibilityLabel("Next period")
-                .disabled(!canMoveForward)
-            if model.query.anchor != nil || model.query.period == .custom {
-                Button { model.query.anchor = nil; model.query.period = .week } label: { Image(systemName: "arrow.uturn.backward") }
-                    .accessibilityLabel("Return to this week").help("This week")
-            }
-        }.buttonStyle(WorkspaceGlassButton()).fixedSize(horizontal: true, vertical: false)
+        let dates = range
+        return DateRangeNavigation(
+            start: dates.start, endDay: dates.endDay(calendar: calendar), calendar: calendar,
+            unit: "period", pickerLabel: "Choose custom dates", canMoveForward: canMoveForward,
+            move: { model.query.move($0, now: .now, calendar: calendar) },
+            chooseDates: { showsDates = true },
+            returnToThisWeek: model.query.anchor != nil || model.query.period == .custom ? {
+                model.query.anchor = nil
+                model.query.period = .week
+            } : nil
+        )
     }
+
     private var canMoveForward: Bool {
         var next = model.query
         next.move(1, now: .now, calendar: calendar)

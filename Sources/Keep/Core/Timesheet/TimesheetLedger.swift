@@ -366,8 +366,6 @@ nonisolated struct TimesheetDay: Identifiable {
 
 nonisolated struct TimesheetWeek {
     let days: [TimesheetDay]
-    let range: String
-    let number: String
     var dayIDs: [String] { days.map(\.id) }
 
     init(containing date: Date, calendar: Calendar = .autoupdatingCurrent) {
@@ -379,16 +377,6 @@ nonisolated struct TimesheetWeek {
             guard let date = calendar.date(byAdding: .day, value: index, to: monday) else { return nil }
             return TimesheetDay(date: date, id: Self.dayID(for: date, calendar: calendar), label: labels[index], number: String(format: "%02d", calendar.component(.day, from: date)), isWeekend: index >= 5)
         }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.calendar = calendar
-        formatter.timeZone = calendar.timeZone
-        formatter.dateFormat = "d MMM"
-        let end = days.last?.date ?? monday
-        range = "\(formatter.string(from: monday)) – \(formatter.string(from: end)), \(calendar.component(.year, from: end))"
-        var iso = Calendar(identifier: .iso8601)
-        iso.timeZone = calendar.timeZone
-        number = "W\(iso.component(.weekOfYear, from: monday))"
     }
 
     static func dayID(for date: Date, calendar: Calendar) -> String {

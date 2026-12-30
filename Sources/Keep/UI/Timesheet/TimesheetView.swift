@@ -28,15 +28,6 @@ struct TimesheetView: View {
                 .background(KeepTheme.Focus.canvas, in: RoundedRectangle(cornerRadius: 10))
                 .accessibilityElement(children: .contain)
             }
-
-            HStack(spacing: 6) {
-                Image(systemName: "clock")
-                    .accessibilityHidden(true)
-                Text("Click any time to edit its Calendar blocks")
-                Spacer()
-            }
-            .font(.system(size: 11))
-            .foregroundStyle(KeepTheme.Focus.secondary)
         }
         .foregroundStyle(KeepTheme.Focus.ink)
     }

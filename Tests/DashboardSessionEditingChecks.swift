@@ -60,29 +60,41 @@ import SwiftUI
         func dayProjection() -> TimesheetDayProjection { .init(projectID: project.id, dayID: dayID, index: workspace.readIndex) }
         func checkAgreement() {
             let daily = dayProjection(), weekly = WeeklyProjection(days: [dayID], index: workspace.readIndex)
-            expect(daily.blocks.map(\.id) == weekly.calendarBlocksByDay[dayID, default: []].filter { $0.project.id == project.id }.map(\.id), "Timesheet and Calendar expose identical project blocks")
+            expect(daily.sessions == weekly.calendarBlocksByDay[dayID, default: []].filter { $0.project.id == project.id }.flatMap(\.sessions), "Timesheet includes entries from every Calendar block for the project")
             expect(daily.total == weekly.seconds(projectID: project.id, dayID: dayID), "Editor day total matches the Timesheet cell")
         }
         checkAgreement()
-        expect(dayProjection().blocks.count == 2 && dayProjection().blocks.first?.sessions.count == 2, "Another project interrupts the run before filtering")
+        expect(dayProjection().sessions.map(\.title) == ["Research", "Review notes", "Writing"], "Entries stay chronological across an intervening project")
+        let original = dayProjection().sessions
+        expect(original.count == 3 && dayProjection().timeline == [
+            .entry(1, original[0]), .idle(600), .entry(2, original[1]),
+            .project(other, 1800), .entry(3, original[2])
+        ], "Timeline numbers only this project and separates idle time from work on another project")
+        let alternate = TimesheetDayProjection(projectID: other.id, dayID: dayID, index: workspace.readIndex)
+        expect(alternate.timeline.count == 1 && alternate.total == 1800, "Other project slot excludes work before and after its single entry")
         expect(dayProjection().recorded == 4800 && dayProjection().adjustment == 600, "Untimed adjustment is shown separately without inventing timestamps")
-        guard let first = dayProjection().blocks.first?.sessions.first else { throw CocoaError(.coderInvalidValue) }
+        guard let first = dayProjection().sessions.first else { throw CocoaError(.coderInvalidValue) }
         try workspace.editSession(id: first.id, end: first.end.addingTimeInterval(-600), at: clock, date: now)
         checkAgreement()
         expect(dayProjection().recorded == 4200 && dayProjection().total == 4800 && dayProjection().adjustment == 600, "Shared session editing updates both views while preserving untimed corrections")
-        guard let last = dayProjection().blocks.last?.sessions.first else { throw CocoaError(.coderInvalidValue) }
+        guard let last = dayProjection().sessions.last else { throw CocoaError(.coderInvalidValue) }
         try workspace.deleteSession(id: last.id, at: clock, date: now)
         checkAgreement()
-        expect(dayProjection().blocks.count == 1 && dayProjection().adjustment == 600, "Shared deletion removes the same block from both views")
+        expect(dayProjection().sessions.count == 2 && dayProjection().adjustment == 600, "Shared deletion removes the same block from both views")
         let draft = CalendarEntryDraft(projectID: project.id, task: "Added from Timesheet", date: yesterday, startTime: "11:00", endTime: "11:15")
         _ = try workspace.addCalendarEntry(draft, at: clock, now: now)
         checkAgreement()
+        let edited = dayProjection().sessions
+        expect(edited.count == 3 && dayProjection().timeline == [
+            .entry(1, edited[0]), .idle(1200), .entry(2, edited[1]),
+            .project(other, 1800), .idle(1800), .entry(3, edited[2])
+        ], "Edits refresh gaps and a partly recorded interval only shows its uncovered portion as idle")
         expect(dayProjection().adjustment == 600, "Added timestamped entries preserve older corrections")
         let reloaded = WorkspaceModel(persistence: persistence, calendar: calendar, date: now)
         expect(TimesheetDayProjection(projectID: project.id, dayID: dayID, index: reloaded.readIndex).total == dayProjection().total, "Session edits persist across reload")
         reloaded.shutdown()
         let empty = TimesheetDayProjection(projectID: project.id, dayID: "2026-10-20", index: workspace.readIndex)
-        expect(empty.blocks.isEmpty && empty.total == 0 && empty.adjustment == 0, "An empty day has no invented blocks or adjustments")
+        expect(empty.timeline.isEmpty && empty.isEmpty && empty.total == 0 && empty.adjustment == 0, "An empty day has no invented entries or adjustments")
         let negative = WorkspaceModel(ledger: ledger, calendar: calendar, date: now)
         negative.edit(seconds: 3600, project: project, dayID: dayID, at: clock, date: now)
         expect(TimesheetDayProjection(projectID: project.id, dayID: dayID, index: negative.readIndex).adjustment == -1200, "Earlier negative corrections remain visible and intact")
@@ -107,8 +119,8 @@ import SwiftUI
                     try await render(DashboardView(workspace: workspace, initialPage: page).padding(24).background(KeepTheme.paper).keepAppearance(appearance), size: size, url: output.appendingPathComponent("\(page)-\(label)-\(appearance.rawValue).png"))
                 }
             }
-            try await render(TimesheetDaySessions(workspace: workspace, project: project, day: day).keepAppearance(appearance), size: NSSize(width: 460, height: 540), url: output.appendingPathComponent("blocks-\(appearance.rawValue).png"))
-            try await render(TimesheetDaySessions(workspace: workspace, project: project, day: empty).keepAppearance(appearance), size: NSSize(width: 460, height: 300), url: output.appendingPathComponent("empty-\(appearance.rawValue).png"))
+            try await render(TimesheetDaySessions(workspace: workspace, project: project, day: day).background(KeepTheme.paper).keepAppearance(appearance), size: NSSize(width: 460, height: 540), url: output.appendingPathComponent("entries-\(appearance.rawValue).png"))
+            try await render(TimesheetDaySessions(workspace: workspace, project: project, day: empty).background(KeepTheme.paper).keepAppearance(appearance), size: NSSize(width: 460, height: 300), url: output.appendingPathComponent("empty-\(appearance.rawValue).png"))
             try await render(ActiveTargetHeader(editor: editor, workspace: workspace, presentation: .menuBar).padding(20).frame(width: 380, height: 680).background(KeepTheme.paper).keepAppearance(appearance), size: NSSize(width: 380, height: 680), url: output.appendingPathComponent("picker-\(appearance.rawValue).png"))
             try await render(MenuBarWorkspaceView(workspace: workspace, tasks: DailyTaskStore(), preferences: { let p = AppPreferences(); p.appearance = appearance; return p }()), size: NSSize(width: 380, height: 680), url: output.appendingPathComponent("menu-\(appearance.rawValue).png"))
         }

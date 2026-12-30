@@ -5,14 +5,21 @@ struct TimesheetTimeCell: View {
     let workspace: WorkspaceModel
     let project: FocusProject
     let day: TimesheetDay
-    let color: Color
+    @Environment(\.colorScheme) private var scheme
     let canEdit: Bool
-    @State private var isEditing = false
+    private enum Destination: String, Identifiable {
+        case entries, add
+        var id: String { rawValue }
+    }
+    @State private var destination: Destination?
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        Button { isEditing = true } label: {
+        Button {
+            let daily = TimesheetDayProjection(projectID: project.id, dayID: day.id, index: workspace.readIndex)
+            destination = daily.isEmpty && workspace.canAddEntry(to: project, on: day) ? .add : .entries
+        } label: {
             Text(TimesheetDuration.gridValue(seconds))
                 .font(.system(size: 15))
                 .monospacedDigit()
@@ -21,10 +28,10 @@ struct TimesheetTimeCell: View {
                 .foregroundStyle(seconds > 0 ? KeepTheme.Focus.ink : KeepTheme.Focus.secondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 40).contentShape(Rectangle())
-                .background(isHovered ? color.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                .background(isHovered ? Color.white.opacity(scheme == .dark ? 0.14 : 0.9) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(isFocused || isEditing ? KeepTheme.Focus.pine : isHovered ? KeepTheme.Focus.secondary : .clear, lineWidth: isFocused || isEditing ? 2 : 1)
+                        .strokeBorder(isFocused || destination != nil ? KeepTheme.Focus.pine : isHovered ? KeepTheme.Focus.secondary : .clear, lineWidth: isFocused || destination != nil ? 2 : 1)
                 }
         }
         .buttonStyle(.plain)
@@ -33,9 +40,14 @@ struct TimesheetTimeCell: View {
         .disabled(!canEdit)
         .accessibilityLabel("Edit \(project.name), \(day.label) \(day.number)")
         .accessibilityValue(seconds > 0 ? TimesheetDuration.clock(seconds) : "No time recorded")
-        .help("View and edit the recorded Calendar blocks for this day")
-        .sheet(isPresented: $isEditing) {
-            TimesheetDaySessions(workspace: workspace, project: project, day: day)
+        .help("View or add time entries for this day")
+        .sheet(item: $destination) { selected in
+            switch selected {
+            case .entries:
+                TimesheetDaySessions(workspace: workspace, project: project, day: day)
+            case .add:
+                CalendarEntryDialog(workspace: workspace, initialDate: day.date, initialProjectID: project.id)
+            }
         }
     }
 }

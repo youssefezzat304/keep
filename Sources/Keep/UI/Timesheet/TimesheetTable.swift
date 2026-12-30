@@ -44,7 +44,7 @@ struct TimesheetTable: View {
             .scrollIndicators(.visible)
         }
         .frame(height: headerHeight + rowHeight * CGFloat(projects.count) + totalHeight + CGFloat(projects.count + 1) + (projects.isEmpty ? 130 : 0))
-        .accessibilityLabel("Weekly timesheet. Click a time to edit its recorded Calendar blocks. Scroll horizontally for all seven days on smaller windows.")
+        .accessibilityLabel("Weekly timesheet. Choose a time to view or add entries. Scroll horizontally for all seven days on smaller windows.")
     }
 
     private func header(dayWidth: CGFloat) -> some View {
@@ -78,7 +78,6 @@ struct TimesheetTable: View {
                     workspace: workspace,
                     project: project,
                     day: day,
-                    color: project.accentColor,
                     canEdit: workspace.canTrack
                 )
                 .frame(width: dayWidth - 4)

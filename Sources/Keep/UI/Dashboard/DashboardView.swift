@@ -14,6 +14,7 @@ struct DashboardView: View {
     private var page: DashboardPage { preferences?.dashboardPage ?? localPage }
     @FocusState private var focusedPage: DashboardPage?
     @State private var weekOffset = 0
+    @State private var showsWeekPicker = false
     @State private var showsProjectCreation = false
     @State private var showsProjectPicker = false
     @State private var showsEntryCreation = false
@@ -130,11 +131,7 @@ struct DashboardView: View {
         }
         .sheet(isPresented: $showsEntryCreation) {
             CalendarEntryDialog(workspace: workspace, initialDate: week.days.contains(where: { workspace.calendar.isDate($0.date, inSameDayAs: workspace.today) }) ? workspace.today : min(week.days.first?.date ?? workspace.today, workspace.today)) { entry in
-                let targetWeek = TimesheetWeek(containing: entry.start, calendar: workspace.calendar)
-                let currentWeek = TimesheetWeek(containing: workspace.today, calendar: workspace.calendar)
-                if let current = currentWeek.days.first?.date, let target = targetWeek.days.first?.date {
-                    weekOffset = (workspace.calendar.dateComponents([.day], from: current, to: target).day ?? 0) / 7
-                }
+                showWeek(containing: entry.start)
             }
         }
         .task(id: isVisible) { refresh() }
@@ -238,21 +235,29 @@ struct DashboardView: View {
     }
 
     private var weekPicker: some View {
-        HStack(spacing: 10) {
-            weekArrow("chevron.left", label: "Previous week", offset: -1)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(week.range).font(.system(size: 16, weight: .medium))
-                Text(week.number).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
+        let days = week.days
+        let start = days.first?.date ?? workspace.today
+        return DateRangeNavigation(
+            start: start, endDay: days.last?.date ?? start, calendar: workspace.calendar,
+            unit: "week", pickerLabel: "Choose a week", canMoveForward: weekOffset < 0,
+            move: { weekOffset += $0 },
+            chooseDates: { showsWeekPicker = true },
+            returnToThisWeek: weekOffset == 0 ? nil : { weekOffset = 0 }
+        )
+        .popover(isPresented: $showsWeekPicker) {
+            TaskDatePicker(date: weekOffset == 0 ? workspace.today : start, calendar: workspace.calendar,
+                           confirmationTitle: "Show week", latestDate: workspace.today) { date in
+                showWeek(containing: date)
+                showsWeekPicker = false
             }
-            weekArrow("chevron.right", label: "Next week", offset: 1)
-            Button { weekOffset = 0 } label: {
-                Text("Today").padding(.horizontal, 10).padding(.vertical, 5).contentShape(Rectangle())
-            }
-                .buttonStyle(.plain)
-                .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(KeepTheme.Focus.secondary).allowsHitTesting(false) }
-                .accessibilityLabel("This week").help("Return to this week")
         }
-        .fixedSize()
+    }
+
+    private func showWeek(containing date: Date) {
+        let calendar = workspace.calendar
+        guard let current = TimesheetWeek(containing: workspace.today, calendar: calendar).days.first?.date,
+              let target = TimesheetWeek(containing: date, calendar: calendar).days.first?.date else { return }
+        weekOffset = (calendar.dateComponents([.day], from: current, to: target).day ?? 0) / 7
     }
 
     private var weekSummary: some View {
@@ -273,14 +278,6 @@ struct DashboardView: View {
     private func refresh() {
         guard isVisible else { return }
         model.refresh(week: week, index: workspace.readIndex, calendar: workspace.calendar)
-    }
-
-    private func weekArrow(_ symbol: String, label: String, offset: Int) -> some View {
-        Button { weekOffset += offset } label: {
-            Image(systemName: symbol).font(.system(size: 14, weight: .medium)).frame(width: 24, height: 32)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label).help(label)
     }
 }
 
