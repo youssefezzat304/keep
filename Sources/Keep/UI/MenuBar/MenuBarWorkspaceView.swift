@@ -93,7 +93,7 @@ struct MenuBarWorkspaceView: View {
     private func taskRow(_ task: FocusTask, day: String) -> some View {
         let reference: TaskReference = task.habitID.map { .habit(id: $0) } ?? .task(id: task.id, dayID: day)
         let active = workspace.taskReference == reference
-        let flow = preferences.showFlowTimer && (!preferences.showPomodoroTimer || preferences.menuBarTimer == .flow)
+        let flow = workspace.visiblePrimaryTimer(preferences) == .flow
         return HStack(spacing: 10) {
             Button {
                 toggleCompletion(for: task, on: day)

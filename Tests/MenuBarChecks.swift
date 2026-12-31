@@ -133,6 +133,13 @@ import SwiftUI
         saved.menuBarEnabled = false
         saved.menuBarTimer = .none
         expect(workspace.pomodoro.phase(at: later) == .running && workspace.flow.phase(at: later) == .running, "Hiding the menu or its timer never stops either timer")
+        workspace.swapPrimaryTimer()
+        expect(workspace.primaryTimer == .flow && workspace.bothTimersRunning(at: later), "Swapping keeps both timers running")
+        workspace.stop(.flow, at: later, date: date.addingTimeInterval(3))
+        expect(workspace.primaryTimer == .pomodoro, "The remaining running timer becomes primary")
+        workspace.swapPrimaryTimer()
+        workspace.synchronize(at: later, date: date.addingTimeInterval(3))
+        expect(workspace.primaryTimer == .flow, "A refresh preserves a manual choice")
         workspace.shutdown(at: later, date: date.addingTimeInterval(3))
         // Native MenuBarExtra first asks for a minimum size. A flexible scroll
         // fallback used to accept that zero-height proposal and render a sliver.
@@ -146,6 +153,8 @@ import SwiftUI
                 for _ in 0..<12 {
                     _ = panelTasks.add("A longer task that wraps onto another line inside the compact panel", on: day)
                 }
+                panelWorkspace.play(.flow)
+                expect(panelWorkspace.visiblePrimaryTimer(panelPreferences) == .flow, "Flow becomes primary without a Focus window")
                 panelWorkspace.startBothTimers()
             }
             for appearance in [AppAppearance.light, .dark] {

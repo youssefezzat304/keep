@@ -7,6 +7,23 @@ final class WorkspaceModel {
     enum TaskTimers: CaseIterable { case focus, flow, both }
     private(set) var pomodoro = FocusTimer(mode: .pomodoro)
     private(set) var flow = FocusTimer(mode: .flow)
+    private(set) var primaryTimer: FocusTimer.Mode = .pomodoro
+    private(set) var soleRunningTimer: FocusTimer.Mode?
+
+    func swapPrimaryTimer() {
+        primaryTimer = primaryTimer == .pomodoro ? .flow : .pomodoro
+    }
+
+    // Follow running-state changes once, so ticks and reopening the menu preserve a manual swap.
+    private func updatePrimaryTimer(at instant: ContinuousClock.Instant) {
+        let focusRunning = pomodoro.phase(at: instant) == .running
+        let flowRunning = flow.phase(at: instant) == .running
+        let running: FocusTimer.Mode? = focusRunning == flowRunning ? nil : focusRunning ? .pomodoro : .flow
+        guard running != soleRunningTimer else { return }
+        soleRunningTimer = running
+        if let running { primaryTimer = running }
+    }
+
     private(set) var selectedProject: FocusProject? = FocusProject.defaults.first
     private(set) var taskName = ""
     private(set) var taskReference: TaskReference?
@@ -48,6 +65,7 @@ final class WorkspaceModel {
         readIndex.rebuild(ledger)
         pomodoroCompletion = nil
         pomodoro = FocusTimer(mode: .pomodoro); flow = FocusTimer(mode: .flow)
+        soleRunningTimer = nil
         pomodoro.configure(value.pomodoroSettings ?? .defaults)
         selectedProject = nil; taskName = ""; taskReference = nil; lastTimesheetRemoval = nil
         habitNameExtension = nil
@@ -621,6 +639,7 @@ final class WorkspaceModel {
         }
         checkpoint = instant
         checkpointDate = date
+        updatePrimaryTimer(at: instant)
         updateRecordingContext(at: instant)
         publishChanges(live: true)
         if completion?.interval == .focus { save(at: instant); return }
@@ -688,6 +707,7 @@ final class WorkspaceModel {
         if let notice = pomodoroCompletion, !notice.isCurrent(timer: pomodoro, at: instant) {
             pomodoroCompletion = nil
         }
+        updatePrimaryTimer(at: instant)
         updateRecordingContext(at: instant)
         publishChanges()
         guard canTrack, ledgerDirty, let persistence else { return }

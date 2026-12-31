@@ -5,11 +5,12 @@ struct PomodoroTimerPanel: View {
     var beforeAction: () -> Void = {}
 
     var showsDigits = false
+    var compact = false
 
     var body: some View {
         VStack(spacing: 12) {
             FocusTimerCard(
-                timer: workspace.pomodoro,
+                timer: workspace.pomodoro, compact: compact,
                 showsDigits: showsDigits, canPlay: workspace.canTrack,
                 flowOverrides: workspace.flow.phase() == .running,
                 onPlay: { beforeAction(); workspace.play(.pomodoro) },
