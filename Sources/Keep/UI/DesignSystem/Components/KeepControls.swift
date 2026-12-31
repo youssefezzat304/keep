@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Shared glass controls, with native button/menu behavior and visible keyboard focus.
 struct KeepButtonStyle: ButtonStyle {
-    enum Emphasis { case primary, secondary, quiet, plain, selected, informational, success }
+    enum Emphasis { case primary, secondary, quiet, plain, selected }
     var emphasis: Emphasis = .secondary
     var cornerRadius: CGFloat = 9
     var animatesFeedback = true
@@ -21,10 +21,6 @@ struct KeepButtonStyle: ButtonStyle {
                 switch emphasis {
                 case .primary:
                     shape.fill(KeepTheme.Focus.pine)
-                case .informational:
-                    shape.fill(KeepTheme.mistBlue)
-                case .success:
-                    shape.fill(KeepTheme.sage)
                 case .secondary, .selected:
                     GlassControlSurface(radius: cornerRadius, raised: hovered || emphasis == .selected)
                 case .plain:
@@ -49,8 +45,6 @@ struct KeepButtonStyle: ButtonStyle {
     private var ink: Color {
         switch emphasis {
         case .primary: KeepTheme.Focus.onPine
-        case .informational: KeepTheme.informationInk
-        case .success: KeepTheme.sageInk
         case .selected: KeepTheme.Focus.pine
         case .secondary, .quiet, .plain: KeepTheme.Focus.ink
         }

@@ -2,14 +2,12 @@ import SwiftUI
 
 struct RemoveRowButton: View {
     let label: String
-    var destructive = false
     var subtle = false
     let action: () -> Void
     @State private var hovered = false
     @FocusState private var focused: Bool
 
     private var ink: Color {
-        if destructive { return KeepTheme.danger }
         if subtle { return KeepTheme.Focus.secondary }
         return hovered ? KeepTheme.danger : KeepTheme.mutedInk
     }

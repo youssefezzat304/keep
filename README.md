@@ -1,209 +1,157 @@
 <p align="center">
-  <img src="docs/assets/readme/keep-icon.png" width="112" height="112" alt="Keep’s terracotta leaf icon">
+  <img src="docs/assets/readme/keep-icon.png" width="96" height="96" alt="Keep app icon">
 </p>
 
 <h1 align="center">Keep</h1>
 
 <p align="center">
-  A little space to focus. One thing at a time.<br>
-  Timers, tasks, music, and a clearer view of your week. Built for Mac. Every feature is free.
+  A native Mac app that turns focus sessions into a weekly timesheet.<br>
+  Plan your day, track time by project, and see how your habits are going.
 </p>
 
 <p align="center">
-  <a href="#everything-it-does">Features</a> ·
-  <a href="#install">Install</a> ·
-  <a href="#private-by-default">Privacy</a> ·
-  <a href="#build-it-yourself">Build</a> ·
-  <a href="#documentation">Documentation</a> ·
+  <strong>macOS 15+</strong> · SwiftUI · Free and open source · No account required
+</p>
+
+<p align="center">
+  <a href="#get-keep">Get Keep</a> ·
+  <a href="#focus">Focus</a> ·
+  <a href="#dashboard">Dashboard</a> ·
+  <a href="#habits">Habits</a> ·
+  <a href="#stats">Stats</a> ·
+  <a href="#your-data">Your data</a> ·
   <a href="https://github.com/youssefezzat304/keep/issues">Feedback</a>
 </p>
 
-<p align="center">
-  <a href="#what-you-need"><img src="https://img.shields.io/badge/macOS-15%2B-33302B" alt="Requires macOS 15 or newer"></a>
-  <img src="https://img.shields.io/badge/built_with-SwiftUI-A14B32" alt="Built with SwiftUI">
-  <img src="https://img.shields.io/badge/every_feature-free-52725D" alt="Every Keep feature is free">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/focus-dark.webp">
+  <img src="docs/assets/readme/focus-light.webp" alt="A Pomodoro running for Refine the map legend in Atlas Studio, alongside today's tasks, time estimates, and scheduled habits">
+</picture>
 
-Keep brings your current project, focus timers, daily tasks, and music into one native macOS workspace. Start a structured Pomodoro or an open-ended Flow session, then see where your time went in the Dashboard. Build habits, set goals, and take your records with you when you need them.
+<p align="center"><sub>All screenshots use sample projects, tasks, and habits from the same workspace.</sub></p>
 
-<p align="center">
-  <img src="docs/assets/readme/focus-light.png" width="840" alt="Keep Focus workspace with Pomodoro and Flow timers, an active project, music controls, and daily tasks">
-</p>
+## Focus
 
-<p align="center"><sub>App screenshots show example projects and activity.</sub></p>
+Pick a project and start a timer, or start directly from a task in **Today**. Give a task a time estimate and Keep shows how much time you’ve spent on it alongside the plan.
 
-## Everything it does
+- **Pomodoro** counts down a focus interval and gives you short and long breaks.
+- **Flow** counts up for as long as you want to work.
+- **Start both** when you want break reminders and an open-ended record of your time. While Flow runs, it handles recording so the same minute only counts once. Pomodoro breaks add no time of their own.
 
-### Make room for focus
+Use the **menu bar** to switch projects, control either timer, or check off tasks while you work in another app. Swap the main timer in Focus or the menu bar and both views update together.
 
-- **Pomodoro and Flow.** Use a countdown with short and long breaks, or a timer without a time limit. Pause, resume, and reset each independently.
-- **Projects and tasks.** Choose what you’re working on, pin frequent tasks, and record time against a project. Both timers can run together without counting the same time twice.
-- **Daily intentions.** Keep dated task lists, check things off, and start a timer directly from today’s tasks. Scheduled habits appear here too.
+Choose a light or dark appearance, follow your Mac’s system setting, or personalize Focus with your own images and MP4 wallpapers.
 
-### See your week in the Dashboard
-
-- **Timesheet.** Review daily and weekly project totals, browse past weeks, and edit time when you need to make a correction.
-- **Calendar.** See recorded timer sessions laid out across the week. Inspect a session, adjust its times, or remove it.
-- **Projects.** Organize your work with named, color-coded projects and weekly targets.
+<details>
+<summary>See the menu bar controls</summary>
 
 <p align="center">
-  <img src="docs/assets/readme/timesheet-light.png" width="410" alt="Dashboard Timesheet showing daily project totals and an editable weekly time grid">
-  <img src="docs/assets/readme/calendar-light.png" width="410" alt="Dashboard Calendar showing recorded focus sessions in a weekly view">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/menu-dark.webp">
+    <img src="docs/assets/readme/menu-light.webp" width="340" alt="Keep menu bar panel with the current task, Pomodoro and Flow controls, timer swap button, and today's checklist">
+  </picture>
 </p>
 
-### Build habits and work toward goals
+</details>
 
-- **Habit tracker.** Choose the weekdays that matter, track check-ins, minutes, or repetitions, and see your activity throughout the year.
-- **Goals.** Set an overall weekly focus goal, project time targets, and daily or weekly habit targets. Follow your progress as you work.
-- **Stats.** Explore focus time, completed Pomodoros, streaks, task and habit activity, and how your time is divided. Filter by project, task, or date range and compare periods.
+## Dashboard
+
+**Timesheet** groups recorded time by project and day. Select a cell to see the individual sessions behind its total, correct a time, or add an entry you missed.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/timesheet-dark.webp">
+  <img src="docs/assets/readme/timesheet-light.webp" alt="Weekly timesheet with 18 hours and 16 minutes across Atlas Studio, Field notes, German, and Reading">
+</picture>
+
+### Where did Tuesday morning go?
+
+The first Atlas Studio session started at 08:30 and the last ended at 12:45. Only **2 h 50 min** went to Atlas Studio. The timeline shows the three sessions, a 25-minute German session, and the gaps between them. Select a number to edit that entry or the green dot to open German for the same day.
 
 <p align="center">
-  <img src="docs/assets/readme/habits-light.png" width="410" alt="Habit tracker with a yearly activity grid, weekly check-ins, and habit goal progress">
-  <img src="docs/assets/readme/stats-light.png" width="410" alt="Stats showing focus activity, recorded time, completed Pomodoros, and project filters">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/timeline-dark.webp">
+    <img src="docs/assets/readme/timeline-light.webp" width="460" alt="Tuesday's Atlas Studio timeline with Route filters, Map labels, and Legend layout separated by breaks and German practice">
+  </picture>
 </p>
 
-### Find your soundtrack, then settle into Zen
+**Calendar** places the same sessions on a weekly grid. Select a block to review or edit the recorded time. In **Projects**, choose colors, set weekly time goals, and optionally enter hourly rates for cost estimates in Stats.
 
-- **Music player.** Listen to lo-fi and ambient selections through Audius, save public artists and playlists, or browse and control your library in the Mac’s Music app.
-- **Zen mode.** Fill the screen with your own image or MP4 wallpapers, with small timer and music controls close at hand. Choose wallpaper rotation or stay with one scene.
-- **Your atmosphere.** Switch between Light, Dark, and System appearance and adjust the frosted music controls to suit your wallpaper.
+<details>
+<summary>See the week in Calendar</summary>
 
-Keep’s music controls are free. Content available through the Mac’s Music app depends on your library and any subscription required by that service.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/calendar-dark.webp">
+  <img src="docs/assets/readme/calendar-light.webp" alt="Weekly calendar with color-coded sessions and a German practice block between Tuesday's Atlas Studio blocks">
+</picture>
+
+</details>
+
+## Habits
+
+Choose which days a habit appears in Today. Use a simple check-in, track minutes, or count repetitions. Set a weekly goal and a minimum separately. Here, three morning walks meet the minimum, with two more to reach the goal.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/habits-dark.webp">
+  <img src="docs/assets/readme/habits-light.webp" alt="Habit activity over the year, the current week's check-ins, and a monthly calendar and streak for Morning walk">
+</picture>
+
+## Stats
+
+Compare focus time with the previous period, see which projects took the most time, and check progress toward weekly goals. Explore a week, month, year, or custom range. Choose a project to narrow the results to specific tasks.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/stats-dark.webp">
+  <img src="docs/assets/readme/stats-light.webp" alt="Stats showing 73% of the weekly focus goal, daily project totals, a breakdown by project, and a year of focus activity">
+</picture>
+
+## Your data
+
+Keep saves projects, sessions, tasks, habits, and preferences locally on your Mac. Timers and tracking work offline. Release builds use [Sparkle](https://sparkle-project.org/) to check for updates.
+
+Open **Settings → Data & Backups** to export your records.
+
+| Purpose | Format |
+| --- | --- |
+| Open Calendar sessions, Timesheet totals, or task estimates in a spreadsheet | CSV |
+| Review several Stats reports together | ZIP of CSV files |
+| Move your records to another Mac | **Export all** creates a `.keepdata` archive. App settings stay on this Mac. |
+
+You can import a `.keepdata` archive or a `.keepbackup` file, select all records or a date range, and review conflicts before applying changes.
+
+<details>
+<summary>See the export options</summary>
 
 <p align="center">
-  <img src="docs/assets/readme/zen.png" width="840" alt="Keep Zen mode with a cozy autumn wallpaper, discreet music controls, and both timers">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme/exports-dark.webp">
+    <img src="docs/assets/readme/exports-light.webp" width="660" alt="Calendar CSV export filtered to December 28–31 for all projects">
+  </picture>
 </p>
 
-### Stay close to your work and keep your records
+</details>
 
-- **Menu bar.** Reach your timers, today’s tasks, active project, and music without returning to the main window. Enable Start on login if you want Keep ready each morning.
-- **Exports.** Save Calendar sessions or Timesheet totals as CSV, or export a ZIP of Stats CSV reports. Choose your date range and project before saving.
-- **Free features.** Timers, Dashboard, habits, goals, Stats, music controls, Zen, and exports are all included, with no Keep subscription or paid tier.
+## Get Keep
 
-<p align="center">
-  <img src="docs/assets/readme/menu-light.png" width="250" alt="Keep menu bar panel with timer controls, today’s tasks, and music playback">
-</p>
+Keep runs on **macOS 15 Sequoia or later**. Check [GitHub Releases](https://github.com/youssefezzat304/keep/releases) for packaged builds.
 
-<p align="center">
-  <img src="docs/assets/readme/exports-light.png" width="720" alt="Export settings with Calendar data, date-range and project selectors, and a CSV export button">
-</p>
+### Build from source
 
-## Install
-
-The first public release is being prepared. Check [GitHub Releases](https://github.com/youssefezzat304/keep/releases) for availability; there is no published installer yet.
-
-For now, [build Keep locally](#build-it-yourself). DMG downloads and Homebrew installation instructions will be added when those distribution channels are ready.
-
-## Uninstall
-
-Quit Keep, then move the app from Applications to the Trash. This removes the application; saved local history and preferences are retained.
-
-## Private by default
-
-Your projects, recorded sessions, tasks, habits, and preferences are saved locally on your Mac. Keep does not require a Keep account, and its core focus and tracking features work offline.
-
-Music streaming and software-update checks use network connections. The Mac Music integration requests Automation access, and personal wallpapers use read-only access to a folder you select. Export files are written to a location you choose.
-
-See the [architecture and capability notes](docs/architecture.md#7-build-configuration-and-capabilities) for implementation details. Optional iCloud backup behavior and remaining distribution checks are covered in the [architecture notes](docs/architecture.md#optional-icloud-backup).
-
-## What you need
-
-- A Mac running **macOS 15 Sequoia or newer**.
-- An internet connection for Audius streaming and software updates.
-- The Mac’s Music app and Automation permission if you use its library integration.
-
-### Build it yourself
-
-Install full Xcode with a macOS SDK compatible with the project. See the [build workflow](docs/architecture.md#8-development-and-verification) for the verified toolchain and available checks.
+The current Xcode project is version **0.1.0**. Building requires full Xcode and Python 3. The Debug build has been verified with Xcode 27.
 
 ```sh
 git clone https://github.com/youssefezzat304/keep.git
 cd keep
-open keep.xcodeproj
+Tools/build.sh --run
 ```
 
-Choose the **keep** scheme in Xcode and run the app. For an unsigned compilation check from the repository root:
+The script builds and launches a Debug copy with ad hoc signing. No Apple signing certificate is required. **This copy uses your usual Keep data.** To build without launching, run `Tools/build.sh` alone.
 
-```sh
-xcodebuild -project keep.xcodeproj -scheme keep -configuration Debug \
-  -destination 'platform=macOS' -derivedDataPath /tmp/keep-derived-data \
-  CODE_SIGNING_ALLOWED=NO build
-python3 Tools/run-app-checks.py UpdaterChecks
-```
+### Development
 
-For a repeatable ad-hoc-signed build without an Apple certificate:
+Open `keep.xcodeproj` and select the **keep** scheme to work in Xcode. For an example of running an isolated check from the repository root, use `Tools/build.sh --check MenuBarChecks`. More checks live in [Tests](Tests).
 
-```sh
-Tools/build.sh --check UpdaterChecks
-Tools/build.sh --configuration Release --ad-hoc
-Tools/package-release.sh --tag v1.0.0
-```
-
-Use the version configured in Xcode for the tag. The scripts prepare a DMG,
-signed Sparkle appcast, and checksums under `dist/`; they do not publish a release.
-Run either with `--help` for options, including custom build/output paths.
-
-An unsigned local build checks compilation. Release signing, notarization, and real update installation require separate verification.
-
-<details>
-<summary>Project layout</summary>
-
-```text
-Sources/Keep/
-  App/          App assembly, shell and lifecycle
-  Core/         Value types, timer rules and aggregation
-  Services/     Shared stores, persistence and native integrations
-  UI/           Feature views, presentation models and DesignSystem
-  Support/      Preview fixtures
-Resources/      Assets, Info.plist, entitlements and third-party notices
-Configuration/ Public update configuration
-Tests/          Standalone checks
-Tools/          Development tools
-docs/           Architecture, decisions and visual style
-website/        Independent Next.js product website
-keep.xcodeproj/ Xcode project and keep scheme
-```
-
-Keep remains one native application module. The website is separate from the app’s bundled resources.
-
-</details>
-
-### Run the website locally
-
-Use Node.js 22.12 or newer:
-
-```sh
-cd website
-npm ci
-npm run dev
-```
-
-Open <http://127.0.0.1:3000>. See the [website guide](website/README.md) for screenshot capture, checks, and static hosting.
-
-## When something misbehaves
-
-Report a bug in [GitHub Issues](https://github.com/youssefezzat304/keep/issues), including your macOS version, Keep version, what you expected, and the steps to reproduce it. Please remove personal task names and other private information from attached screenshots or logs.
-
-## Documentation
-
-- [Architecture](docs/architecture.md) — source boundaries, implemented behavior, capabilities, and build checks.
-- [Decisions](docs/decisions.md) — current state, durable decisions, and unresolved questions.
-- [Visual style](docs/style.md) — Keep’s palette, typography, and native UI conventions.
-- [Website](website/README.md) — local development, app captures, and hosting.
-
-## Community
-
-Bug reports, feature ideas, and pull requests are welcome through [GitHub](https://github.com/youssefezzat304/keep). Read the [project guidance](AGENTS.md) and architecture notes before making a substantial change.
-
-## Acknowledgements
-
-- [Sparkle](https://sparkle-project.org/) powers macOS software updates. Its bundled license is in [third-party notices](Resources/ThirdPartyNotices/Sparkle.txt).
-- [Audius](https://audius.co/) provides public music discovery and streaming.
+See the [project guidance](AGENTS.md) for contributions and the [website guide](website/README.md) for the separate product site. When [reporting a bug](https://github.com/youssefezzat304/keep/issues), include your macOS and Keep versions and steps to reproduce it. Remove personal details from screenshots and logs.
 
 ## License
 
-Keep is licensed under the [MIT License](LICENSE.md), copyright © 2026 Youssef Abdelrahim. Third-party components retain their respective licenses.
-
-<p align="center">
-  <sub>Made by <a href="https://github.com/youssefezzat304">Youssef</a></sub>
-</p>
+[MIT](LICENSE.md) · [Sparkle license and notices](Resources/ThirdPartyNotices/Sparkle.txt)

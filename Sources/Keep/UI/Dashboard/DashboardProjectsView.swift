@@ -32,18 +32,7 @@ struct DashboardProjectsView: View {
                                 Text(project.name).font(.system(size: 16, weight: .medium))
                                     .lineLimit(1).help(project.name)
                                 Spacer(minLength: 12)
-                                Button { goalProject = project } label: { Label(workspace.projectTargets[project.id] == nil ? "Set goals" : "Goals", systemImage: "target") }
-                                    .buttonStyle(KeepButtonStyle(emphasis: workspace.projectTargets[project.id] == nil ? .informational : .success)).disabled(!workspace.canTrack)
-                                    .accessibilityLabel("Weekly targets for \(project.name)")
-                                Button { editing = project } label: { Image(systemName: "pencil") }
-                                    .buttonStyle(KeepButtonStyle(emphasis: .quiet))
-                                    .accessibilityLabel("Edit project: \(project.name)")
-                                    .help("Edit project")
-                                    .disabled(!workspace.canTrack)
-                                if !project.isHabitsProject {
-                                    RemoveRowButton(label: "Delete project: \(project.name)", destructive: true) { deletion = project }
-                                        .disabled(!workspace.canTrack)
-                                }
+                                projectActions(for: project)
                             }
                             .padding(.horizontal, 20).frame(height: 64)
                             separator
@@ -64,6 +53,41 @@ struct DashboardProjectsView: View {
         .sheet(item: $deletion) { project in
             ProjectDeletionDialog(project: project, canDelete: workspace.canTrack) { workspace.deleteProject(project) }
         }
+    }
+
+    private func projectActions(for project: FocusProject) -> some View {
+        let hasGoals = workspace.projectTargets[project.id] != nil
+        return HStack(spacing: 8) {
+            Button { goalProject = project } label: {
+                Label {
+                    Text(hasGoals ? "Goals" : "Set goals")
+                } icon: {
+                    Image(systemName: "target")
+                        .foregroundStyle(hasGoals ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary)
+                }
+                .frame(width: 86)
+            }
+            .accessibilityLabel("Weekly targets for \(project.name)")
+
+            Button { editing = project } label: {
+                Image(systemName: "pencil").frame(width: 10)
+            }
+            .accessibilityLabel("Edit project: \(project.name)")
+            .help("Edit project")
+
+            if !project.isHabitsProject {
+                Button { deletion = project } label: {
+                    Image(systemName: "trash").foregroundStyle(KeepTheme.danger).frame(width: 10)
+                }
+                .accessibilityLabel("Delete project: \(project.name)")
+                .help("Delete project")
+            } else {
+                Color.clear.frame(width: 34, height: 34).accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(WorkspaceGlassButton())
+        .fixedSize()
+        .disabled(!workspace.canTrack)
     }
 
     private var separator: some View { Divider().allowsHitTesting(false) }
