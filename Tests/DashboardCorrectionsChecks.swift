@@ -78,7 +78,7 @@ import SwiftUI
         let a = session("a", project, 600, 620), b = session("b", project, 630, 660, title: "Review")
         let grouped = CalendarProjectBlock.grouping([b, a])
         expect(grouped.count == 1 && grouped[0].sessions.map(\.id) == ["a", "b"], "Consecutive same-project sessions share one block in chronological order")
-        expect(grouped[0].gaps == [620..<630] && grouped[0].seconds == 3000, "Only the actual ten-minute gap is shaded; it never counts as focus")
+        expect(grouped[0].gaps == [620..<630] && grouped[0].seconds == 3000, "The ten-minute gap is excluded from recorded focus time")
         expect(grouped[0].titles == ["Work", "Review"], "Grouping preserves different task titles")
         let touching = CalendarProjectBlock.grouping([a, session("touching", project, 620, 640)])
         expect(touching[0].gaps.isEmpty, "Touching entries form a continuous block")
@@ -122,8 +122,13 @@ import SwiftUI
                     try await render(root, size: size, to: output.appendingPathComponent("\(page.rawValue)-\(label)-\(appearance.rawValue).png"))
                 }
             }
-            let group = CalendarProjectBlock.grouping(visual.ledger.sessions)[0]
-            try await render(CalendarBlockEntries(block: group, workspace: visual, onSelect: { _ in }).keepAppearance(appearance), size: NSSize(width: 500, height: 520), to: output.appendingPathComponent("entries-\(appearance.rawValue).png"))
+            let week = TimesheetWeek(containing: visualDate, calendar: calendar)
+            guard let selectedDay = week.days.first(where: { calendar.isDate($0.date, inSameDayAs: visualDate) }) else {
+                throw CocoaError(.coderInvalidValue)
+            }
+            let timeline = TimesheetDaySessions(workspace: visual, project: project, day: selectedDay)
+            try await render(timeline.keepAppearance(appearance), size: NSSize(width: 500, height: 560),
+                             to: output.appendingPathComponent("entries-\(appearance.rawValue).png"))
         }
         print("Rendered \(renders) native dashboard and grouped-entry layouts in \(output.path)")
         if ProcessInfo.processInfo.environment["KEEP_DASHBOARD_CORRECTIONS_INTERACTIVE"] == "1" {

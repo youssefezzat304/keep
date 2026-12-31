@@ -10,8 +10,15 @@ struct DashboardCalendarView: View {
     let hourHeight: CGFloat
     @State private var selection: Selection?
     private enum Selection: Identifiable {
-        case session(RecordedSession), block(CalendarProjectBlock)
-        var id: String { switch self { case .session(let value): "session/" + value.id; case .block(let value): "block/" + value.id } }
+        case session(RecordedSession)
+        case timeline(FocusProject, TimesheetDay)
+
+        var id: String {
+            switch self {
+            case .session(let session): "session/" + session.id
+            case .timeline(let project, let day): "timeline/\(project.id)/\(day.id)"
+            }
+        }
     }
     private let gutter: CGFloat = 62
 
@@ -70,7 +77,8 @@ struct DashboardCalendarView: View {
         .sheet(item: $selection) { selected in
             switch selected {
             case .session(let session): CalendarSessionDetail(workspace: workspace, selectedSession: session)
-            case .block(let block): CalendarBlockEntries(block: block, workspace: workspace) { selection = .session($0) }
+            case .timeline(let project, let day):
+                TimesheetDaySessions(workspace: workspace, project: project, day: day)
             }
         }
     }
@@ -132,9 +140,9 @@ struct DashboardCalendarView: View {
                     let block = placement.block
                     Button {
                         if block.sessions.count == 1, let session = block.sessions.first { selection = .session(session) }
-                        else { selection = .block(block) }
+                        else { selection = .timeline(block.project, week.days[dayIndex]) }
                     } label: {
-                        CalendarProjectBlockView(block: block, hourHeight: hourHeight, visibleHeight: placement.visibleHeight)
+                        CalendarProjectBlockView(block: block, hourHeight: hourHeight, top: placement.top, visibleHeight: placement.visibleHeight)
                             .frame(width: columnWidth - 10, height: placement.height)
                     }
                     .buttonStyle(CalendarBlockStyle())
@@ -151,7 +159,7 @@ struct DashboardCalendarView: View {
 
     private func blockHelp(_ block: CalendarProjectBlock) -> String {
         let action = block.sessions.count == 1 ? "Edit or delete this recorded session" :
-            "Choose a recorded entry to edit or delete. Shaded gaps contain no recorded time."
+            "Open this project’s timeline for the day"
         return "\(block.project.name) · \(block.titles.joined(separator: ", "))\n\(block.startTime) – \(block.endTime) · \(TimesheetDuration.clock(block.seconds))\n\(action)"
     }
 }
@@ -161,9 +169,10 @@ private struct CalendarBlockStyle: ButtonStyle {
     @Environment(\.isFocused) private var focused
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? KeepTheme.Focus.pine : hovered ? KeepTheme.Focus.secondary : .clear, lineWidth: 2) }
+            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(focused ? KeepTheme.Focus.pine : hovered ? KeepTheme.Focus.ink.opacity(0.36) : .clear, lineWidth: focused ? 2 : 1) }
             .opacity(configuration.isPressed ? 0.75 : 1)
             .onHover { hovered = $0 }
+            .keepMotion(KeepMotion.hover, value: hovered)
     }
 }
 
