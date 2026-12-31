@@ -85,7 +85,7 @@ struct MenuBarWorkspaceView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .clipShape(RoundedRectangle(cornerRadius: 15))
-            .background { WorkspaceGlass(radius: 15, tintOpacity: 0.4) }
+            .background { WorkspaceGlass(radius: 15, tintOpacity: 0.14) }
             .accessibilityLabel("Today’s tasks")
         }
     }

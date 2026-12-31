@@ -85,7 +85,7 @@ final class MenuBarController: NSObject {
         panel.contentView = NSHostingView(rootView: content
             .frame(width: width, height: height - 12)
             .padding(.top, 12)
-            .background { StatusBackdrop().keepAppearance(content.preferences.appearance) }
+            .background { StatusBackdrop(shape: shape).keepAppearance(content.preferences.appearance) }
             .clipShape(shape)
             .overlay { shape.stroke(.white.opacity(0.35), lineWidth: 1).allowsHitTesting(false) })
         self.panel = panel
@@ -143,17 +143,38 @@ private struct StatusShape: Shape {
     }
 }
 
-private struct StatusBackdrop: NSViewRepresentable {
+private struct StatusBackdrop: View {
+    let shape: StatusShape
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        if reduceTransparency || contrast == .increased {
+            shape.fill(KeepTheme.Focus.canvas)
+        } else {
+            // Sample the desktop through the transparent panel, even with no SwiftUI content behind it.
+            StatusWindowBlur()
+                .overlay {
+                    if #available(macOS 26, *) {
+                        Color.clear.glassEffect(.clear, in: shape)
+                    }
+                }
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+private struct StatusWindowBlur: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
-        view.material = .popover
         view.blendingMode = .behindWindow
         view.state = .active
         return view
     }
 
     func updateNSView(_ view: NSVisualEffectView, context: Context) {
+        view.material = context.environment.colorScheme == .dark ? .hudWindow : .menu
         view.appearance = NSAppearance(named: context.environment.colorScheme == .dark ? .darkAqua : .aqua)
     }
 }

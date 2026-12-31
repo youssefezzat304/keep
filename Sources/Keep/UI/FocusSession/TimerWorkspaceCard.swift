@@ -46,7 +46,7 @@ struct TimerControlsCard: View {
         .padding(.horizontal, 18)
         .padding(.vertical, inMenu ? 13 : 16)
         .frame(width: inMenu ? 348 : 324)
-        .background { WorkspaceGlass(radius: 26, tintOpacity: 0.32) }
+        .background { WorkspaceGlass(radius: 26, tintOpacity: inMenu ? 0.14 : 0.32) }
         .background {
             if !inMenu { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(.thinMaterial) }
         }
