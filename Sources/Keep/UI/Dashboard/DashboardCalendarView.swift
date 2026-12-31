@@ -200,51 +200,45 @@ struct CalendarSessionDetail: View {
     private var validTaskName: Bool { taskName.trimmingCharacters(in: .whitespacesAndNewlines).count <= 200 }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Label(session.source.title.uppercased(), systemImage: "clock")
-                .font(.system(size: 10, weight: .medium)).tracking(1).foregroundStyle(KeepTheme.accentStrong)
-            Text(session.title).font(KeepTheme.headingFont(size: 27)).lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true).help(session.title)
-            Label(session.project.name, systemImage: "folder")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(session.project.labelColor(in: environment))
-            Text(session.start, format: Date.FormatStyle(date: .complete, time: .omitted, calendar: calendar, timeZone: calendar.timeZone))
-                .font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Task name").font(.system(size: 12, weight: .medium))
-                TextField("Unnamed task", text: $taskName).modifier(KeepInputStyle())
-                    .accessibilityLabel("Session task name").onSubmit(save)
-                Text(validTaskName ? "Changes this entry only. Leave blank for an unnamed task." : "Use 200 characters or fewer for the task name.")
-                    .font(.system(size: 12)).foregroundStyle(validTaskName ? KeepTheme.mutedInk : KeepTheme.danger)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            HStack(spacing: 14) {
-                timeField("Start", value: $startTime)
-                timeField("End", value: $endTime)
-            }
+        let accent = session.project.labelColor(in: environment)
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Duration")
+                Text("Edit entry").font(.system(size: 24, weight: .semibold))
                 Spacer()
-                Text(TimesheetDuration.clock(editedEnd?.timeIntervalSince(editedStart ?? session.start) ?? session.seconds))
-                    .monospacedDigit()
-            }.font(.system(size: 13))
-            Text("HH:mm:ss · \(session.timeZoneID) · 24:00 ends at midnight")
-                .font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
+                Label(session.source.title, systemImage: "clock").foregroundStyle(KeepTheme.Focus.secondary)
+            }
+            VStack(spacing: 8) {
+                Label(session.project.name, systemImage: "folder").lineLimit(1)
+                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(accent)
+                TextField("Unnamed task", text: $taskName).textFieldStyle(.plain)
+                    .font(.system(size: 20, weight: .semibold)).multilineTextAlignment(.center)
+                    .accessibilityLabel("Session task name").onSubmit(save)
+                    .help("Changes this entry only. Leave blank for an unnamed task.")
+                if !validTaskName { Text("Use 200 characters or fewer.").foregroundStyle(KeepTheme.danger) }
+            }.frame(maxWidth: .infinity)
+            Divider()
+            HStack {
+                Image(systemName: "calendar").foregroundStyle(accent)
+                Text(session.start, format: Date.FormatStyle(date: .complete, time: .omitted, calendar: calendar, timeZone: calendar.timeZone))
+                Spacer()
+            }.padding(.horizontal, 12).frame(height: 36).background { GlassControlSurface() }
+            EntryTimeFields(context: session, accent: accent, start: $startTime, end: $endTime,
+                            invalidDuration: $invalidDuration, submit: save)
+            Divider()
             if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Button(role: .destructive) { confirmingDelete = true } label: {
                     Text("Delete…").foregroundStyle(KeepTheme.danger)
                 }
-                    .buttonStyle(KeepButtonStyle(emphasis: .quiet)).disabled(!workspace.canTrack)
+                    .buttonStyle(WorkspaceGlassButton()).disabled(!workspace.canTrack)
                 Spacer()
-                Button("Cancel") { dismiss() }.buttonStyle(KeepButtonStyle(emphasis: .quiet)).keyboardShortcut(.cancelAction)
+                Button("Cancel") { dismiss() }.buttonStyle(WorkspaceGlassButton()).keyboardShortcut(.cancelAction)
                 Button(hasChanges ? "Save" : "Done") { save() }
-                    .buttonStyle(KeepButtonStyle(emphasis: .primary)).keyboardShortcut(.defaultAction)
-                    .disabled(!workspace.canTrack || !validTaskName)
+                    .buttonStyle(WorkspaceGlassButton(primary: true, primaryColor: accent)).keyboardShortcut(.defaultAction)
+                    .disabled(!workspace.canTrack || !validTaskName || invalidDuration)
             }
         }
-        .padding(28).frame(width: 420)
-        .background(KeepTheme.surface).foregroundStyle(KeepTheme.ink)
+        .padding(26).frame(width: 500).tint(accent).workspacePresentation()
         .environment(\.calendar, calendar).environment(\.timeZone, calendar.timeZone)
         .sheet(isPresented: $confirmingDelete, onDismiss: {
             if workspace.readIndex.sessions[selectedSession.id] == nil { dismiss() }
@@ -256,16 +250,10 @@ struct CalendarSessionDetail: View {
     }
 
     @Environment(\.self) private var environment
-    private func timeField(_ title: String, value: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(title).font(.system(size: 12, weight: .medium))
-            TextField("HH:mm:ss", text: value).modifier(KeepInputStyle()).monospacedDigit()
-                .accessibilityLabel("Session \(title.lowercased()) time").onSubmit(save)
-        }
-    }
+    @State private var invalidDuration = false
 
     private func save() {
-        guard workspace.canTrack, validTaskName else { return }
+        guard workspace.canTrack, validTaskName, !invalidDuration else { return }
         guard hasChanges else { dismiss(); return }
         guard let editedStart, let editedEnd else {
             error = "Enter valid times as HH:mm or HH:mm:ss for this day."

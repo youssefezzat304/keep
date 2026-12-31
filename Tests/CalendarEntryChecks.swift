@@ -28,6 +28,12 @@ import SwiftUI
         let workspace = WorkspaceModel(ledger: ledger, persistence: persistence, calendar: calendar, date: now, tasks: tasks)
         defer { workspace.shutdown() }
         let original = workspace.ledger.sessions[0]
+        expect(original.endTime(startTime: "09:00", duration: "1h 30m") == "10:30", "Duration sets end time")
+        expect(original.endTime(startTime: "09:00:15", duration: "00:20:30") == "09:20:45", "Duration preserves seconds")
+        expect(original.endTime(startTime: "23:00", duration: "60") == "24:00", "Minutes can end at midnight")
+        for input in ["0", "1h 90m", "-10", "61m", "bad"] {
+            expect(original.endTime(startTime: "23:00", duration: input) == nil, "Reject invalid or overnight durations")
+        }
         try workspace.editSession(id: original.id, start: original.start, end: original.end, task: "  Read chapter two \n", at: clock, date: now)
         let renamed = workspace.ledger.sessions[0]
         expect(renamed.task == "Read chapter two", "Calendar names trim whitespace")

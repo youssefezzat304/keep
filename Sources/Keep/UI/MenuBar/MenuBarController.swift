@@ -37,8 +37,12 @@ final class MenuBarController: NSObject {
             }
             if item == nil {
                 item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-                item?.button?.target = self
-                item?.button?.action = #selector(toggle)
+                if #available(macOS 27, *) {
+                    item?.expandedInterfaceDelegate = self
+                } else {
+                    item?.button?.target = self
+                    item?.button?.action = #selector(toggle)
+                }
                 item?.button?.setAccessibilityLabel("Keep")
             }
             let readout = MenuBarLabel(workspace: workspace, timer: preferences.menuBarTimer,
@@ -60,9 +64,16 @@ final class MenuBarController: NSObject {
     }
 
     @objc private func toggle() {
-        if panel != nil { dismiss(); return }
+        if panel != nil { dismiss() } else { showPanel() }
+    }
+
+    private func showPanel() {
+        guard panel == nil else { return }
         guard var content, let anchor = buttonFrameOnScreen,
-              let screen = item?.button?.window?.screen else { return }
+              let screen = item?.button?.window?.screen else {
+            dismiss()
+            return
+        }
         let width = MenuBarWorkspaceView.panelSize.width
         let x = min(max(anchor.midX - width / 2, screen.frame.minX + 6), screen.frame.maxX - width - 6)
         let height = min(MenuBarWorkspaceView.panelSize.height + 12, anchor.minY - screen.frame.minY - 6)
@@ -110,12 +121,31 @@ final class MenuBarController: NSObject {
     }
 
     private func dismiss() {
+        closePanel()
+        if #available(macOS 27, *) { item?.expandedInterfaceSession?.cancel() }
+    }
+
+    private func closePanel() {
         if let outsideClick { NSEvent.removeMonitor(outsideClick) }
         if let localClick { NSEvent.removeMonitor(localClick) }
         outsideClick = nil
         localClick = nil
         panel?.orderOut(nil)
         panel = nil
+    }
+}
+
+// Tell AppKit the custom panel is part of menu tracking, including in auto-hidden menu bars.
+@available(macOS 27, *)
+extension MenuBarController: NSStatusItemExpandedInterfaceDelegate {
+    func statusItem(_ statusItem: NSStatusItem, didBegin session: NSStatusItemExpandedInterfaceSession) {
+        guard statusItem === item else { session.cancel(); return }
+        showPanel()
+    }
+
+    func statusItemDidEndExpandedInterfaceSession(_ statusItem: NSStatusItem, animated: Bool) {
+        guard statusItem === item else { return }
+        closePanel()
     }
 }
 

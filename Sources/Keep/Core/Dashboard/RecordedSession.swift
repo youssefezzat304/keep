@@ -97,3 +97,28 @@ enum SessionEditError: LocalizedError {
         }
     }
 }
+
+extension RecordedSession {
+    /// Resolve elapsed time in the recorded zone, including civil days with a clock change.
+    func endTime(startTime: String, duration: String) -> String? {
+        let text = duration.lowercased().filter { !$0.isWhitespace }
+        let seconds: Int
+        if let match = text.wholeMatch(of: #/([0-9]{1,2}):([0-5][0-9]):([0-5][0-9])/#),
+           let h = Int(match.1), let m = Int(match.2), let s = Int(match.3) {
+            seconds = h * 3600 + m * 60 + s
+        } else if let match = text.wholeMatch(of: #/(?:([0-9]{1,2})h)?(?:([0-9]{1,4})m?)?/#) {
+            let hours = match.1.flatMap { Int($0) } ?? 0
+            let minutes = match.2.flatMap { Int($0) } ?? 0
+            guard match.1 == nil || minutes < 60 else { return nil }
+            seconds = hours * 3600 + minutes * 60
+        } else { return nil }
+        guard seconds > 0, let from = date(for: startTime, isEnd: false),
+              let day = localCalendar.dateInterval(of: .day, for: from) else { return nil }
+        let to = from.addingTimeInterval(Double(seconds))
+        guard to <= day.end else { return nil }
+        if to == day.end { return "24:00" }
+        let value = time(to)
+        guard let resolved = date(for: value, isEnd: true), abs(resolved.timeIntervalSince(to)) < 1 else { return nil }
+        return value.hasSuffix(":00") ? String(value.dropLast(3)) : value
+    }
+}

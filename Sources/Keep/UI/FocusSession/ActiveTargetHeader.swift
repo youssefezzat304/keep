@@ -62,7 +62,7 @@ struct ActiveTargetHeader: View {
     private var targetField: some View {
         VStack(spacing: expanded == nil ? 14 : 6) {
             if expanded == .project {
-                InlineProjectPicker(workspace: workspace, onCancel: cancel, onCreate: {
+                InlineProjectPicker(workspace: workspace, selectedID: selectedProject?.id, onSelect: { workspace.selectProject($0) }, onCancel: cancel, onCreate: {
                     cancel()
                     showsProjectCreation = true
                 })
@@ -95,8 +95,6 @@ struct ActiveTargetHeader: View {
                 Image(systemName: "folder").foregroundStyle(projectColor)
                 Text(selectedProject?.name ?? "No project").lineLimit(1)
                     .contentTransition(.opacity)
-                Image(systemName: "chevron.right").font(.caption)
-                    .rotationEffect(.degrees(expanded == .project ? 90 : 0))
             }
             .font(.system(size: 16, weight: .medium))
             .padding(6)
@@ -134,15 +132,17 @@ struct ActiveTargetHeader: View {
     }
 }
 
-private struct InlineProjectPicker: View {
+struct InlineProjectPicker: View {
     let workspace: WorkspaceModel
+    let selectedID: String?
+    let onSelect: (FocusProject?) -> Void
     let onCancel: () -> Void
-    let onCreate: () -> Void
+    var onCreate: (() -> Void)? = nil
     @State private var search = ""
     @Environment(\.self) private var environment
 
     private func choose(_ project: FocusProject?) {
-        workspace.selectProject(project)
+        onSelect(project)
         onCancel()
     }
 
@@ -158,7 +158,7 @@ private struct InlineProjectPicker: View {
                        }, cancel: onCancel) { highlight in
             ForEach(options.indices, id: \.self) { index in
                 let project = options[index]
-                let selected = project?.id == workspace.selectedProject?.id
+                let selected = project?.id == selectedID
                 Button { choose(project) } label: {
                     HStack {
                         Image(systemName: "folder")
@@ -175,13 +175,15 @@ private struct InlineProjectPicker: View {
                 .id(index)
             }
             if options.isEmpty { Text("No projects found").padding(8) }
-            Divider()
-            Button(action: onCreate) {
-                Label(workspace.canCreateProject ? "Create a new project" : "Project limit reached", systemImage: "plus")
-                    .foregroundStyle(KeepTheme.Focus.pine).padding(8)
+            if let onCreate {
+                Divider()
+                Button(action: onCreate) {
+                    Label(workspace.canCreateProject ? "Create a new project" : "Project limit reached", systemImage: "plus")
+                        .foregroundStyle(KeepTheme.Focus.pine).padding(8)
+                }
+                .buttonStyle(.plain)
+                .disabled(!workspace.canCreateProject)
             }
-            .buttonStyle(.plain)
-            .disabled(!workspace.canCreateProject)
         }
     }
 }

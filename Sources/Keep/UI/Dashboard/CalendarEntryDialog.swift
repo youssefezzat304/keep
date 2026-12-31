@@ -5,10 +5,11 @@ struct CalendarEntryDialog: View {
     let onAdded: (RecordedSession) -> Void
     @State private var draft: CalendarEntryDraft
     @State private var error: String?
-    @State private var choosingProject = false
+    @State private var invalidDuration = false
     @State private var choosingDate = false
-    @State private var choosingTask = false
+
     @State private var taskSearchName = ""
+    @State private var expanded: Field?
     @FocusState private var focused: Field?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.self) private var environment
@@ -22,101 +23,97 @@ struct CalendarEntryDialog: View {
     private var validName: Bool { draft.task.trimmingCharacters(in: .whitespacesAndNewlines).count <= 200 }
     private var project: FocusProject { workspace.projects.first { $0.id == draft.projectID } ?? .unassigned }
     private var suggestions: [CalendarEntryTaskSuggestion] { workspace.entryTaskSuggestions(on: draft.date, projectID: draft.projectID) }
+    private var accent: Color { project.labelColor(in: environment) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("Add an entry").font(KeepTheme.headingFont(size: 27))
-            Text("A little time you’ve already spent.").font(.system(size: 13)).foregroundStyle(KeepTheme.mutedInk)
-            projectSelection
-            taskSelection
-            dateSelection
-            HStack(spacing: 14) {
-                timeField("Start", value: $draft.startTime)
-                timeField("End", value: $draft.endTime)
-            }
-            Text("HH:mm:ss · \(workspace.calendar.timeZone.identifier) · 24:00 ends at midnight")
-                .font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk).fixedSize(horizontal: false, vertical: true)
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
-            HStack {
-                Button("Cancel") { dismiss() }.buttonStyle(KeepButtonStyle(emphasis: .quiet)).keyboardShortcut(.cancelAction)
-                Spacer()
-                Button("Add entry", action: add).buttonStyle(KeepButtonStyle(emphasis: .primary)).keyboardShortcut(.defaultAction)
-                    .disabled(!workspace.canTrack || !validName)
-            }
-        }.padding(28).frame(width: 420).background(KeepTheme.surface).foregroundStyle(KeepTheme.ink).tint(KeepTheme.accentStrong)
-            .environment(\.calendar, workspace.calendar).environment(\.timeZone, workspace.calendar.timeZone)
-            .onChange(of: draft.task) { _, name in
-                if let reference = draft.reference, !suggestions.contains(where: { $0.reference == reference && $0.title == name }) { draft.reference = nil }
-            }
-            .onChange(of: draft.date) { draft.reference = nil; error = nil }
-    }
-    private var projectSelection: some View {
-        Button { choosingProject = true } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "folder.fill").font(.system(size: 21)).foregroundStyle(project.labelColor(in: environment))
-                    .frame(width: 46, height: 46).background(project.accentColor.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("WORKING ON").font(.system(size: 9, weight: .medium)).tracking(1.5).foregroundStyle(KeepTheme.mutedInk)
-                    Text(project.name).font(.system(size: 13, weight: .medium)).foregroundStyle(project.labelColor(in: environment)).lineLimit(1)
-                    Text(project.category).font(.system(size: 14, weight: .medium)).foregroundStyle(KeepTheme.ink).lineLimit(1)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Add entry").font(.system(size: 24, weight: .semibold))
+            VStack(spacing: 5) {
+                if expanded == .project {
+                    InlineProjectPicker(workspace: workspace, selectedID: draft.projectID, onSelect: { selected in
+                        draft.projectID = selected?.id ?? FocusProject.unassigned.id
+                    }, onCancel: { expanded = nil; focused = .project })
+                    .frame(height: 170)
+                } else {
+                    Button { expanded = .project } label: {
+                        Label(project.name, systemImage: "folder").lineLimit(1)
+                            .font(.system(size: 16, weight: .semibold)).foregroundStyle(accent).padding(6)
+                    }
+                    .buttonStyle(SuggestionRowStyle()).focused($focused, equals: .project)
+                    .accessibilityLabel("Entry project").accessibilityValue(project.name).help("Choose a project")
                 }
-                Spacer(minLength: 0)
-            }.padding(14).frame(maxWidth: .infinity, alignment: .leading).background(KeepTheme.surface, in: RoundedRectangle(cornerRadius: 14))
-                .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(focused == .project ? KeepTheme.focusRing : KeepTheme.border, lineWidth: focused == .project ? 2 : 1).allowsHitTesting(false) }
-        }.buttonStyle(.plain).focused($focused, equals: .project)
-            .accessibilityLabel("Entry project").accessibilityValue(project.name).help("Choose a project")
-            .popover(isPresented: $choosingProject) {
-                ProjectPicker(projects: workspace.projects, selectedProject: project.id == FocusProject.unassigned.id ? nil : project, showsCreation: false) { selected in
-                    draft.projectID = selected?.id ?? FocusProject.unassigned.id
-                    choosingProject = false; focused = .project
-                }.onExitCommand { choosingProject = false }
-            }
-    }
-    private var taskSelection: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("Task name").font(.system(size: 12, weight: .medium))
-            Button { taskSearchName = draft.task; choosingTask = true } label: {
-                HStack {
-                    Text(draft.task.isEmpty ? "Search or name a task" : draft.task)
-                        .font(.system(size: 13)).foregroundStyle(draft.task.isEmpty ? KeepTheme.mutedInk : KeepTheme.ink).lineLimit(1)
-                    Spacer(minLength: 8)
-                    Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
-                }.padding(.horizontal, 12).frame(minHeight: 36).background(KeepTheme.paper, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focused == .task ? KeepTheme.focusRing : KeepTheme.border, lineWidth: focused == .task ? 2 : 1).allowsHitTesting(false) }
-            }.buttonStyle(.plain).focused($focused, equals: .task)
-                .accessibilityLabel("Entry task name").accessibilityValue(draft.task.isEmpty ? "Unnamed task" : draft.task).help("Search tasks or enter a new name")
-                .popover(isPresented: $choosingTask) {
+                if expanded == .task {
                     CalendarEntryTaskPicker(name: $taskSearchName, suggestions: suggestions, onSelect: { suggestion in
-                        taskSearchName = suggestion.title
-                        draft.task = suggestion.title; draft.reference = suggestion.reference
-                        choosingTask = false; focused = .task
+                        draft.task = suggestion.title
+                        draft.reference = suggestion.reference
+                        closeTask()
                     }, onUseName: {
-                        draft.task = taskSearchName; draft.reference = nil
-                        choosingTask = false; focused = .task
-                    }, onClose: { commitTaskSearch(); choosingTask = false; focused = .task })
-                        .onDisappear { commitTaskSearch() }
+                        draft.task = taskSearchName
+                        draft.reference = nil
+                        closeTask()
+                    }, onClose: closeTask)
+                    .frame(height: 170)
+                } else {
+                    Button { taskSearchName = draft.task; expanded = .task } label: {
+                        Text(draft.task.isEmpty ? "Choose a task" : draft.task)
+                            .font(.system(size: 20, weight: .semibold)).multilineTextAlignment(.center)
+                            .lineLimit(2).padding(4)
+                    }
+                    .buttonStyle(SuggestionRowStyle()).focused($focused, equals: .task)
+                    .accessibilityLabel("Entry task name").accessibilityValue(draft.task.isEmpty ? "Unnamed task" : draft.task)
+                    .help("Search tasks or enter a new name")
                 }
-            if !validName { Text("Use 200 characters or fewer.").font(.system(size: 12)).foregroundStyle(KeepTheme.danger) }
-            if draft.reference != nil {
-                HStack {
-                    Text("Linked to the selected task or habit").font(.system(size: 12)).foregroundStyle(KeepTheme.mutedInk)
-                    Spacer(minLength: 4)
-                    Button("Unlink") { draft.reference = nil }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(KeepTheme.accentStrong)
+                if !validName { Text("Use 200 characters or fewer.").font(.caption).foregroundStyle(KeepTheme.danger) }
+                if draft.reference != nil {
+                    HStack {
+                        Text("Linked to the selected task or habit").font(.caption)
+                        Button("Unlink") { draft.reference = nil }.buttonStyle(.plain).foregroundStyle(accent)
+                    }
                 }
+            }
+            .frame(maxWidth: .infinity)
+            Divider()
+            dateSelection
+            EntryTimeFields(context: draft.timeContext(project: project, calendar: workspace.calendar), accent: accent,
+                            start: $draft.startTime, end: $draft.endTime, invalidDuration: $invalidDuration, submit: add)
+            if let error { Text(error).font(.caption).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
+            Divider()
+            HStack {
+                Button("Cancel") { dismiss() }.buttonStyle(WorkspaceGlassButton()).keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(action: add) { Label("Add entry", systemImage: "plus") }
+                    .buttonStyle(WorkspaceGlassButton(primary: true, primaryColor: accent)).keyboardShortcut(.defaultAction)
+                    .disabled(!workspace.canTrack || !validName || invalidDuration || expanded != nil)
             }
         }
+        .padding(26).frame(width: 500)
+        .tint(accent).workspacePresentation()
+        .keepMotion(KeepMotion.selection, value: draft.projectID)
+        .keepMotion(KeepMotion.expand, value: expanded)
+        .environment(\.calendar, workspace.calendar).environment(\.timeZone, workspace.calendar.timeZone)
+        .onChange(of: draft.date) { draft.reference = nil; error = nil }
+        .onChange(of: draft.projectID) { error = nil }
+        .onChange(of: draft.startTime) { error = nil }
+        .onChange(of: draft.endTime) { error = nil }
     }
+
+    private func closeTask() {
+        expanded = nil
+        focused = .task
+    }
+
     private var dateSelection: some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("Date").font(.system(size: 12, weight: .medium))
             Button { choosingDate = true } label: {
                 HStack(spacing: 10) {
-                    Image(systemName: "calendar").foregroundStyle(KeepTheme.accentStrong)
-                    Text(draft.date, format: Date.FormatStyle(date: .abbreviated, time: .omitted, calendar: workspace.calendar, timeZone: workspace.calendar.timeZone))
-                        .font(.system(size: 13)).foregroundStyle(KeepTheme.ink)
+                    Image(systemName: "calendar").foregroundStyle(accent)
+                    Text(draft.date, format: Date.FormatStyle(date: .complete, time: .omitted, calendar: workspace.calendar, timeZone: workspace.calendar.timeZone))
+                        .font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.ink)
                     Spacer()
-                    Image(systemName: "chevron.down").keepChevron(choosingDate).font(.system(size: 11)).foregroundStyle(KeepTheme.mutedInk)
-                }.padding(.horizontal, 12).frame(minHeight: 36).background(KeepTheme.paper, in: RoundedRectangle(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focused == .date ? KeepTheme.focusRing : KeepTheme.border, lineWidth: focused == .date ? 2 : 1).allowsHitTesting(false) }
+                    Image(systemName: "chevron.down").keepChevron(choosingDate).font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary)
+                }.padding(.horizontal, 12).frame(minHeight: 36).background { GlassControlSurface() }
+                    .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(focused == .date ? accent : .clear, lineWidth: focused == .date ? 2 : 1).allowsHitTesting(false) }
             }.buttonStyle(.plain).focused($focused, equals: .date).accessibilityLabel("Entry date")
                 .accessibilityValue(TaskDay.id(for: draft.date, calendar: workspace.calendar))
                 .popover(isPresented: $choosingDate) {
@@ -126,19 +123,8 @@ struct CalendarEntryDialog: View {
                 }
         }
     }
-    private func commitTaskSearch() {
-        if draft.task != taskSearchName { draft.task = taskSearchName; draft.reference = nil }
-    }
-    private func timeField(_ title: String, value: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text(title).font(.system(size: 12, weight: .medium))
-            TextField("HH:mm:ss", text: value).modifier(KeepInputStyle()).monospacedDigit()
-                .accessibilityLabel("Entry \(title.lowercased()) time").onSubmit(add)
-        }
-    }
     private func add() {
-        if choosingTask { commitTaskSearch() }
-        guard workspace.canTrack, validName else { return }
+        guard expanded == nil, !invalidDuration, workspace.canTrack, validName else { return }
         do { let entry = try workspace.addCalendarEntry(draft); onAdded(entry); dismiss() }
         catch { self.error = error.localizedDescription }
     }
