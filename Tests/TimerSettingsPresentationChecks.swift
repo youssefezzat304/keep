@@ -40,6 +40,29 @@ import SwiftUI
                         .background(KeepTheme.paper).keepAppearance(appearance)
                     try await render(timers, size: size, to: output.appendingPathComponent("timers-\(state)-\(label)-\(appearance.rawValue).png"))
                 }
+                // Both digit displays are off. Keep the recording owner and pause actions visible.
+                preferences.showFlowTimer = false
+                preferences.showPomodoroTimer = false
+                let hidden = WorkspaceModel(focusDuration: 60, breakDuration: 300, timerPreferences: preferences)
+                let instant = ContinuousClock.now
+                let date = Date.now
+                hidden.play(.flow, at: instant - .seconds(65), date: date.addingTimeInterval(-65))
+                for state in ["hidden-flow", "hidden-break"] {
+                    if state == "hidden-break" {
+                        hidden.play(.pomodoro, at: instant - .seconds(60), date: date.addingTimeInterval(-60))
+                        hidden.startBreak(at: instant, date: date)
+                    }
+                    let card = TimerWorkspaceCard(workspace: hidden, preferences: preferences)
+                        .frame(width: size.width, height: size.height).background(KeepTheme.paper).keepAppearance(appearance)
+                    try await render(card, size: size, to: output.appendingPathComponent("\(state)-\(label)-\(appearance.rawValue).png"))
+                    if label == "default" {
+                        preferences.appearance = appearance
+                        let panel = MenuBarWorkspaceView(workspace: hidden, tasks: DailyTaskStore(), preferences: preferences)
+                        try await render(panel, size: MenuBarWorkspaceView.panelSize,
+                            to: output.appendingPathComponent("menu-\(state)-\(appearance.rawValue).png"))
+                    }
+                }
+                hidden.shutdown()
                 preferences.showPomodoroTimer = true
                 preferences.showFlowTimer = true
                 preferences.showPomodoroProgress = true

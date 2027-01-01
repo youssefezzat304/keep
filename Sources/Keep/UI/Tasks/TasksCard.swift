@@ -5,6 +5,7 @@ struct TasksCard: View {
     @Bindable var store: DailyTaskStore
     var today: Date = .now
     var canStartTimer: Bool
+    let timerOptions: [WorkspaceModel.TaskTimers]
     var onStartTimer: ((FocusTask, WorkspaceModel.TaskTimers) -> Void)?
     @State private var selection = TaskDaySelection()
     @State private var drafts: [String: String] = [:]
@@ -13,10 +14,12 @@ struct TasksCard: View {
     @FocusState private var isChoosingDay: Bool
 
     init(store: DailyTaskStore, today: Date = .now, initialDate: Date? = nil, canStartTimer: Bool = true,
-         workspace: WorkspaceModel? = nil, onStartTimer: ((FocusTask, WorkspaceModel.TaskTimers) -> Void)? = nil) {
+         workspace: WorkspaceModel? = nil, timerOptions: [WorkspaceModel.TaskTimers] = WorkspaceModel.TaskTimers.allCases,
+         onStartTimer: ((FocusTask, WorkspaceModel.TaskTimers) -> Void)? = nil) {
         self.workspace = workspace
         self.store = store
         self.today = today
+        self.timerOptions = timerOptions
         self.canStartTimer = canStartTimer
         self.onStartTimer = onStartTimer
         var selection = TaskDaySelection()
@@ -86,7 +89,8 @@ struct TasksCard: View {
                                 onEdit: { title, estimate in
                                     if let workspace { try workspace.editTask(id: task.id, on: day, title: title, estimateMinutes: estimate) }
                                     else { try store.update(taskID: task.id, on: day, title: title, estimateMinutes: estimate) }
-                                }, canComplete: store.canComplete(task, on: day, today: today), canStartTimer: canStartTimer, onStartTimer: timerAction(on: day)) {
+                                }, canComplete: store.canComplete(task, on: day, today: today), canStartTimer: canStartTimer,
+                                timerOptions: timerOptions, onStartTimer: timerOptions.isEmpty ? nil : timerAction(on: day)) {
                                     if let workspace { workspace.removeTask(task, on: day) }
                                     else { store.remove(taskID: task.id, on: day, habitID: task.habitID) }
                             }
@@ -224,6 +228,7 @@ private struct TaskRow: View {
     let onEdit: (String, Int?) throws -> Void
     let canComplete: Bool
     let canStartTimer: Bool
+    let timerOptions: [WorkspaceModel.TaskTimers]
     let onStartTimer: ((FocusTask, WorkspaceModel.TaskTimers) -> Void)?
     let onRemove: () -> Void
     @FocusState private var focused: Control?
@@ -231,6 +236,12 @@ private struct TaskRow: View {
     @State private var showsEdit = false
     @State private var editHovered = false
     private enum Control: Hashable { case complete, timers, edit, remove }
+    @ViewBuilder private func timerActions(_ start: @escaping (FocusTask, WorkspaceModel.TaskTimers) -> Void) -> some View {
+        if timerOptions.contains(.focus) { Button("Start Pomodoro") { start(task, .focus) } }
+        if timerOptions.contains(.flow) { Button("Start Flow") { start(task, .flow) } }
+        if timerOptions.contains(.both) { Button("Start both timers") { start(task, .both) } }
+    }
+
     private var timedHabit: Habit? { habitStore?.habits.first { $0.id == task.habitID && $0.goal.minuteTarget != nil } }
 
     var body: some View {
@@ -275,16 +286,12 @@ private struct TaskRow: View {
                 .accessibilityValue(accessibleProgress)
                 .accessibilityActions {
                     if let onStartTimer, canStartTimer {
-                        Button("Start Focus") { onStartTimer(task, .focus) }
-                        Button("Start Flow") { onStartTimer(task, .flow) }
-                        Button("Start both timers") { onStartTimer(task, .both) }
+                        timerActions(onStartTimer)
                     }
                 }
             if let onStartTimer {
                 Menu {
-                    Button("Start Focus") { onStartTimer(task, .focus) }
-                    Button("Start Flow") { onStartTimer(task, .flow) }
-                    Button("Start both timers") { onStartTimer(task, .both) }
+                    timerActions(onStartTimer)
                 } label: {
                     Image(systemName: active ? "waveform" : "play.circle").font(.system(size: 16))
                 }
@@ -292,7 +299,7 @@ private struct TaskRow: View {
                 .focused($focused, equals: .timers)
                 .disabled(!canStartTimer)
                 .accessibilityLabel("Start timer for \(task.title)")
-                .help("Start Focus, Flow or both")
+                .help("Start a timer for this task")
 
             }
             HStack(spacing: 2) {

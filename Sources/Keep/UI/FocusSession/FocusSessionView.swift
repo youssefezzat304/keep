@@ -103,7 +103,8 @@ struct FocusSessionView: View {
     }
 
     private var taskList: some View {
-        TasksCard(store: tasks, today: workspace.today, canStartTimer: workspace.canTrack, workspace: workspace) { task, timers in
+        TasksCard(store: tasks, today: workspace.today, canStartTimer: workspace.canTrack,
+                  workspace: workspace, timerOptions: TimerVisibility(preferences).taskOptions) { task, timers in
             taskEditor.commit(to: workspace)
             workspace.startTask(task, on: TaskDay.id(for: workspace.today, calendar: tasks.calendar), timers: timers)
         }

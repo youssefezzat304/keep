@@ -5,7 +5,6 @@ struct FocusTimerCard: View {
     var compact = false
     var showsDigits = false
     var canPlay = true
-    var flowOverrides = false
     let onPlay: () -> Void
     let onStop: () -> Void
     let onReset: () -> Void
@@ -74,7 +73,6 @@ struct FocusTimerCard: View {
         let cycle = min(total, timer.completedFocusIntervals + 1)
         let title = isPomodoro ? "Pomodoro · \(cycle) of \(total)" : "Flow · No limit"
         if phase == .stopped { return title + " · Paused" }
-        if isPomodoro && flowOverrides && phase == .running { return title + " · Flow is counting this time" }
         return title
     }
 

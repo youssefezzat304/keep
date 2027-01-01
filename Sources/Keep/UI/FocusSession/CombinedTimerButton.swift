@@ -2,19 +2,22 @@ import SwiftUI
 
 struct CombinedTimerButton: View {
     let workspace: WorkspaceModel
+    let bothRunning: Bool
     var beforeAction: () -> Void = {}
     var isDocked = true
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let bothRunning = workspace.bothTimersRunning(at: workspace.displayInstant)
         let isBreak = workspace.pomodoro.interval == .rest
 
         Button {
-            beforeAction()
-            let instant = ContinuousClock.now
-            if workspace.bothTimersRunning(at: instant) { workspace.stopBothTimers(at: instant) }
-            else { workspace.startBothTimers(at: instant) }
+            // A completion between rendering and clicking must never turn Pause into Start.
+            if bothRunning {
+                workspace.stopBothTimers()
+            } else {
+                beforeAction()
+                workspace.startBothTimers()
+            }
         } label: {
             Label(bothRunning ? "Pause both" : isBreak ? "Start focus + flow" : "Start both",
                   systemImage: bothRunning ? "pause.fill" : "play.fill")

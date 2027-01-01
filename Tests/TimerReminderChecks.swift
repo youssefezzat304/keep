@@ -8,7 +8,66 @@ import Foundation
         precondition(condition, message)
     }
 
+    static func checkTimerControls() {
+        let clock = ContinuousClock.now
+        let date = Date(timeIntervalSince1970: 1_800_000_000)
+        let day = TaskDay.id(for: date, calendar: .current)
+        let task = FocusTask(title: "Plan")
+        let tasks = DailyTaskStore(archive: TaskArchive(days: [day: [task]]))
+        let preferences = AppPreferences()
+        for showPomodoro in [false, true] {
+            for showFlow in [false, true] {
+                preferences.showPomodoroTimer = showPomodoro
+                preferences.showFlowTimer = showFlow
+                let model = WorkspaceModel(focusDuration: 60, breakDuration: 30, date: date, timerPreferences: preferences, tasks: tasks)
+                func check(_ pomodoro: Bool, _ flow: Bool, rest: Bool = false) {
+                    let state = TimerControlsState(model, preferences: preferences)
+                    expect(state.hiddenFlow == (flow && !showFlow), "Hidden Flow only offers Pause while running")
+                    expect(state.hiddenPomodoro == (pomodoro && !showPomodoro), "Hidden focus or break offers Pause while running")
+                    expect(state.showsControls == (pomodoro || flow || showPomodoro || showFlow), "A running timer always has controls")
+                    expect(state.showsCombined == ((pomodoro && flow) || (showPomodoro && showFlow)), "Never offer to start an invisible timer")
+                    expect(state.bothRunning == (pomodoro && flow) && state.isBreak == rest, "Both surfaces agree on phase and pause action")
+                    let owner: RecordedSession.Source? = flow ? .flow : pomodoro && !rest ? .pomodoro : nil
+                    expect(model.recordingSource(at: model.displayInstant) == owner, "Flow owns overlap and breaks alone never record")
+                    let label = MenuBarLabel(workspace: model, timer: .pomodoro, showPomodoroTimer: showPomodoro, showFlowTimer: showFlow).readout
+                    expect(label.hiddenRecording == (flow ? !showFlow : pomodoro && !rest && !showPomodoro), "Status waveform follows the hidden recorder")
+                    if !showPomodoro && !showFlow { expect(label.text == nil, "Hidden recording never exposes digits") }
+                }
+                check(false, false)
+                let options = TimerVisibility(preferences).taskOptions
+                expect(options.contains(.flow) == showFlow && options.contains(.focus) == showPomodoro &&
+                       options.contains(.both) == (showFlow && showPomodoro), "Task launch choices follow visibility")
+                for option in options {
+                    model.startTask(task, on: day, timers: option, at: clock, date: date)
+                    expect(model.taskReference == .task(id: task.id, dayID: day), "Task launch preserves the link")
+                    check(option != .flow, option != .focus)
+                    model.stopBothTimers(at: clock, date: date)
+                    check(false, false)
+                }
+                model.play(.flow, at: clock, date: date)
+                check(false, true)
+                model.stop(.flow, at: clock + .seconds(5), date: date.addingTimeInterval(5))
+                check(false, false)
+                model.play(.pomodoro, at: clock + .seconds(5), date: date.addingTimeInterval(5))
+                check(true, false)
+                model.startBothTimers(at: clock + .seconds(10), date: date.addingTimeInterval(10))
+                check(true, true)
+                model.swapPrimaryTimer()
+                check(true, true)
+                model.startBreak(at: clock + .seconds(65), date: date.addingTimeInterval(65))
+                check(true, true, rest: true)
+                model.stop(.flow, at: clock + .seconds(70), date: date.addingTimeInterval(70))
+                check(true, false, rest: true)
+                model.stopBothTimers(at: clock + .seconds(75), date: date.addingTimeInterval(75))
+                check(false, false, rest: true)
+                expect(model.ledger.sessions.reduce(0) { $0 + $1.seconds } == 70, "Overlap counts once and Flow stops independently during a break")
+                model.shutdown(at: clock + .seconds(75), date: date.addingTimeInterval(75))
+            }
+        }
+    }
+
     static func main() async throws {
+        checkTimerControls()
         let suite = "keep.timer-reminders.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suite) else { throw CocoaError(.coderInvalidValue) }
         defer { defaults.removePersistentDomain(forName: suite) }

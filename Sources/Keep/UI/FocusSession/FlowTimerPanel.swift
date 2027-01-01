@@ -12,7 +12,6 @@ struct FlowTimerPanel: View {
         FocusTimerCard(
             timer: workspace.flow, compact: compact,
             showsDigits: showsDigits, canPlay: workspace.canTrack,
-            flowOverrides: workspace.flow.phase() == .running,
             onPlay: { beforeAction(); workspace.play(.flow) },
             onStop: { beforeAction(); workspace.stop(.flow) },
             onReset: { beforeAction(); workspace.reset(.flow) },

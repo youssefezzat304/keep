@@ -50,7 +50,7 @@ final class MenuBarController: NSObject {
                 showPomodoroTimer: preferences.showPomodoroTimer, showFlowTimer: preferences.showFlowTimer).readout
             guard readout != lastReadout, let button = item?.button else { return }
             lastReadout = readout
-            button.image = MenuBarLabel.renderImage(text: readout.text, progress: readout.progress)
+            button.image = MenuBarLabel.renderImage(text: readout.text, progress: readout.progress, hiddenRecording: readout.hiddenRecording)
             button.title = button.image == nil ? readout.text ?? "Keep" : ""
             button.setAccessibilityValue(readout.accessibilityValue)
         } onChange: { [weak self] in

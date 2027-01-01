@@ -648,7 +648,13 @@ final class WorkspaceModel {
     }
 
     func isRecording(at instant: ContinuousClock.Instant = .now) -> Bool {
-        flow.phase(at: instant) == .running || (pomodoro.interval == .focus && pomodoro.phase(at: instant) == .running)
+        recordingSource(at: instant) != nil
+    }
+
+    func recordingSource(at instant: ContinuousClock.Instant) -> RecordedSession.Source? {
+        if flow.phase(at: instant) == .running { return .flow }
+        if pomodoro.interval == .focus && pomodoro.phase(at: instant) == .running { return .pomodoro }
+        return nil
     }
 
     func startUpdating() {
@@ -720,11 +726,7 @@ final class WorkspaceModel {
     }
 
     private func updateRecordingContext(at instant: ContinuousClock.Instant) {
-        let source: RecordedSession.Source?
-        if flow.phase(at: instant) == .running { source = .flow }
-        else if pomodoro.interval == .focus, pomodoro.phase(at: instant) == .running { source = .pomodoro }
-        else { source = nil }
-        let context = source.map { RecordingContext(project: selectedProject ?? .unassigned,
+        let context = recordingSource(at: instant).map { RecordingContext(project: selectedProject ?? .unassigned,
             task: taskName.trimmingCharacters(in: .whitespacesAndNewlines), source: $0, reference: taskReference) }
         if context != recordingContext { recordingSessionID = UUID(); recordingContext = context }
     }

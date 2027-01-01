@@ -14,6 +14,7 @@ struct MenuBarLabel {
         let accessibilityValue: String
         let text: String?
         let progress: Double?
+        let hiddenRecording: Bool
     }
 
     var readout: Readout {
@@ -30,18 +31,25 @@ struct MenuBarLabel {
             let title = selection == .pomodoro && $0.interval == .rest ? "Pomodoro break" : selection.title
             return "\(title) \(Self.display($0, showFlowSeconds: showFlowSeconds, at: instant))"
         } ?? "Open focus controls"
-        return Readout(accessibilityValue: description,
+        let hiddenOwner: String? = switch workspace.recordingSource(at: instant) {
+        case .flow where !showFlowTimer: "Flow"
+        case .pomodoro where !showPomodoroTimer: "Pomodoro"
+        default: nil
+        }
+        return Readout(accessibilityValue: hiddenOwner.map { "\($0) is recording · " + description } ?? description,
                        text: selectedTimer.map { Self.display($0, showFlowSeconds: showFlowSeconds, at: instant) },
                        progress: selection == .pomodoro && showPomodoroProgress
-                           ? min(1, workspace.pomodoro.elapsed(at: instant) / workspace.pomodoro.intervalDuration) : nil)
+                           ? min(1, workspace.pomodoro.elapsed(at: instant) / workspace.pomodoro.intervalDuration) : nil,
+                       hiddenRecording: hiddenOwner != nil)
     }
 
     /// Native status labels extract images/text, so render the perimeter into a
     /// small template image. macOS supplies the correct ink in either appearance.
     /// Called only when the workspace's readout changes, outside view composition.
-    static func renderImage(text: String?, progress: Double?) -> NSImage? {
+    static func renderImage(text: String?, progress: Double?, hiddenRecording: Bool = false) -> NSImage? {
         let content = HStack(spacing: 4) {
             Image(systemName: "leaf.fill")
+            if hiddenRecording { Image(systemName: "waveform") }
             if let text { Text(text).monospacedDigit() }
         }
         .font(.system(size: 13, weight: .medium))

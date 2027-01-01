@@ -12,7 +12,6 @@ struct PomodoroTimerPanel: View {
             FocusTimerCard(
                 timer: workspace.pomodoro, compact: compact,
                 showsDigits: showsDigits, canPlay: workspace.canTrack,
-                flowOverrides: workspace.flow.phase() == .running,
                 onPlay: { beforeAction(); workspace.play(.pomodoro) },
                 onStop: { beforeAction(); workspace.stop(.pomodoro) },
                 onReset: { beforeAction(); workspace.reset(.pomodoro) },

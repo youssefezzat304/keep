@@ -22,10 +22,11 @@ struct MenuBarWorkspaceView: View {
                                onExpansion: { selecting = $0 })
                 .disabled(!workspace.canTrack)
                 .layoutPriority(1)
-            if preferences.showPomodoroTimer || preferences.showFlowTimer {
+            let controls = TimerControlsState(workspace, preferences: preferences)
+            if controls.showsControls {
                 TimerControlsCard(workspace: workspace, beforeAction: {
                     if editor.commit(to: workspace) { dismissRequest += 1 }
-                }, preferences: preferences, inMenu: true)
+                }, preferences: preferences, controls: controls, inMenu: true)
                 .fixedSize(horizontal: false, vertical: true)
             }
             if !preferences.showPomodoroTimer { StopPomodoroSoundButton(workspace: workspace) }
@@ -93,7 +94,6 @@ struct MenuBarWorkspaceView: View {
     private func taskRow(_ task: FocusTask, day: String) -> some View {
         let reference: TaskReference = task.habitID.map { .habit(id: $0) } ?? .task(id: task.id, dayID: day)
         let active = workspace.taskReference == reference
-        let flow = workspace.visiblePrimaryTimer(preferences) == .flow
         return HStack(spacing: 10) {
             Button {
                 toggleCompletion(for: task, on: day)
@@ -116,7 +116,8 @@ struct MenuBarWorkspaceView: View {
             .accessibilityLabel(task.habitID == nil ? task.title : "Habit: \(task.title)")
             .accessibilityValue(task.isComplete ? "Completed" : "Incomplete")
             .disabled(!tasks.canComplete(task, on: day, today: workspace.today))
-            if !task.isComplete && (preferences.showFlowTimer || preferences.showPomodoroTimer) {
+            if !task.isComplete, let primary = workspace.visiblePrimaryTimer(preferences) {
+                let flow = primary == .flow
                 Button {
                     workspace.startTask(task, on: day, timers: flow ? .flow : .focus)
                 } label: {
