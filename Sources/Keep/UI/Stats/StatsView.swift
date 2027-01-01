@@ -3,6 +3,14 @@ import SwiftUI
 struct StatsView: View {
     enum Section: String, CaseIterable {
         case overview = "Overview", goals = "Goals", habits = "Habits"
+
+        var symbol: String {
+            switch self {
+            case .overview: "chart.bar"
+            case .goals: "target"
+            case .habits: "checkmark.circle"
+            }
+        }
     }
 
     @State private var section: Section
@@ -131,10 +139,9 @@ struct StatsView: View {
     private var sectionPicker: some View {
         HStack(spacing: 18) {
             Text("Stats").font(.system(size: 32, weight: .bold)).fixedSize()
-            Picker("Stats section", selection: $section) {
-                ForEach(Section.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .labelsHidden().pickerStyle(.segmented).controlSize(.large).fixedSize()
+            WorkspacePagePicker(label: "Stats", pages: Section.allCases, page: section,
+                                title: \.rawValue, symbol: \.symbol, select: { section = $0 })
+                .fixedSize()
         }
     }
 

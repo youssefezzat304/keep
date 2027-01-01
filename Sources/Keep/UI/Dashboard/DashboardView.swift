@@ -2,7 +2,6 @@ import SwiftUI
 
 /// A shared browsed week and mounted Timesheet, Calendar, and Projects viewports.
 struct DashboardView: View {
-    @Namespace private var selectionMotion
     let workspace: WorkspaceModel
     let isVisible: Bool
     @State private var model = DashboardQueryModel()
@@ -13,7 +12,6 @@ struct DashboardView: View {
     @State private var sheetHeight: CGFloat = 340
     @State private var localPage: DashboardPage
     private var page: DashboardPage { preferences?.dashboardPage ?? localPage }
-    @FocusState private var focusedPage: DashboardPage?
     @State private var weekOffset = 0
     @State private var showsWeekPicker = false
     @State private var showsProjectCreation = false
@@ -202,48 +200,9 @@ struct DashboardView: View {
         else { localPage = destination }
     }
 
-    private func pageButton(_ destination: DashboardPage) -> some View {
-        let selected = page == destination
-        return Button { select(destination) } label: {
-            HStack(spacing: 7) {
-                Image(systemName: destination.symbol)
-                    .foregroundStyle(selected ? KeepTheme.Focus.pine : KeepTheme.Focus.ink)
-                Text(destination.title)
-                    .underline(focusedPage == destination)
-            }
-            .font(.system(size: 14, weight: selected ? .semibold : .regular))
-            .padding(.horizontal, 12).frame(height: 32)
-            .background {
-                if selected {
-                    RoundedRectangle(cornerRadius: 7).fill(KeepTheme.Focus.canvas)
-                        .matchedGeometryEffect(id: "page", in: selectionMotion)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .focusable()
-        .focused($focusedPage, equals: destination)
-        .focusEffectDisabled()
-        .onKeyPress(keys: [.space, .return]) { _ in
-            select(destination)
-            return .handled
-        }
-        .accessibilityLabel("Dashboard \(destination.title)")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
     private var pagePicker: some View {
-        HStack(spacing: 4) {
-            ForEach(DashboardPage.allCases) { destination in
-                pageButton(destination)
-            }
-        }
-        .padding(4)
-        .background(KeepTheme.Focus.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Dashboard view")
-        .keepMotion(KeepMotion.selection, value: page)
+        WorkspacePagePicker(label: "Dashboard", pages: DashboardPage.allCases, page: page,
+                            title: \.title, symbol: \.symbol, select: select)
     }
 
     private var weekPicker: some View {
