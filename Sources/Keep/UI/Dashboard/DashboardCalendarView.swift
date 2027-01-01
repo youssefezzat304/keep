@@ -191,7 +191,7 @@ struct CalendarSessionDetail: View {
     @State private var taskName: String
     @State private var startTime: String
     @State private var endTime: String
-    @State private var error: String?
+    @State private var error: (any Error)?
     @State private var confirmingDelete = false
     @Environment(\.dismiss) private var dismiss
 
@@ -232,9 +232,8 @@ struct CalendarSessionDetail: View {
                 Spacer()
             }.padding(.horizontal, 12).frame(height: 36).background { GlassControlSurface() }
             EntryTimeFields(context: session, accent: accent, start: $startTime, end: $endTime,
-                            invalidDuration: $invalidDuration, submit: save)
+                            invalidDuration: $invalidDuration, error: $error, submit: save)
             Divider()
-            if let error { Text(error).font(.system(size: 12)).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
             HStack {
                 Button(role: .destructive) { confirmingDelete = true } label: {
                     Text("Delete…").foregroundStyle(KeepTheme.danger)
@@ -265,7 +264,7 @@ struct CalendarSessionDetail: View {
         guard workspace.canTrack, validTaskName, !invalidDuration else { return }
         guard hasChanges else { dismiss(); return }
         guard let editedStart, let editedEnd else {
-            error = "Enter valid times as HH:mm or HH:mm:ss for this day."
+            error = CalendarEntryError.invalidTime
             return
         }
         do {
@@ -274,7 +273,7 @@ struct CalendarSessionDetail: View {
                 end: endTime != selectedSession.editableEndTime ? editedEnd : nil,
                 task: taskName != selectedSession.task ? taskName : nil)
             dismiss()
-        } catch { self.error = error.localizedDescription }
+        } catch { self.error = error }
     }
 }
 

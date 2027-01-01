@@ -4,7 +4,7 @@ struct CalendarEntryDialog: View {
     let workspace: WorkspaceModel
     let onAdded: (RecordedSession) -> Void
     @State private var draft: CalendarEntryDraft
-    @State private var error: String?
+    @State private var error: (any Error)?
     @State private var invalidDuration = false
     @State private var choosingDate = false
 
@@ -75,8 +75,7 @@ struct CalendarEntryDialog: View {
             Divider()
             dateSelection
             EntryTimeFields(context: draft.timeContext(project: project, calendar: workspace.calendar), accent: accent,
-                            start: $draft.startTime, end: $draft.endTime, invalidDuration: $invalidDuration, submit: add)
-            if let error { Text(error).font(.caption).foregroundStyle(KeepTheme.danger).fixedSize(horizontal: false, vertical: true) }
+                            start: $draft.startTime, end: $draft.endTime, invalidDuration: $invalidDuration, error: $error, submit: add)
             Divider()
             HStack {
                 Button("Cancel") { dismiss() }.buttonStyle(WorkspaceGlassButton()).keyboardShortcut(.cancelAction)
@@ -93,8 +92,6 @@ struct CalendarEntryDialog: View {
         .environment(\.calendar, workspace.calendar).environment(\.timeZone, workspace.calendar.timeZone)
         .onChange(of: draft.date) { draft.reference = nil; error = nil }
         .onChange(of: draft.projectID) { error = nil }
-        .onChange(of: draft.startTime) { error = nil }
-        .onChange(of: draft.endTime) { error = nil }
     }
 
     private func closeTask() {
@@ -126,6 +123,6 @@ struct CalendarEntryDialog: View {
     private func add() {
         guard expanded == nil, !invalidDuration, workspace.canTrack, validName else { return }
         do { let entry = try workspace.addCalendarEntry(draft); onAdded(entry); dismiss() }
-        catch { self.error = error.localizedDescription }
+        catch { self.error = error }
     }
 }

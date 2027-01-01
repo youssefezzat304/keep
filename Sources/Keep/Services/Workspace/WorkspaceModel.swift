@@ -541,7 +541,7 @@ final class WorkspaceModel {
         guard canTrack else { throw SessionEditError.unavailable }
         // Validate before settlement, then use the latest duration after settling live time.
         guard let original = ledger.sessions.first(where: { $0.id == id }) else { throw SessionEditError.missing }
-        _ = try original.replacing(start: start ?? original.start, end: end ?? original.end, task: task)
+        _ = try original.completedReplacement(start: start ?? original.start, end: end ?? original.end, task: task, now: date)
         synchronize(at: instant, date: date)
         guard let current = ledger.sessions.first(where: { $0.id == id }) else { throw SessionEditError.missing }
         ledger.replaceSession(try current.replacing(start: start ?? current.start, end: end ?? current.end, task: task))

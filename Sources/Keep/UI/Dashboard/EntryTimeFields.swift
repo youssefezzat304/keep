@@ -6,6 +6,7 @@ struct EntryTimeFields: View {
     @Binding var start: String
     @Binding var end: String
     @Binding var invalidDuration: Bool
+    @Binding var error: (any Error)?
     let submit: () -> Void
     @State private var typedDuration: String?
     @FocusState private var focused: Field?
@@ -30,6 +31,10 @@ struct EntryTimeFields: View {
             if invalidDuration {
                 Text("Enter a duration such as 1h 30m that ends by midnight.")
                     .font(.caption).foregroundStyle(KeepTheme.danger)
+            } else if let error {
+                Text(error.localizedDescription)
+                    .font(.caption).foregroundStyle(KeepTheme.danger)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .onChange(of: focused) { _, field in
@@ -40,9 +45,11 @@ struct EntryTimeFields: View {
 
     private func field(_ title: String, _ field: Field, _ text: Binding<String>) -> some View {
         let highlighted = field == .duration
+        let futureEnd = field == .end && (error as? CalendarEntryError) == .futureTime
         return VStack(alignment: .leading, spacing: 7) {
             Text(title).font(.system(size: 13, weight: .semibold))
             TextField(highlighted ? "1h 00m" : "HH:mm", text: Binding(get: { text.wrappedValue }, set: {
+                error = nil
                 if !highlighted { clearDuration() }
                 text.wrappedValue = $0
             }))
@@ -53,8 +60,9 @@ struct EntryTimeFields: View {
             .padding(.horizontal, 12).frame(height: 36)
             .background(accent.opacity(highlighted ? 0.14 : 0), in: RoundedRectangle(cornerRadius: 9))
             .background { GlassControlSurface() }
-            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(focused == field ? accent : .clear, lineWidth: 2).allowsHitTesting(false) }
+            .overlay { RoundedRectangle(cornerRadius: 9).strokeBorder(futureEnd ? KeepTheme.danger : (focused == field ? accent : .clear), lineWidth: 2).allowsHitTesting(false) }
             .accessibilityLabel(title)
+            .accessibilityHint(futureEnd ? error?.localizedDescription ?? "" : "")
             .help(highlighted ? "Enter minutes, 1h 30m or HH:mm:ss to adjust End" : "HH:mm or HH:mm:ss · \(context.timeZoneID) · 24:00 ends at midnight")
             .onSubmit(submit)
         }

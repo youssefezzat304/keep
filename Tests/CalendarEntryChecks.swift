@@ -63,6 +63,13 @@ import SwiftUI
         live.play(.flow, at: clock, date: start)
         live.synchronize(at: clock + .seconds(10), date: start.addingTimeInterval(10))
         let active = live.ledger.sessions[0]
+        guard let text = active.endTime(startTime: active.startTime, duration: "00:00:13"),
+              let proposed = active.date(for: text, isEnd: true) else { throw CalendarEntryError.invalidTime }
+        do {
+            try live.editSession(id: active.id, end: proposed, at: clock + .seconds(12), date: start.addingTimeInterval(12))
+            preconditionFailure("Accepted a future duration on an active recording")
+        } catch CalendarEntryError.futureTime { checks += 1 }
+        expect(live.ledger.sessions == [active], "Rejected duration leaves live settlement pending")
         try live.editSession(id: active.id, task: "Corrected history", at: clock + .seconds(12), date: start.addingTimeInterval(12))
         live.stop(.flow, at: clock + .seconds(15), date: start.addingTimeInterval(15))
         expect(live.ledger.sessions.count == 2 && live.ledger.sessions[0].task == "Corrected history", "Live editing isolates the corrected segment")

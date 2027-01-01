@@ -45,6 +45,13 @@ nonisolated struct RecordedSession: Identifiable, Codable, Sendable, Equatable {
         localCalendar.dateInterval(of: .day, for: start)?.end == end ? "24:00:00" : endTime
     }
 
+    /// Only interactive additions and corrections require completed work.
+    func completedReplacement(start: Date, end: Date, task: String?, now: Date) throws -> RecordedSession {
+        let result = try replacing(start: start, end: end, task: task)
+        guard result.end <= now else { throw CalendarEntryError.futureTime }
+        return result
+    }
+
     func replacing(start: Date, end: Date, task: String? = nil) throws -> RecordedSession {
         let title = task?.trimmingCharacters(in: .whitespacesAndNewlines) ?? self.task
         guard title.count <= 200 else { throw SessionEditError.invalidTask }

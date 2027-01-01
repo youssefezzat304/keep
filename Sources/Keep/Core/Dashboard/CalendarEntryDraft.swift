@@ -20,9 +20,7 @@ nonisolated struct CalendarEntryDraft {
         guard date.timeIntervalSince1970.isFinite, date >= .distantPast, date <= .distantFuture else { throw CalendarEntryError.invalidDate }
         let seed = timeContext(project: project, calendar: calendar)
         guard let start = seed.date(for: startTime, isEnd: false), let end = seed.date(for: endTime, isEnd: true) else { throw CalendarEntryError.invalidTime }
-        let result = try seed.replacing(start: start, end: end, task: task)
-        guard result.end <= now else { throw CalendarEntryError.futureTime }
-        return result
+        return try seed.completedReplacement(start: start, end: end, task: task, now: now)
     }
 }
 
@@ -33,7 +31,7 @@ enum CalendarEntryError: LocalizedError {
         case .saveFailed: "Couldn’t save this entry. Your existing history is unchanged; try adding it again."
         case .invalidDate: "Choose a valid recorded date."
         case .invalidTime: "Enter valid times as HH:mm or HH:mm:ss for this day."
-        case .futureTime: "Entries record completed work. Choose an end time that has already passed."
+        case .futureTime: "End time is in the future. Choose now or earlier, or shorten the duration."
         case .missingProject: "This project is no longer available. Choose an existing project or No project."
         case .missingTask: "This saved task or habit is no longer available. Choose another or leave the entry unlinked."
         }

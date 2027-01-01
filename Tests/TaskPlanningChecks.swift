@@ -194,12 +194,12 @@ private final class PlanningChangeFlag { var changed = false }
         let correctedModel = WorkspaceModel(ledger: correctedLedger, calendar: calendar, date: date, timerPreferences: preferences, tasks: correctedTasks, habits: correctedHabits)
         var correctionSounds: [TimerSound] = []; correctedModel.onTimerReminder = { correctionSounds.append($0) }
         guard let correctedSession = correctedModel.ledger.sessions.first else { throw CocoaError(.coderInvalidValue) }
-        try correctedModel.editSession(id: correctedSession.id, start: correctedSession.start, end: correctedSession.start.addingTimeInterval(70), at: at(0), date: date)
+        try correctedModel.editSession(id: correctedSession.id, start: correctedSession.start, end: correctedSession.start.addingTimeInterval(70), at: at(70), date: civil(70))
         expect(correctionSounds.isEmpty && correctedHabits.isComplete(correctedHabit, on: day)
             && correctedHabits.archive.consumedTimerGoals?[correctedHabit.id]?.contains(day) == true, "A historical edit can complete a habit without sounding or rearming its goal")
-        try correctedModel.deleteSession(id: correctedSession.id, at: at(0), date: date)
+        try correctedModel.deleteSession(id: correctedSession.id, at: at(70), date: civil(70))
         expect(!correctedHabits.isComplete(correctedHabit, on: day), "Session correction updates automatic completion")
-        correctedModel.shutdown(at: at(0), date: date)
+        correctedModel.shutdown(at: at(70), date: civil(70))
         var alternate = Calendar(identifier: .buddhist); alternate.timeZone = .gmt
         let alternateModel = WorkspaceModel(calendar: alternate, date: date, tasks: tasks)
         alternateModel.startTask(b, on: day, timers: .flow, at: at(0), date: date)

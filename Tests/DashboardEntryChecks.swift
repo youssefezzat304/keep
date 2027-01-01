@@ -102,11 +102,41 @@ import Foundation
         guard let defaults = UserDefaults(suiteName: suite) else { throw CocoaError(.coderInvalidValue) }
         defer { defaults.removePersistentDomain(forName: suite) }
         let persistence = TimesheetPersistence(defaults: defaults)
-        let persistent = WorkspaceModel(persistence: persistence, calendar: calendar, date: date)
+        let persistent = WorkspaceModel(persistence: persistence, calendar: calendar, date: date, tasks: tasks)
         defer { persistent.shutdown() }
-        let persistedDraft = CalendarEntryDraft(task: "Persisted entry", date: date, startTime: "10:00", endTime: "10:15")
+        let reference = TaskReference.task(id: task.id, dayID: day)
+        var persistedDraft = CalendarEntryDraft(task: "Persisted entry", date: date, startTime: "10:00", endTime: "11:00", reference: reference)
         let persisted = try persistent.addCalendarEntry(persistedDraft, at: clock, now: date)
         expect(try persistence.load().sessions.contains { $0.id == persisted.id && $0.source == .manual }, "Added entry is durable before publication")
+        for text in ["13:00", "12:00:01"] {
+            persistedDraft.endTime = text
+            do {
+                _ = try persistent.addCalendarEntry(persistedDraft, at: clock, now: date)
+                preconditionFailure("Accepted future addition")
+            } catch CalendarEntryError.futureTime { checks += 1 }
+            guard let end = persisted.date(for: text, isEnd: true) else { throw CalendarEntryError.invalidTime }
+            do {
+                try persistent.editSession(id: persisted.id, end: end, task: "Rejected", at: clock, date: date)
+                preconditionFailure("Accepted future correction")
+            } catch CalendarEntryError.futureTime { checks += 1 }
+        }
+        expect(try persistence.load().sessions == [persisted], "Rejected edits preserve durable history")
+        expect(persistent.ledger.sessions == [persisted] && persistent.readIndex.focusedSeconds(reference, on: day) == 3600,
+               "Rejected edits preserve the entry and its task credit")
+        for text in ["11:59:59", "12:00"] {
+            persistedDraft.endTime = text
+            let candidate = try persistedDraft.session(project: .unassigned, calendar: calendar, now: date)
+            try persistent.editSession(id: persisted.id, end: candidate.end, at: clock, date: date)
+            expect(persistent.readIndex.focusedSeconds(reference, on: day) == candidate.seconds, "Both commands accept completed work through noon")
+        }
+        let edited = WeeklyProjection(days: [day], index: persistent.readIndex)
+        let editedStats = try await StatsCache().snapshot(batch: persistent.readIndex.batch(since: nil, epoch: nil), query: StatsQuery(),
+            supplement: .init(taskRevision: 0, habitRevision: 0, tasks: [], habits: []), now: date, calendar: calendar)
+        expect(edited.total == 7200 && edited.sessionTotal == 7200 && editedStats.total == 7200, "Timesheet, Calendar and Stats agree at noon")
+        let editedSnapshot = try SnapshotCapture(workspace: persistent, tasks: tasks, habits: habitStore, preferences: preferences)
+            .capture(.workspace, at: clock, date: date)
+        let report = try ExportReports.make(.init(data: .calendar, from: date, through: date, projectID: nil, taskKeys: nil), snapshot: editedSnapshot)[0]
+        expect(String(decoding: report.contents, as: UTF8.self).hasSuffix(",7200.0\r\n"), "Calendar export matches edited seconds")
         let reopened = WorkspaceModel(persistence: persistence, calendar: calendar, date: date)
         defer { reopened.shutdown() }
         expect(reopened.readIndex.sessions[persisted.id]?.task == "Persisted entry", "Added work survives relaunch")
@@ -127,6 +157,19 @@ import Foundation
         expect(!searchWorkspace.entryTaskSuggestions(on: date, projectID: FocusProject.unassigned.id).contains { $0.title == "Earlier work" }, "Recorded name suggestions follow the entry's selected project")
         var spring = draft; spring.reference = nil; spring.date = calendar.date(from: DateComponents(year: 2026, month: 3, day: 29)) ?? date; spring.startTime = "02:30"; spring.endTime = "03:30"
         rejects("Nonexistent DST times must be rejected") { _ = try spring.session(project: .unassigned, calendar: calendar, now: date) }
+        // The second 02:30 in Berlin is still in the future at the first 02:30.
+        guard let autumn = calendar.date(from: DateComponents(year: 2026, month: 10, day: 25)) else { throw CalendarEntryError.invalidDate }
+        let repeated = CalendarEntryDraft(date: autumn, startTime: "01:30", endTime: "02:30")
+        let first = try repeated.session(project: .unassigned, calendar: calendar, now: autumn.addingTimeInterval(9000))
+        let second = first.end.addingTimeInterval(3600)
+        do {
+            _ = try first.completedReplacement(start: first.start, end: second, task: nil, now: first.end)
+            preconditionFailure("Accepted the later occurrence before it happened")
+        } catch CalendarEntryError.futureTime { checks += 1 }
+        let later = try first.completedReplacement(start: first.start, end: second, task: nil, now: second)
+        expect(later.endTime == first.endTime && later.seconds == 7200, "Repeated hours compare absolute instants")
+        let dayEnd = try first.completedReplacement(start: first.start, end: autumn.addingTimeInterval(25 * 3600), task: nil, now: autumn.addingTimeInterval(25 * 3600))
+        expect(dayEnd.editableEndTime == "24:00:00", "Recorded midnight ends the 25-hour day")
         print("Passed \(checks) added entry, attribution, Habits project, export and backup checks")
     }
 }
