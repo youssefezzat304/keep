@@ -2,7 +2,7 @@ import SwiftUI
 
 struct FlowTimerPanel: View {
     let workspace: WorkspaceModel
-    var beforeAction: () -> Void = {}
+    var editor = FocusTaskEditor()
     var preferences: AppPreferences?
 
     var showsDigits = false
@@ -12,10 +12,10 @@ struct FlowTimerPanel: View {
         FocusTimerCard(
             timer: workspace.flow, compact: compact,
             showsDigits: showsDigits, canPlay: workspace.canTrack,
-            onPlay: { beforeAction(); workspace.play(.flow) },
-            onStop: { beforeAction(); workspace.stop(.flow) },
-            onReset: { beforeAction(); workspace.reset(.flow) },
-            onBreak: { beforeAction(); workspace.startBreak() },
+            onPlay: { editor.start(.flow, in: workspace) },
+            onStop: { workspace.stop(.flow) },
+            onReset: { workspace.reset(.flow) },
+            onBreak: { workspace.startBreak() },
             flowReminderMinutes: preferences?.flowReminderMinutes,
             onFlowReminder: preferences.map { preferences in { preferences.setFlowReminder(minutes: $0) } },
             canConfigureReminders: preferences?.canEdit ?? false

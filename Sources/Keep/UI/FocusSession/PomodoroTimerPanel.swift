@@ -2,7 +2,7 @@ import SwiftUI
 
 struct PomodoroTimerPanel: View {
     let workspace: WorkspaceModel
-    var beforeAction: () -> Void = {}
+    var editor = FocusTaskEditor()
 
     var showsDigits = false
     var compact = false
@@ -12,12 +12,12 @@ struct PomodoroTimerPanel: View {
             FocusTimerCard(
                 timer: workspace.pomodoro, compact: compact,
                 showsDigits: showsDigits, canPlay: workspace.canTrack,
-                onPlay: { beforeAction(); workspace.play(.pomodoro) },
-                onStop: { beforeAction(); workspace.stop(.pomodoro) },
-                onReset: { beforeAction(); workspace.reset(.pomodoro) },
-                onBreak: { beforeAction(); workspace.startBreak() },
+                onPlay: { editor.start(.focus, in: workspace) },
+                onStop: { workspace.stop(.pomodoro) },
+                onReset: { workspace.reset(.pomodoro) },
+                onBreak: { workspace.startBreak() },
                 pomodoroSettings: workspace.pomodoroSettings,
-                onSettings: { beforeAction(); return workspace.updatePomodoroSettings($0) },
+                onSettings: { return workspace.updatePomodoroSettings($0) },
                 pomodoroPresets: workspace.pomodoroPresets,
                 onSavePreset: { try workspace.savePomodoroPreset(name: $0, settings: $1) },
                 onRemovePreset: { try workspace.removePomodoroPreset(id: $0) }

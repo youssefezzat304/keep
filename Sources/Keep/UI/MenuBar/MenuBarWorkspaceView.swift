@@ -24,9 +24,7 @@ struct MenuBarWorkspaceView: View {
                 .layoutPriority(1)
             let controls = TimerControlsState(workspace, preferences: preferences)
             if controls.showsControls {
-                TimerControlsCard(workspace: workspace, beforeAction: {
-                    if editor.commit(to: workspace) { dismissRequest += 1 }
-                }, preferences: preferences, controls: controls, inMenu: true)
+                TimerControlsCard(workspace: workspace, editor: editor, preferences: preferences, controls: controls, inMenu: true)
                 .fixedSize(horizontal: false, vertical: true)
             }
             if !preferences.showPomodoroTimer { StopPomodoroSoundButton(workspace: workspace) }

@@ -55,7 +55,7 @@ struct TimerWorkspaceCard: View {
     let workspace: WorkspaceModel
     var isCompact = false
     var digitSize: CGFloat = 160
-    var beforeAction: () -> Void = {}
+    var editor = FocusTaskEditor()
     var preferences: AppPreferences?
 
     var body: some View {
@@ -69,7 +69,7 @@ struct TimerWorkspaceCard: View {
                              dimProgress: workspace.soleRunningTimer == .flow)
             }
             if controls.showsControls {
-                TimerControlsCard(workspace: workspace, beforeAction: beforeAction, preferences: preferences, controls: controls)
+                TimerControlsCard(workspace: workspace, editor: editor, preferences: preferences, controls: controls)
             } else {
                 Text("Timers hidden · Show them in Settings → Timers")
                     .font(.callout).foregroundStyle(KeepTheme.Focus.ink)
@@ -82,7 +82,7 @@ struct TimerWorkspaceCard: View {
 
 struct TimerControlsCard: View {
     let workspace: WorkspaceModel
-    let beforeAction: () -> Void
+    let editor: FocusTaskEditor
     let preferences: AppPreferences?
     let controls: TimerControlsState
     var inMenu = false
@@ -109,7 +109,7 @@ struct TimerControlsCard: View {
             if flowFirst { flowPanel(compact: false) }
             if flowFirst && pomodoro { Divider() }
             if pomodoro {
-                PomodoroTimerPanel(workspace: workspace, beforeAction: beforeAction, showsDigits: inMenu, compact: flowFirst)
+                PomodoroTimerPanel(workspace: workspace, editor: editor, showsDigits: inMenu, compact: flowFirst)
             }
             if flow && !flowFirst {
                 Divider()
@@ -117,7 +117,7 @@ struct TimerControlsCard: View {
             }
             if controls.showsCombined {
                 HStack(spacing: 8) {
-                    CombinedTimerButton(workspace: workspace, bothRunning: controls.bothRunning, beforeAction: beforeAction, isDocked: false)
+                    CombinedTimerButton(workspace: workspace, bothRunning: controls.bothRunning, editor: editor, isDocked: false)
                     if pomodoro && flow {
                         let label = flowFirst ? "Make Pomodoro the main timer" : "Make Flow the main timer"
                         Button(action: workspace.swapPrimaryTimer) { Image(systemName: "arrow.up.arrow.down") }
@@ -150,7 +150,7 @@ struct TimerControlsCard: View {
     }
 
     private func flowPanel(compact: Bool) -> some View {
-        FlowTimerPanel(workspace: workspace, beforeAction: beforeAction, preferences: preferences,
+        FlowTimerPanel(workspace: workspace, editor: editor, preferences: preferences,
                        showsDigits: inMenu, compact: compact)
     }
 }

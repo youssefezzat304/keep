@@ -15,7 +15,7 @@ struct HabitTaskExtensionField: View {
                     .modifier(KeepInputStyle(focus: $isFocused))
                     .accessibilityLabel("Habit name extension, optional")
                     .help("Add a detail, such as the book you’re reading")
-                    .onSubmit { if editor.canCommit { onSubmit() } }
+                    .onSubmit(onSubmit)
                 Text(editor.extendedTitle).font(.system(size: 13)).foregroundStyle(KeepTheme.Focus.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Task name: \(editor.extendedTitle)")
@@ -29,6 +29,7 @@ struct HabitTaskExtensionField: View {
                     .disabled(!editor.canCommit)
             }
             .onAppear { isFocused = true }
+            .onChange(of: editor.focusRequest) { isFocused = true }
         }
     }
 }

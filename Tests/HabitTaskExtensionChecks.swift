@@ -77,6 +77,43 @@ import SwiftUI
         editor.cancel(); editor.begin(in: restored)
         editor.text = "A separate task"
         expect(editor.commit(to: restored) && restored.taskReference == nil && restored.habitNameExtension == nil, "Naming a different task retains the free-form path")
+        for timers in WorkspaceModel.TaskTimers.allCases {
+            let target = WorkspaceModel(calendar: calendar, date: date, tasks: tasks, habits: habits)
+            defer { target.shutdown() }
+            target.startTask(row, on: day, timers: .flow, date: date)
+            target.stopBothTimers()
+            let draft = FocusTaskEditor()
+            draft.begin(in: target)
+            let invalid = String(repeating: "x", count: 201)
+            draft.nameExtension = invalid
+            let count = target.ledger.sessions.count
+            let title = target.activeTaskName
+            draft.start(timers, in: target)
+            expect(draft.isEditing && draft.errorMessage != nil && draft.focusRequest == 1 &&
+                   draft.nameExtension == invalid, "Keep the failed detail and request focus")
+            expect(target.flow.phase() != .running && target.pomodoro.phase() != .running &&
+                   target.activeTaskName == title && target.ledger.sessions.count == count, "Reject invalid starts and resumes")
+            draft.nameExtension = "Corrected"
+            draft.start(timers, in: target)
+            expect(!draft.isEditing && target.habitNameExtension == "Corrected" &&
+                   (target.flow.phase() == .running) == (timers != .focus) &&
+                   (target.pomodoro.phase() == .running) == (timers != .flow), "Start only the chosen timers after correction")
+            draft.begin(in: target)
+            draft.nameExtension = invalid
+            switch timers {
+            case .focus: target.stop(.pomodoro)
+            case .flow: target.stop(.flow)
+            case .both: target.stopBothTimers()
+            }
+            expect(draft.isEditing && target.flow.phase() != .running && target.pomodoro.phase() != .running &&
+                   target.habitNameExtension == "Corrected", "Pause without applying the draft")
+            draft.nameExtension = "Stale"
+            try target.setHabitNameExtension("Other window", habitID: reading.id)
+            draft.start(timers, in: target)
+            expect(draft.isEditing && draft.errorMessage == HabitTaskNameError.changedHabit.localizedDescription &&
+                   target.habitNameExtension == "Other window" && target.recordingSource(at: .now) == nil,
+                   "A stale editor cannot overwrite another window or resume recording")
+        }
         let ordinary = FocusTask(title: "Reading", estimateMinutes: 10)
         let ordinaryTasks = DailyTaskStore(archive: TaskArchive(days: [day: [ordinary]]), calendar: calendar)
         let ordinaryWorkspace = WorkspaceModel(calendar: calendar, date: date, tasks: ordinaryTasks)

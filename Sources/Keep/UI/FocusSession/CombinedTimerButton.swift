@@ -3,7 +3,7 @@ import SwiftUI
 struct CombinedTimerButton: View {
     let workspace: WorkspaceModel
     let bothRunning: Bool
-    var beforeAction: () -> Void = {}
+    var editor = FocusTaskEditor()
     var isDocked = true
     @FocusState private var isFocused: Bool
 
@@ -15,8 +15,7 @@ struct CombinedTimerButton: View {
             if bothRunning {
                 workspace.stopBothTimers()
             } else {
-                beforeAction()
-                workspace.startBothTimers()
+                editor.start(.both, in: workspace)
             }
         } label: {
             Label(bothRunning ? "Pause both" : isBreak ? "Start focus + flow" : "Start both",

@@ -28,12 +28,15 @@ struct ActiveTargetHeader: View {
             .onChange(of: expanded, initial: true) { _, field in onExpansion(field != nil) }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: expanded)
             .foregroundStyle(KeepTheme.Focus.ink)
-            .onChange(of: dismissRequest) { cancel() }
+            .onChange(of: dismissRequest) {
+                if editor.isEditing && (!editor.canCommit || editor.errorMessage != nil) { return }
+                cancel()
+            }
             .onChange(of: editor.isEditing) { _, editing in
                 if !editing && expanded == .task { expanded = nil }
             }
             .onDisappear {
-                if presentation == .focus { editor.commit(to: workspace) }
+                if presentation == .focus && !editor.commit(to: workspace) { return }
                 cancel()
             }
             .sheet(isPresented: $showsProjectCreation, onDismiss: { focusedField = nil }) {

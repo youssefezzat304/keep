@@ -35,8 +35,10 @@ struct FocusSessionView: View {
                             .padding(.vertical, 10)
                     }
                 TimerWorkspaceCard(workspace: workspace, isCompact: isCompact, digitSize: digitSize,
-                    beforeAction: { taskEditor.commit(to: workspace) }, preferences: preferences)
-                    .simultaneousGesture(TapGesture().onEnded { dismissSelector += 1 })
+                    editor: taskEditor, preferences: preferences)
+                    .simultaneousGesture(TapGesture().onEnded {
+                        if !taskEditor.isEditing { dismissSelector += 1 }
+                    })
                 Spacer(minLength: 24)
             }
             .frame(maxWidth: .infinity, minHeight: minimumHeight)
@@ -105,7 +107,7 @@ struct FocusSessionView: View {
     private var taskList: some View {
         TasksCard(store: tasks, today: workspace.today, canStartTimer: workspace.canTrack,
                   workspace: workspace, timerOptions: TimerVisibility(preferences).taskOptions) { task, timers in
-            taskEditor.commit(to: workspace)
+            taskEditor.cancel()
             workspace.startTask(task, on: TaskDay.id(for: workspace.today, calendar: tasks.calendar), timers: timers)
         }
     }
