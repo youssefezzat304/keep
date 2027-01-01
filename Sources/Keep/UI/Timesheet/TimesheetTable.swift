@@ -5,6 +5,8 @@ struct TimesheetTable: View {
     let week: TimesheetWeek
     let projection: WeeklyProjection
     @Environment(\.self) private var environment
+    @State private var review: TimesheetRemoval?
+    @State private var needsReview = false
     private let projectWidth: CGFloat = 176
     private let totalWidth: CGFloat = 92
     private let removeWidth: CGFloat = 36
@@ -45,19 +47,34 @@ struct TimesheetTable: View {
             .scrollIndicators(.visible)
         }
         .frame(height: headerHeight + rowHeight * CGFloat(projects.count) + totalHeight + CGFloat(projects.count + 1) + (projects.isEmpty ? 130 : 0))
+        .onChange(of: week.dayIDs) { review = nil }
+        .onChange(of: workspace.readIndex.epoch) { review = nil }
+        .sheet(isPresented: Binding(get: { review != nil }, set: { if !$0 { review = nil } })) {
+            if let row = review {
+                let live = workspace.isRecording(at: workspace.displayInstant) &&
+                    (workspace.selectedProject ?? .unassigned).id == row.project.id &&
+                    row.dayIDs.contains(TimesheetWeek.dayID(for: workspace.today, calendar: workspace.calendar))
+                ClearWeekDialog(row: row, live: live, canClear: workspace.canTrack, needsReview: needsReview, cancel: { review = nil }) {
+                    review = workspace.requestTimesheetClear(row.project, dayIDs: week.dayIDs, confirmed: row)
+                    needsReview = review != nil
+                }
+                .onChange(of: workspace.readIndex.revision) {
+                    if live { review = workspace.timesheetRow(row.project, dayIDs: row.dayIDs) }
+                }
+            }
+        }
         .accessibilityLabel("Weekly timesheet. Choose a time to view or add entries. Scroll horizontally for all seven days on smaller windows.")
     }
 
     private func header(dayWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
-            Text("Project").frame(width: projectWidth, alignment: .leading)
+            Text("Project").frame(width: projectWidth + removeWidth, alignment: .leading)
             ForEach(week.days) { day in
                 DashboardDayHeader(day: day, isToday: isToday(day))
                     .frame(width: dayWidth, height: headerHeight)
                     .background(dayFill(day))
             }
             Text("Total").frame(width: totalWidth, alignment: .trailing)
-            Color.clear.frame(width: removeWidth)
         }
         .font(.system(size: 15, weight: .medium))
         .frame(height: headerHeight)
@@ -72,6 +89,22 @@ struct TimesheetTable: View {
                     .lineLimit(1).help(project.name)
             }
             .frame(width: projectWidth, alignment: .leading)
+
+            let hasData = projection.rowTotals[project.id, default: 0] > 0 ||
+                projection.calendarBlocksByDay.values.contains { blocks in blocks.contains { $0.project.id == project.id } }
+            let request = {
+                needsReview = false
+                review = workspace.requestTimesheetClear(project, dayIDs: week.dayIDs)
+            }
+            Group {
+                if hasData {
+                    DashboardRowMenu(action: "Clear this week’s entries…", project: project, onSelect: request)
+                } else {
+                    RemoveRowButton(label: "Remove empty row for \(project.name) this week", subtle: true, action: request)
+                }
+            }
+            .disabled(!workspace.canTrack)
+            .frame(width: removeWidth)
 
             ForEach(week.days) { day in
                 TimesheetTimeCell(
@@ -91,11 +124,6 @@ struct TimesheetTable: View {
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                 .frame(width: totalWidth, alignment: .trailing)
                 .accessibilityLabel("\(project.name) total: \(TimesheetDuration.clock(projection.rowTotals[project.id, default: 0]))")
-            RemoveRowButton(label: "Remove \(project.name)'s time for this week", subtle: true) {
-                workspace.removeTimesheetProject(project, dayIDs: week.dayIDs)
-            }
-            .disabled(!workspace.canTrack)
-            .frame(width: removeWidth)
         }
         .frame(height: rowHeight)
     }
@@ -104,7 +132,7 @@ struct TimesheetTable: View {
         HStack(spacing: 0) {
             Text("Daily total")
                 .font(.system(size: 16, weight: .semibold))
-                .frame(width: projectWidth, alignment: .leading)
+                .frame(width: projectWidth + removeWidth, alignment: .leading)
 
             ForEach(week.days) { day in
                 Text(TimesheetDuration.gridValue(projection.dayTotals[day.id, default: 0]))
@@ -121,7 +149,6 @@ struct TimesheetTable: View {
                 .foregroundStyle(KeepTheme.Focus.pine)
                 .frame(width: totalWidth, alignment: .trailing)
                 .accessibilityLabel("Week total: \(TimesheetDuration.clock(projection.total))")
-            Color.clear.frame(width: removeWidth)
         }
         .frame(height: totalHeight)
     }

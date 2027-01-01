@@ -31,3 +31,29 @@ struct RemoveRowButton: View {
         .help(label)
     }
 }
+
+struct DashboardRowMenu: View {
+    let action: String
+    let project: FocusProject
+    let onSelect: () -> Void
+
+    var body: some View {
+        let description = "\(action) \(project.name)"
+        Menu {
+            Button(action, role: .destructive, action: onSelect)
+                .accessibilityLabel(description)
+                .help(description)
+        } label: {
+            // AppKit takes the menu button's accessible title from its image.
+            Image(systemName: "ellipsis.circle")
+                .accessibilityLabel("Actions for \(project.name). \(action)")
+                .font(.system(size: 16))
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(description)
+    }
+}

@@ -583,14 +583,15 @@ final class WorkspaceModel {
     /// Return the row for review whenever the displayed action no longer matches the data.
     func requestTimesheetClear(_ project: FocusProject, dayIDs: [String], confirmed: TimesheetRemoval? = nil,
                                at instant: ContinuousClock.Instant = .now, date: Date = .now) -> TimesheetRemoval? {
-        guard canTrack, confirmed == nil || (confirmed?.dayIDs == dayIDs && confirmed?.project.id == project.id) else { return nil }
-        let before = timesheetRow(project, dayIDs: dayIDs)
+        guard canTrack else { return nil }
+        if let confirmed, confirmed.dayIDs != dayIDs || confirmed.project.id != project.id { return nil }
+        let before = confirmed == nil ? nil : timesheetRow(project, dayIDs: dayIDs)
         synchronize(at: instant, date: date)
         guard let current = timesheetRow(project, dayIDs: dayIDs) else { return nil }
         if let confirmed {
             // A live review includes the final fraction of a timer tick through the click.
             guard before == confirmed, current.sessions.count == confirmed.sessions.count,
-                  current.seconds - confirmed.seconds < 1 else { return current }
+                  current.seconds.rounded(.down) == confirmed.seconds.rounded(.down) else { return current }
         } else if !current.isEmpty {
             return current
         }

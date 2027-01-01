@@ -19,6 +19,7 @@ import SwiftUI
         func date(_ hour: Int, _ minute: Int = 0, day: Int = 15) -> Date {
             calendar.date(from: DateComponents(year: 2026, month: 10, day: day, hour: hour, minute: minute)) ?? .distantPast
         }
+        checkClearing(calendar: calendar, now: now, clock: clock)
         let persistence = TimesheetPersistence(defaults: defaults)
         defer { defaults.removeObject(forKey: persistence.key) }
         var ledger = TimesheetLedger()
@@ -185,6 +186,54 @@ import SwiftUI
             FileHandle.standardOutput.write(Data("Interactive dashboard corrections ready.\n".utf8))
             try await Task.sleep(for: .seconds(90)); window.close()
         }
+    }
+
+    static func checkClearing(calendar: Calendar, now: Date, clock: ContinuousClock.Instant) {
+        let project = FocusProject.defaults[0], other = FocusProject.defaults[1]
+        let days = TimesheetWeek(containing: now, calendar: calendar).dayIDs
+        let previous = TimesheetWeek(containing: now.addingTimeInterval(-7 * 86400), calendar: calendar).dayIDs
+        let day = TimesheetWeek.dayID(for: now, calendar: calendar)
+        var ledger = TimesheetLedger()
+        ledger.record(project: project, from: now.addingTimeInterval(-3600), seconds: 600, calendar: calendar, sessionID: UUID())
+        ledger.setSeconds(0, project: project, dayID: day)
+        ledger.setSeconds(300, project: other, dayID: day)
+        ledger.setSeconds(900, project: project, dayID: previous[0])
+        ledger.setSeconds(0, project: .unassigned, dayID: day)
+        let model = WorkspaceModel(ledger: ledger, calendar: calendar, date: now)
+        defer { model.shutdown(at: clock + .seconds(5), date: now.addingTimeInterval(5)) }
+        func request(_ item: FocusProject, _ review: TimesheetRemoval? = nil, offset: Int = 0) -> TimesheetRemoval? {
+            model.requestTimesheetClear(item, dayIDs: days, confirmed: review, at: clock + .seconds(offset), date: now.addingTimeInterval(Double(offset)))
+        }
+        expect(request(.unassigned) == nil && model.lastTimesheetRemoval?.isEmpty == true, "Direct removal is limited to empty rows")
+        let history = model.lastTimesheetRemoval
+        guard let recorded = request(project), let manual = request(other) else { preconditionFailure("Missing review") }
+        expect(recorded.seconds == 0 && recorded.sessions.count == 1, "Zero adjusted time still requires session confirmation")
+        expect(manual.seconds == 300 && manual.sessions.isEmpty, "Untimed adjustments require confirmation")
+        _ = model.requestTimesheetClear(project, dayIDs: previous, confirmed: recorded, at: clock, date: now)
+        _ = request(other, recorded)
+        expect(model.lastTimesheetRemoval == history && model.ledger.sessions == ledger.sessions &&
+               model.ledger.total(dayIDs: previous) == 900 && model.ledger.total(dayIDs: days) == 300,
+               "Abandoning review or switching week or project preserves data and undo")
+        model.edit(seconds: 450, project: other, dayID: day, at: clock, date: now)
+        guard let revised = request(other, manual) else { preconditionFailure("Stale adjustment was cleared") }
+        expect(revised.seconds == 450 && model.lastTimesheetRemoval == history, "Review changes from another window")
+        _ = request(other, revised)
+        expect(model.lastTimesheetRemoval == revised && model.ledger.sessions == ledger.sessions &&
+               model.ledger.total(dayIDs: previous) == 900 && model.projects.contains(other), "Clear only the named row and retain the catalog")
+        _ = request(project, recorded)
+        expect(model.ledger.sessions.isEmpty && model.lastTimesheetRemoval == recorded, "Confirmation clears the reviewed sessions")
+        model.undoTimesheetRemoval(at: clock, date: now)
+        expect(model.lastTimesheetRemoval == revised && model.ledger.sessions == ledger.sessions, "The next undo is available immediately")
+        model.selectProject(project, at: clock, date: now)
+        model.play(.flow, at: clock, date: now)
+        guard let live = request(project, offset: 1), let changed = request(project, live, offset: 5) else {
+            preconditionFailure("Live time needs a fresh review")
+        }
+        expect(changed.seconds == 5 && changed.sessions.count == 2 && model.lastTimesheetRemoval == revised,
+               "Settle live time before accepting a stale confirmation")
+        _ = request(project, changed, offset: 5)
+        expect(model.lastTimesheetRemoval == changed && model.isRecording(at: clock + .seconds(5)),
+               "Confirming the updated row leaves the timer running")
     }
 
     static func render<V: View>(_ root: V, size: NSSize, to url: URL) async throws {

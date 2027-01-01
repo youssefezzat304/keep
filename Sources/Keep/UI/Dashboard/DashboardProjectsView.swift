@@ -76,11 +76,10 @@ struct DashboardProjectsView: View {
             .help("Edit project")
 
             if !project.isHabitsProject {
-                Button { deletion = project } label: {
-                    Image(systemName: "trash").foregroundStyle(KeepTheme.danger).frame(width: 10)
+                DashboardRowMenu(action: "Remove from project list…", project: project) {
+                    deletion = project
                 }
-                .accessibilityLabel("Delete project: \(project.name)")
-                .help("Delete project")
+                .frame(width: 34, height: 34)
             } else {
                 Color.clear.frame(width: 34, height: 34).accessibilityHidden(true)
             }

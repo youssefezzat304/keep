@@ -8,7 +8,7 @@ import SwiftUI
         let output = URL(fileURLWithPath: "/tmp/keep-project-renders")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let workspace = WorkspaceModel()
-        _ = try workspace.createProject(name: "A longer project name that should stay readable in a narrow window", accent: .denim)
+        let longProject = try workspace.createProject(name: "A longer project name that should stay readable in a narrow window", accent: .denim)
         try workspace.updateProjectTargets(projectID: FocusProject.defaults[0].id, targets: .init(goal: 600, minimum: 120))
         try workspace.updateProject(FocusProject.defaults[0], name: "Keep", accent: .terracotta, hourlyRate: .init(amount: 80, currency: "EUR"))
         let now = Date.now
@@ -21,6 +21,10 @@ import SwiftUI
             showInteractive(workspace: statsWorkspace)
             return
         }
+        let days = TimesheetWeek(containing: now, calendar: workspace.calendar).dayIDs
+        workspace.edit(seconds: 5400, project: longProject, dayID: days[0])
+        guard let review = workspace.requestTimesheetClear(longProject, dayIDs: days) else { preconditionFailure("Expected manual time review") }
+        try await checkCancellation(workspace: workspace, row: review)
         for appearance in [AppAppearance.light, .dark] {
             for (name, size) in [("default", NSSize(width: 1000, height: 900)), ("narrow", NSSize(width: 680, height: 650)), ("wide", NSSize(width: 1710, height: 1080))] {
                 try await render(DashboardView(workspace: workspace, initialPage: .projects)
@@ -28,6 +32,8 @@ import SwiftUI
                     .padding(40).background(KeepTheme.paper).keepAppearance(appearance), size: size,
                     url: output.appendingPathComponent("projects-\(name)-\(appearance.rawValue).png"))
             }
+            try await render(ClearWeekDialog(row: review, live: true, canClear: true, needsReview: true, cancel: {}, confirm: {}).keepAppearance(appearance),
+                             size: NSSize(width: 450, height: 410), url: output.appendingPathComponent("clear-\(appearance.rawValue).png"))
             let colors = Set(workspace.projects.map(\.accent))
             try await render(ProjectEditorDialog(usedColors: colors) { _, _, _ in }.keepAppearance(appearance),
                              size: NSSize(width: 420, height: 620), url: output.appendingPathComponent("create-\(appearance.rawValue).png"))
@@ -42,11 +48,31 @@ import SwiftUI
                     .padding(24).background(KeepTheme.paper).keepAppearance(appearance), size: size,
                     url: output.appendingPathComponent("cost-stats-\(name)-\(appearance.rawValue).png"))
             }
-            try await render(ProjectDeletionDialog(project: workspace.projects.last ?? .defaults[0], canDelete: true, onDelete: {}).keepAppearance(appearance),
-                             size: NSSize(width: 420, height: 260), url: output.appendingPathComponent("delete-\(appearance.rawValue).png"))
+            try await render(ProjectDeletionDialog(project: longProject, canDelete: true, onDelete: {}).keepAppearance(appearance),
+                             size: NSSize(width: 460, height: 300), url: output.appendingPathComponent("delete-\(appearance.rawValue).png"))
         }
-        print("Rendered 22 native project layouts in \(output.path)")
+        print("Rendered 24 native project layouts in \(output.path)")
     }
+    static func checkCancellation(workspace: WorkspaceModel, row: TimesheetRemoval) async throws {
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 450, height: 360), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        var cancelled = false
+        let history = workspace.lastTimesheetRemoval
+        let dialog = ClearWeekDialog(row: row, live: false, canClear: true, cancel: { cancelled = true },
+                                     confirm: { preconditionFailure("Escape must not clear entries") })
+        window.contentView = NSHostingView(rootView: dialog)
+        window.makeKeyAndOrderFront(nil)
+        try await Task.sleep(for: .milliseconds(300))
+        guard let escape = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: window.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
+            isARepeat: false, keyCode: 53) else { throw CocoaError(.coderInvalidValue) }
+        window.sendEvent(escape)
+        try await Task.sleep(for: .milliseconds(100))
+        precondition(cancelled && workspace.lastTimesheetRemoval == history &&
+                     workspace.timesheetRow(row.project, dayIDs: row.dayIDs) == row, "Escape cancels without changing history")
+    }
+
     static func showInteractive(workspace: WorkspaceModel) {
         let preferences = AppPreferences(); preferences.dashboardPage = .projects
         let root = AppShellView(initialTab: .dashboard, workspace: workspace, preferences: preferences)
