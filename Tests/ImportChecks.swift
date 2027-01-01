@@ -427,16 +427,32 @@ private final class ImportFixture {
         ledger.rememberTask(habit.name, project: .habits, date: date("2026-10-01"), reference: .habit(id: habit.id))
         let archive = HabitArchive(habits: [habit], logs: [.init(habitID: habit.id, dayID: "2026-10-01", amount: 1)])
         let source = payload(ledger, habits: archive)
+        for item in FocusProject.defaults.prefix(2) {
+            fixture.workspace.edit(seconds: 3600, project: item, dayID: "2026-10-01")
+            fixture.workspace.removeTimesheetProject(item, dayIDs: ["2026-10-01"])
+        }
+        expect(fixture.workspace.lastTimesheetRemoval != nil, "Local undo is available before import")
         var cues = 0; fixture.workspace.onTimerReminder = { _ in cues += 1 }
         try await fixture.open(source)
         fixture.model.apply(); try await settle(fixture.model)
         expect(fixture.model.phase == .success, "Habit history commits successfully across owners")
+        fixture.workspace.undoTimesheetRemoval()
+        expect(fixture.workspace.lastTimesheetRemoval == nil && fixture.workspace.ledger.total(dayIDs: ["2026-10-01"]) == 60,
+               "Import clears the entire local removal history")
         expect(fixture.habits.amount(for: habit, on: "2026-10-01") == 2, "Manual minutes and recorded habit time each contribute once after installation")
         expect(fixture.habits.archive.consumedTimerGoals?[habit.id]?.contains("2026-10-01") == true, "Historical timed completions are durably marked consumed")
         expect(fixture.tasks.tasks(on: "2026-10-01").first(where: { $0.habitID == habit.id })?.isComplete == true, "Projected habit tasks refresh from imported time")
         expect(fixture.workspace.taskSuggestions.first?.taskReference == .habit(id: habit.id), "Imported suggestions keep their habit reference")
         fixture.workspace.synchronize()
-        expect(cues == 0, "Historical installation and the following tick never replay completion cues")
+        let days = ["2026-10-01"]
+        fixture.workspace.removeTimesheetProject(.habits, dayIDs: days)
+        fixture.workspace.edit(seconds: 20, project: .unassigned, dayID: days[0])
+        fixture.workspace.removeTimesheetProject(.unassigned, dayIDs: days)
+        fixture.workspace.undoTimesheetRemoval()
+        expect(fixture.habits.timedSeconds(habitID: habit.id, on: days[0]) == 0, "Unrelated undo leaves habit time removed")
+        fixture.workspace.undoTimesheetRemoval()
+        expect(fixture.habits.timedSeconds(habitID: habit.id, on: days[0]) == 60, "Older undo restores timed habit progress once")
+        expect(cues == 0, "Historical installation and undo never replay completion cues")
         expect(try HabitPersistence(defaults: fixture.defaults).load() == fixture.habits.archive, "Silent progress markers survive reload")
     }
 }

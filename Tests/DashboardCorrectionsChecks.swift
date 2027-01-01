@@ -42,6 +42,51 @@ import SwiftUI
             expect(near(stats.weeklyGoalSeconds, expected + 3600), "Cached weekly goal follows all projects' corrected totals independently of date/project filters")
             cursor = (batch.epoch, batch.revision)
         }
+        let week = TimesheetWeek(containing: now, calendar: calendar)
+        let other = FocusProject.defaults[1]
+        var hours = TimesheetLedger()
+        for item in [project, other] {
+            hours.record(project: item, from: date(item == project ? 8 : 10), seconds: 3600, calendar: calendar, sessionID: UUID())
+        }
+        let rows = WorkspaceModel(ledger: hours, calendar: calendar, date: now)
+        defer { rows.shutdown() }
+        for item in [project, other] {
+            rows.removeTimesheetProject(item, dayIDs: week.dayIDs, at: clock, date: now)
+        }
+        let rowCache = StatsCache()
+        var rowCursor: (epoch: UUID, revision: UInt64)?
+        for (step, expected) in [0.0, 3600, 7200, 7200].enumerated() {
+            if step > 0 { rows.undoTimesheetRemoval(at: clock, date: now) }
+            let projection = WeeklyProjection(days: week.dayIDs, index: rows.readIndex)
+            expect(rows.ledger.total(dayIDs: week.dayIDs) == expected && projection.total == expected &&
+                   projection.sessionTotal == expected, "Undo should restore \(expected) seconds in the ledger and index")
+            if step == 1 { expect(projection.projects == [other], "Restore the last project first") }
+            let batch = rows.readIndex.batch(since: rowCursor?.revision, epoch: rowCursor?.epoch)
+            let stats = try await rowCache.snapshot(batch: batch, query: StatsQuery(), supplement: supplement, now: now, calendar: calendar)
+            expect(stats.weeklyGoalSeconds == expected, "Stats follows each undo and the empty stack")
+            rowCursor = (batch.epoch, batch.revision)
+        }
+        let previous = TimesheetWeek(containing: date(9, day: 8), calendar: calendar)
+        rows.edit(seconds: 900, project: project, dayID: "2026-10-08", at: clock, date: now)
+        rows.edit(seconds: 3300, project: project, dayID: day, at: clock, date: now)
+        rows.selectProject(project, at: clock, date: now)
+        rows.play(.flow, at: clock, date: now)
+        rows.removeTimesheetProject(project, dayIDs: week.dayIDs, at: clock, date: now)
+        rows.removeTimesheetProject(project, dayIDs: previous.dayIDs, at: clock, date: now)
+        try rows.updateProject(project, name: "Renamed", accent: project.accent, hourlyRate: nil, at: clock, date: now)
+        rows.undoTimesheetRemoval(at: clock + .seconds(10), date: now.addingTimeInterval(10))
+        expect(rows.lastTimesheetRemoval?.dayIDs == week.dayIDs && rows.lastTimesheetRemoval?.project.name == "Renamed" &&
+               rows.ledger.total(dayIDs: previous.dayIDs) == 900 && rows.ledger.seconds(projectID: project.id, dayID: day) == 10,
+               "Undo isolates weeks and resolves the next project's current name")
+        rows.undoTimesheetRemoval(at: clock + .seconds(20), date: now.addingTimeInterval(20))
+        rows.stop(.flow, at: clock + .seconds(30), date: now.addingTimeInterval(30))
+        let restoredSessions = rows.ledger.sessions.filter { $0.project.id == project.id }
+        expect(rows.ledger.seconds(projectID: project.id, dayID: day) == 3330 &&
+               restoredSessions.reduce(0) { $0 + $1.seconds } == 3630, "Keep manual correction and all new Flow time")
+        expect(restoredSessions.allSatisfy { $0.project.name == "Renamed" } &&
+               rows.ledger.entries.filter { $0.project.id == project.id }.allSatisfy { $0.project.name == "Renamed" },
+               "Both weeks restore current metadata")
+
         try await check(19 * 3600)
         workspace.edit(seconds: 10 * 3600 + 22 * 60, project: project, dayID: "2026-10-14", at: clock, date: now)
         try await check(37320)

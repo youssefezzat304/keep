@@ -12,9 +12,11 @@ struct TimesheetView: View {
             if let removal = workspace.lastTimesheetRemoval {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Removed \(removal.project.name)'s row.")
+                        if let start = removal.dayIDs.first, let end = removal.dayIDs.last {
+                            Text("Removed \(removal.project.name)’s row for \(start) – \(end).")
+                        }
                         if workspace.isRecording(), (workspace.selectedProject ?? .unassigned).id == removal.project.id,
-                           removal.entries.contains(where: { $0.dayID == TimesheetWeek.dayID(for: workspace.today, calendar: workspace.calendar) }) {
+                           removal.dayIDs.contains(TimesheetWeek.dayID(for: workspace.today, calendar: workspace.calendar)) {
                             Text("Running timers continue recording new time.")
                                 .foregroundStyle(KeepTheme.Focus.secondary)
                         }

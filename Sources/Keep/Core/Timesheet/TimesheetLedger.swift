@@ -28,10 +28,14 @@ nonisolated struct TimesheetEntry: Identifiable, Codable, Sendable, Equatable {
     var seconds: TimeInterval
 }
 
-nonisolated struct TimesheetRemoval {
-    let project: FocusProject
+nonisolated struct TimesheetRemoval: Equatable {
+    var project: FocusProject
+    let dayIDs: [String]
     let entries: [TimesheetEntry]
     let sessions: [RecordedSession]
+
+    var seconds: TimeInterval { entries.reduce(0) { $0 + $1.seconds } }
+    var isEmpty: Bool { sessions.isEmpty && entries.allSatisfy { $0.seconds == 0 } }
 }
 
 /// Runtime mutations are drained by WorkspaceModel; never encoded in the archive.

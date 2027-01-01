@@ -35,7 +35,13 @@ final class WorkspaceModel {
     /// Lets the status item use the workspace refresh without owning another timeline.
     private(set) var displayInstant = ContinuousClock.now
     private(set) var pomodoroCompletion: PomodoroCompletionNotice?
-    private(set) var lastTimesheetRemoval: TimesheetRemoval?
+    private var timesheetRemovals: [TimesheetRemoval] = []
+    var lastTimesheetRemoval: TimesheetRemoval? {
+        guard var removal = timesheetRemovals.last else { return nil }
+        removal.project = ledger.projectMetadata(for: removal.project)
+        return removal
+    }
+
     var canTrack: Bool { !loadFailed && persistence?.access?.isLocked != true }
     let readIndex: WorkspaceReadIndex
     var projects: [FocusProject] { _ = readIndex.metadataRevision; return readIndex.activeProjects }
@@ -67,7 +73,8 @@ final class WorkspaceModel {
         pomodoro = FocusTimer(mode: .pomodoro); flow = FocusTimer(mode: .flow)
         soleRunningTimer = nil
         pomodoro.configure(value.pomodoroSettings ?? .defaults)
-        selectedProject = nil; taskName = ""; taskReference = nil; lastTimesheetRemoval = nil
+        selectedProject = nil; taskName = ""; taskReference = nil
+        timesheetRemovals.removeAll()
         habitNameExtension = nil
         recordingContext = nil; recordingSessionID = UUID(); checkpoint = nil; checkpointDate = nil
         ledgerDirty = catalogMigrated; loadFailed = false; persistenceError = nil; lastSave = nil
@@ -237,9 +244,6 @@ final class WorkspaceModel {
         let edited = FocusProject(id: current.id, name: name, accent: accent, category: current.category, hourlyRate: hourlyRate)
         ledger.updateProject(edited)
         reconcileProjectSelection()
-        if let removal = lastTimesheetRemoval, removal.project.id == edited.id {
-            lastTimesheetRemoval = TimesheetRemoval(project: edited, entries: removal.entries, sessions: removal.sessions)
-        }
         ledgerDirty = true
         save(at: instant)
     }
@@ -568,25 +572,54 @@ final class WorkspaceModel {
         save(at: instant)
     }
 
+    func timesheetRow(_ project: FocusProject, dayIDs: [String]) -> TimesheetRemoval? {
+        let entries = readIndex.entries(on: dayIDs).filter { $0.project.id == project.id }
+        guard !entries.isEmpty else { return nil }
+        let sessions = dayIDs.flatMap { readIndex.sessions(on: $0) }.filter { $0.project.id == project.id }
+        return TimesheetRemoval(project: ledger.projectMetadata(for: project), dayIDs: dayIDs,
+                                entries: entries, sessions: sessions)
+    }
+
+    /// Return the row for review whenever the displayed action no longer matches the data.
+    func requestTimesheetClear(_ project: FocusProject, dayIDs: [String], confirmed: TimesheetRemoval? = nil,
+                               at instant: ContinuousClock.Instant = .now, date: Date = .now) -> TimesheetRemoval? {
+        guard canTrack, confirmed == nil || (confirmed?.dayIDs == dayIDs && confirmed?.project.id == project.id) else { return nil }
+        let before = timesheetRow(project, dayIDs: dayIDs)
+        synchronize(at: instant, date: date)
+        guard let current = timesheetRow(project, dayIDs: dayIDs) else { return nil }
+        if let confirmed {
+            // A live review includes the final fraction of a timer tick through the click.
+            guard before == confirmed, current.sessions.count == confirmed.sessions.count,
+                  current.seconds - confirmed.seconds < 1 else { return current }
+        } else if !current.isEmpty {
+            return current
+        }
+        clearTimesheetRow(current.project, dayIDs: dayIDs, at: instant)
+        return nil
+    }
+
     /// Remove only the displayed week's row. Future running time may create it again.
     func removeTimesheetProject(_ project: FocusProject, dayIDs: [String], at instant: ContinuousClock.Instant = .now, date: Date = .now) {
         guard canTrack else { return }
         synchronize(at: instant, date: date)
+        clearTimesheetRow(project, dayIDs: dayIDs, at: instant)
+    }
+
+    private func clearTimesheetRow(_ project: FocusProject, dayIDs: [String], at instant: ContinuousClock.Instant) {
         let removed = ledger.removeEntries(projectID: project.id, dayIDs: dayIDs)
         guard !removed.isEmpty else { return }
         let sessions = ledger.removeSessions(projectID: project.id, dayIDs: dayIDs)
-        lastTimesheetRemoval = TimesheetRemoval(project: project, entries: removed, sessions: sessions)
+        timesheetRemovals.append(TimesheetRemoval(project: project, dayIDs: dayIDs, entries: removed, sessions: sessions))
         recordingContext = nil
         ledgerDirty = true
         save(at: instant)
     }
 
     func undoTimesheetRemoval(at instant: ContinuousClock.Instant = .now, date: Date = .now) {
-        guard canTrack, let removal = lastTimesheetRemoval else { return }
+        guard canTrack, let removal = timesheetRemovals.popLast() else { return }
         synchronize(at: instant, date: date)
         ledger.restoreEntries(removal.entries)
         ledger.restoreSessions(removal.sessions)
-        lastTimesheetRemoval = nil
         ledgerDirty = true
         save(at: instant)
     }
