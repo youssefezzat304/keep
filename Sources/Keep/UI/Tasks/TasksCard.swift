@@ -44,25 +44,26 @@ struct TasksCard: View {
         let tasks = store.tasks(on: day)
         let draft = Binding(get: { drafts[day] ?? "" }, set: { drafts[day] = $0 })
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack {
                 Text(heading)
-                    .font(.system(size: 30, weight: .bold))
+                    .font(.system(size: 36, weight: .black))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Text("\(tasks.filter { !$0.isComplete }.count) left")
-                    .font(.system(size: 11))
-                    .foregroundStyle(KeepTheme.Focus.secondary)
+                    .font(.system(size: 15, weight: .bold))
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(ButterInk.peach, in: RoundedRectangle(cornerRadius: 10))
                     .fixedSize()
                 Button { isAddingTask = true } label: {
                     Image(systemName: "plus").font(.system(size: 18)).frame(width: 28, height: 28)
                 }
-                .buttonStyle(.plain).disabled(!store.canEdit)
+                .buttonStyle(InkButtonStyle(primary: true)).disabled(!store.canEdit)
                 .accessibilityLabel("Focus new task field")
             }
 
             dayNavigation
-            Divider()
+            ButterInk.ink.frame(height: 1)
 
             if let error = store.persistenceError ?? store.habitPersistenceError ?? store.habitStore?.recordingError {
                 VStack(alignment: .leading, spacing: 4) {
@@ -73,7 +74,7 @@ struct TasksCard: View {
                 .background(KeepTheme.highlight, in: RoundedRectangle(cornerRadius: 8))
             }
 
-            Text(plannedSummary(tasks, today: isToday)).font(.system(size: 12)).foregroundStyle(KeepTheme.Focus.secondary)
+            Text(plannedSummary(tasks, today: isToday)).font(.system(size: 14)).foregroundStyle(ButterInk.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
             ScrollViewReader { proxy in
@@ -99,21 +100,28 @@ struct TasksCard: View {
                             .padding(.horizontal, 2)
                             .frame(minHeight: 44)
                             .padding(.horizontal, 6)
-                            .background(active ? KeepTheme.Focus.selection : .clear, in: RoundedRectangle(cornerRadius: 8))
+                            .background {
+                                if active { Color.clear.inkPanel(ButterInk.blue, radius: 12, depth: 3) }
+                            }
+                            .overlay(alignment: .bottom) {
+                                if !active { ButterInk.ink.opacity(0.55).frame(height: 0.75) }
+                            }
+                            .padding(.horizontal, 4)
+                            .padding(.bottom, active ? 4 : 0)
 
                         }
                         if tasks.isEmpty && !store.loadFailed {
                             Text(isToday ? "No tasks planned for today." : "No tasks planned for this day yet.")
                                 .font(.system(size: 12))
-                                .foregroundStyle(KeepTheme.Focus.secondary)
+                                .foregroundStyle(ButterInk.ink)
                                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
                         HStack(spacing: 12) {
                             Image(systemName: "plus")
                                 .font(.system(size: 13))
-                                .foregroundStyle(KeepTheme.Focus.pine)
-                            TextField("Add task", text: draft)
-                                .font(.system(size: 13))
+                                .foregroundStyle(ButterInk.ink)
+                            TextField("Add task", text: draft, prompt: Text("Add task").foregroundColor(ButterInk.ink))
+                                .font(.system(size: 16, weight: .semibold))
                                 .textFieldStyle(.plain)
                                 .focused($isAddingTask)
                                 .onSubmit { addTask(on: day) }
@@ -130,8 +138,9 @@ struct TasksCard: View {
                         .disabled(!store.canEdit)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 3)
-                        .background(KeepTheme.Focus.ink.opacity(isAddingTask ? 0.10 : 0.055),
-                                    in: RoundedRectangle(cornerRadius: 8))
+                        .inkPanel(isAddingTask ? ButterInk.butter.opacity(0.25) : ButterInk.paper)
+                        .padding(.horizontal, 4)
+                        .padding(.top, 10)
                         .id("new-task")
                     }
                 }
@@ -148,9 +157,9 @@ struct TasksCard: View {
         .padding(20)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 288, maxHeight: .infinity)
-        .background(KeepTheme.Focus.canvas)
-        .foregroundStyle(KeepTheme.Focus.ink)
-        .tint(KeepTheme.Focus.pine)
+        .background(ButterInk.paper)
+        .foregroundStyle(ButterInk.ink)
+        .tint(ButterInk.ink)
         .environment(\.calendar, store.calendar)
         .environment(\.timeZone, store.calendar.timeZone)
         .onChange(of: dayID) { _, _ in isAddingTask = false }
@@ -177,13 +186,13 @@ struct TasksCard: View {
                     Text(selectedDate, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: 17, weight: .heavy))
                 .padding(.horizontal, 9)
                 .frame(height: 32)
             }
             .buttonStyle(TaskDateButtonStyle())
             .focused($isChoosingDay)
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(isChoosingDay ? KeepTheme.Focus.pine : .clear, lineWidth: 2) }
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(isChoosingDay ? ButterInk.ink : .clear, lineWidth: 2) }
             .accessibilityLabel("Choose task day")
             .accessibilityValue(selectedDate.formatted(date: .complete, time: .omitted))
             .help("Choose any past or future day")
@@ -247,19 +256,19 @@ private struct TaskRow: View {
     var body: some View {
         HStack(spacing: 10) {
             if timedHabit != nil {
-                Image(systemName: task.isComplete ? "checkmark.circle.fill" : "circle")
+                Image(systemName: task.isComplete ? "checkmark.square.fill" : "square")
                         .keepSymbol()
                         .keepMotion(KeepMotion.selection, value: task.isComplete)
                     .font(.system(size: 18)).frame(width: 18, height: 18)
-                    .foregroundStyle(task.isComplete ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary)
+                    .foregroundStyle(ButterInk.ink)
                     .accessibilityLabel("\(task.title) habit goal").accessibilityValue(habitStore?.recordedDataAvailable == false ? "Recorded progress unavailable" : task.isComplete ? "Complete" : "In progress")
                     .help("Completed automatically from manual and recorded minutes")
             } else {
                 Button { isComplete.toggle() } label: {
-                    Image(systemName: isComplete ? "checkmark.circle.fill" : "circle")
+                    Image(systemName: isComplete ? "checkmark.square.fill" : "square")
                         .keepSymbol()
                         .keepMotion(KeepMotion.selection, value: isComplete)
-                        .font(.system(size: 19)).foregroundStyle(isComplete ? KeepTheme.Focus.pine : KeepTheme.Focus.secondary)
+                        .font(.system(size: 22, weight: .semibold)).foregroundStyle(ButterInk.ink)
                 }
                 .buttonStyle(.plain)
                 .accessibilityValue(isComplete ? "Checked" : "Unchecked")
@@ -267,19 +276,19 @@ private struct TaskRow: View {
                     .accessibilityLabel("Complete \(task.title)").disabled(!canComplete)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(task.title).font(.system(size: 15)).strikethrough(task.isComplete)
+                Text(task.title).font(.system(size: 17, weight: .heavy)).strikethrough(task.isComplete)
                     .keepMotion(KeepMotion.selection, value: task.isComplete)
                 if task.habitID == nil || timedHabit != nil {
                     Text("\(task.estimateMinutes.map { "Planned \($0) min" } ?? "Not estimated") · Focused \(focusedSeconds.map { TaskTimeTotals.minutesLabel(seconds: $0) } ?? "—")")
-                        .font(.system(size: 11)).foregroundStyle(KeepTheme.Focus.secondary).fixedSize(horizontal: false, vertical: true)
+                        .font(.system(size: 13)).foregroundStyle(ButterInk.ink).fixedSize(horizontal: false, vertical: true)
                 }
                 if let habit = timedHabit, let habitStore {
                     let manual = habitStore.manualAmount(habitID: habit.id, on: dayID)
                     Text("Habit \(habitStore.recordedDataAvailable ? String(habitStore.amount(for: habit, on: dayID)) : "—")/\(habit.goal.target) min\(manual > 0 ? " · Manual \(manual) min" : "")")
-                        .font(.system(size: 10)).foregroundStyle(KeepTheme.Focus.secondary)
-                } else if task.habitID != nil { Text("Habit").font(.system(size: 10)).foregroundStyle(KeepTheme.Focus.secondary) }
+                        .font(.system(size: 13)).foregroundStyle(ButterInk.ink)
+                } else if task.habitID != nil { Text("Habit").font(.system(size: 13)).foregroundStyle(ButterInk.ink) }
             }
-                .foregroundStyle(task.isComplete ? KeepTheme.Focus.secondary : KeepTheme.Focus.ink)
+                .foregroundStyle(ButterInk.ink)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2).help(task.title)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(task.title)
@@ -289,24 +298,11 @@ private struct TaskRow: View {
                         timerActions(onStartTimer)
                     }
                 }
-            if let onStartTimer {
-                Menu {
-                    timerActions(onStartTimer)
-                } label: {
-                    Image(systemName: active ? "waveform" : "play.circle").font(.system(size: 16))
-                }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-                .focused($focused, equals: .timers)
-                .disabled(!canStartTimer)
-                .accessibilityLabel("Start timer for \(task.title)")
-                .help("Start a timer for this task")
-
-            }
             HStack(spacing: 2) {
                 Button { showsEdit = true } label: { Image(systemName: "pencil").frame(width: 24, height: 30)
                         .background(editHovered ? KeepTheme.Focus.selection.opacity(0.6) : .clear, in: RoundedRectangle(cornerRadius: 6)) }
                     .buttonStyle(.plain).onHover { editHovered = $0 }.focused($focused, equals: .edit)
-                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(focused == .edit ? KeepTheme.Focus.pine : .clear, lineWidth: 2) }
+                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(focused == .edit ? ButterInk.ink : .clear, lineWidth: 2) }
                     .accessibilityLabel("\(task.habitID == nil ? "Edit task" : "Edit habit progress"): \(task.title)")
                     .help(task.habitID == nil ? "Edit task and estimate" : "Edit manually logged habit progress")
                     .popover(isPresented: $showsEdit) {
@@ -318,6 +314,19 @@ private struct TaskRow: View {
                     .focused($focused, equals: .remove)
             }
             .opacity(hovered || focused != nil || showsEdit ? 1 : 0)
+            if let onStartTimer {
+                Menu {
+                    timerActions(onStartTimer)
+                } label: {
+                    Image(systemName: active ? "waveform" : "play.circle").font(.system(size: 21))
+                }
+                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                .focused($focused, equals: .timers)
+                .disabled(!canStartTimer)
+                .accessibilityLabel("Start timer for \(task.title)")
+                .help("Start a timer for this task")
+
+            }
         }
         .contentShape(Rectangle())
         .onHover { hovered = $0 }
@@ -338,7 +347,7 @@ private struct TaskDateButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(KeepTheme.Focus.ink)
+            .foregroundStyle(ButterInk.ink)
             .background(KeepTheme.Focus.selection.opacity(configuration.isPressed ? 0.9 : hovered ? 0.75 : 0), in: RoundedRectangle(cornerRadius: 8))
             .onHover { hovered = $0 }
     }
@@ -361,7 +370,7 @@ private struct TaskDayButton: View {
         .buttonStyle(.plain)
         .onHover { hovered = $0 }
         .focused($focused)
-        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? KeepTheme.Focus.pine : .clear, lineWidth: 2) }
+        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(focused ? ButterInk.ink : .clear, lineWidth: 2) }
         .accessibilityLabel(label)
         .help(label)
     }
@@ -371,5 +380,5 @@ private struct TaskDayButton: View {
     let calendar = Calendar.current
     let today = Date.now
     TasksCard(store: DailyTaskStore(archive: TaskArchive(days: [TaskDay.id(for: today, calendar: calendar): FocusTask.examples])), today: today)
-        .padding().frame(width: 450, height: 430).background(KeepTheme.Focus.canvas)
+        .padding().frame(width: 450, height: 430).background(ButterInk.paper)
 }

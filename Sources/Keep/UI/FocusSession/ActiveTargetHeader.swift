@@ -85,7 +85,7 @@ struct ActiveTargetHeader: View {
                 taskButton
             }
         }
-        .frame(maxWidth: 420)
+        .frame(maxWidth: presentation == .focus && expanded == nil ? 620 : 420)
     }
 
     private var expansion: AnyTransition {
@@ -95,12 +95,17 @@ struct ActiveTargetHeader: View {
     private var projectButton: some View {
         Button(action: openProject) {
             HStack(spacing: 9) {
-                Image(systemName: "folder").foregroundStyle(projectColor)
+                Image(systemName: "folder").foregroundStyle(presentation == .focus ? ButterInk.ink : projectColor)
                 Text(selectedProject?.name ?? "No project").lineLimit(1)
                     .contentTransition(.opacity)
+                if presentation == .focus { Image(systemName: "chevron.right") }
             }
-            .font(.system(size: 16, weight: .medium))
+            .font(.system(size: presentation == .focus ? 18 : 16, weight: presentation == .focus ? .heavy : .medium))
             .padding(6)
+            .padding(.horizontal, presentation == .focus ? 10 : 0)
+            .background {
+                if presentation == .focus { Color.clear.inkPanel(ButterInk.lavender, radius: 12) }
+            }
             .background(projectButtonHovered ? KeepTheme.Focus.selection : .clear, in: RoundedRectangle(cornerRadius: 8))
             .keepMotion(KeepMotion.selection, value: selectedProject)
             .keepMotion(KeepMotion.hover, value: projectButtonHovered)
@@ -120,7 +125,7 @@ struct ActiveTargetHeader: View {
     private var taskButton: some View {
         Button(action: openTask) {
             Text(workspace.activeTaskName.isEmpty ? "Choose a task" : workspace.activeTaskName)
-                .font(.system(size: expanded != nil ? 16 : isCompact ? 23 : 28, weight: .medium))
+                .font(.system(size: expanded != nil ? 16 : isCompact ? 23 : presentation == .focus ? 36 : 28, weight: presentation == .focus ? .black : .medium))
                 .multilineTextAlignment(.center).lineLimit(expanded == nil ? 2 : 1).minimumScaleFactor(0.75)
                 .padding(4)
         }

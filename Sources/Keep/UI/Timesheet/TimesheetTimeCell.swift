@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TimesheetTimeCell: View {
+    @Environment(\.dashboardScale) private var scale
     let seconds: TimeInterval
     let workspace: WorkspaceModel
     let project: FocusProject
@@ -21,17 +22,17 @@ struct TimesheetTimeCell: View {
             destination = daily.isEmpty && workspace.canAddEntry(to: project, on: day) ? .add : .entries
         } label: {
             Text(TimesheetDuration.gridValue(seconds))
-                .font(.system(size: 15))
+                .font(.system(size: 16 * scale, weight: .medium))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.68)
-                .foregroundStyle(seconds > 0 ? KeepTheme.Focus.ink : KeepTheme.Focus.secondary)
+                .foregroundStyle(ButterInk.ink)
                 .frame(maxWidth: .infinity)
-                .frame(height: 40).contentShape(Rectangle())
+                .frame(height: 40 * scale).contentShape(Rectangle())
                 .background(isHovered ? Color.white.opacity(scheme == .dark ? 0.14 : 0.9) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(isFocused || destination != nil ? KeepTheme.Focus.pine : isHovered ? KeepTheme.Focus.secondary : .clear, lineWidth: isFocused || destination != nil ? 2 : 1)
+                        .strokeBorder(isFocused || destination != nil ? ButterInk.ink : isHovered ? KeepTheme.Focus.secondary : .clear, lineWidth: isFocused || destination != nil ? 2 : 1)
                 }
         }
         .buttonStyle(.plain)

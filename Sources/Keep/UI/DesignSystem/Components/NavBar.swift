@@ -11,17 +11,19 @@ struct NavBar: View {
     let onSelectSettings: () -> Void
     @FocusState private var focusedTab: String?
 
+    private var usesInk: Bool { selection == .focus || selection == .dashboard }
+
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: "leaf.fill")
+                Image(systemName: usesInk ? "square.on.square" : "leaf.fill")
                     .font(.system(size: 18))
-                    .foregroundStyle(KeepTheme.Focus.pine)
-                Text("keep")
-                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(usesInk ? ButterInk.ink : KeepTheme.Focus.pine)
+                Text("keep").fixedSize()
+                    .font(.system(size: usesInk ? 24 : 20, weight: usesInk ? .black : .semibold))
             }
             .accessibilityElement(children: .combine)
-            .frame(width: 86)
+            .frame(width: usesInk ? 102 : 86)
 
             Spacer(minLength: 12)
 
@@ -31,12 +33,15 @@ struct NavBar: View {
             tab("Stats", isSelected: selection == .stats, action: onSelectStats)
             Spacer(minLength: 12)
             tab("Settings", isSelected: selection == .settings, action: onSelectSettings)
-                .frame(width: 86, alignment: .trailing)
+                .frame(width: usesInk ? 102 : 86, alignment: .trailing)
         }
-        .foregroundStyle(KeepTheme.Focus.ink)
+        .foregroundStyle(usesInk ? ButterInk.ink : KeepTheme.Focus.ink)
         .padding(.horizontal, 16)
         .keepMotion(KeepMotion.navigation, value: selection)
-        .overlay(alignment: .bottom) { Divider() }
+        .background(usesInk ? ButterInk.paper : .clear)
+        .overlay(alignment: .bottom) {
+            if usesInk { ButterInk.ink.frame(height: 2) } else { Divider() }
+        }
     }
 
     @ViewBuilder private func navigationLabel(_ title: String) -> some View {
@@ -47,14 +52,16 @@ struct NavBar: View {
     private func tab(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             navigationLabel(title)
-                .font(.system(size: 13, weight: isSelected ? .medium : .regular))
+                .font(.system(size: usesInk && !isCompact ? 17 : 13, weight: usesInk ? .heavy : isSelected ? .medium : .regular))
                 .padding(.horizontal, isCompact ? 6 : 12)
                 .frame(height: 44)
                 .overlay(alignment: .bottom) {
-                    if isSelected && selection != .settings { KeepTheme.Focus.pine.frame(height: 3).matchedGeometryEffect(id: "underline", in: selectionMotion) }
+                    if !usesInk && isSelected && selection != .settings { KeepTheme.Focus.pine.frame(height: 3).matchedGeometryEffect(id: "underline", in: selectionMotion) }
                 }
                 .background {
-                    if isSelected && selection == .settings {
+                    if usesInk && isSelected {
+                        Color.clear.frame(height: 34).inkPanel(ButterInk.butter)
+                    } else if isSelected && selection == .settings {
                         RoundedRectangle(cornerRadius: 9).fill(KeepTheme.Focus.pine.opacity(0.12)).frame(height: 34)
                     }
                 }

@@ -26,7 +26,6 @@ struct DashboardCalendarView: View {
         VStack(alignment: .leading, spacing: 12) {
             GeometryReader { viewport in
                 let width = max(viewport.size.width, 846)
-                let fadeHeight = min(72, viewport.size.height * 0.14)
                 let column = (width - gutter) / 7
                 KeepScrollView(.horizontal) {
                     VStack(spacing: 0) {
@@ -34,7 +33,6 @@ struct DashboardCalendarView: View {
                         ScrollViewReader { reader in
                             KeepScrollView(.vertical) {
                                 timeline(width: width, columnWidth: column)
-                                    .padding(.bottom, fadeHeight)
                                     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                             }
                             .onAppear { reader.scrollTo("hour-8", anchor: .top) }
@@ -43,19 +41,6 @@ struct DashboardCalendarView: View {
                     .frame(width: width)
                     // One continuous grid behind the fixed header and scrollable entries.
                     .background { dayColumns(columnWidth: column) }
-                    // Fade only the grid so the panel's glass continues through the footer.
-                    .mask(alignment: .bottom) {
-                        VStack(spacing: 0) {
-                            Color.white
-                            LinearGradient(
-                                colors: [.white, .white.opacity(0.96), .white.opacity(0.84),
-                                         .white.opacity(0.64), .white.opacity(0.36),
-                                         .white.opacity(0.16), .white.opacity(0.04), .clear],
-                                startPoint: .top, endPoint: .bottom
-                            )
-                            .frame(height: fadeHeight)
-                        }
-                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -102,9 +87,9 @@ struct DashboardCalendarView: View {
         HStack(spacing: 0) {
             Color.clear.frame(width: gutter)
             ForEach(week.days) { day in
-                Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? KeepTheme.Focus.todayColumn : .clear)
+                Rectangle().fill(calendar.isDate(day.date, inSameDayAs: today) ? ButterInk.butter.opacity(0.22) : .clear)
                     .frame(width: columnWidth)
-                    .overlay(alignment: .leading) { KeepTheme.Focus.secondary.opacity(0.18).frame(width: 1) }
+                    .overlay(alignment: .leading) { ButterInk.ink.opacity(0.27).frame(width: 1) }
             }
         }
         .allowsHitTesting(false)
@@ -121,10 +106,10 @@ struct DashboardCalendarView: View {
                 ForEach(0..<24, id: \.self) { hour in
                     HStack(alignment: .top, spacing: 0) {
                         Text(String(format: "%02d:00", hour))
-                            .font(.system(size: 12)).monospacedDigit().foregroundStyle(KeepTheme.Focus.secondary)
+                            .font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(ButterInk.ink)
                             .frame(width: gutter, alignment: .center).padding(.top, 4)
                         VStack(spacing: 0) {
-                            Rectangle().fill(KeepTheme.Focus.secondary.opacity(0.2)).frame(height: 1)
+                            Rectangle().fill(ButterInk.ink.opacity(0.24)).frame(height: 1)
                             Spacer()
                             Rectangle().fill(KeepTheme.Focus.secondary.opacity(0.07)).frame(height: 1)
                             Spacer()

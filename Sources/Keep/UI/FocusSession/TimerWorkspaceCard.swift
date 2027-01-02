@@ -60,7 +60,7 @@ struct TimerWorkspaceCard: View {
 
     var body: some View {
         let controls = TimerControlsState(workspace, preferences: preferences)
-        VStack(spacing: isCompact ? 12 : 18) {
+        VStack(spacing: isCompact ? 12 : min(64, digitSize * 0.21)) {
             if let main = controls.primary {
                 TimerDisplay(timer: main == .pomodoro ? workspace.pomodoro : workspace.flow,
                              digitSize: digitSize,
@@ -73,10 +73,11 @@ struct TimerWorkspaceCard: View {
             } else {
                 Text("Timers hidden · Show them in Settings → Timers")
                     .font(.callout).foregroundStyle(KeepTheme.Focus.ink)
-                    .padding().background { WorkspaceGlass(radius: 18) }
+                    .padding().inkPanel(ButterInk.paper)
             }
         }
         .padding(.horizontal, 16)
+        .environment(\.usesInkControls, true)
     }
 }
 
@@ -107,12 +108,12 @@ struct TimerControlsCard: View {
                     controls.bothRunning ? "Pause Pomodoro" : "Pomodoro is recording · Pause")
             }
             if flowFirst { flowPanel(compact: false) }
-            if flowFirst && pomodoro { Divider() }
+            if flowFirst && pomodoro { separator }
             if pomodoro {
                 PomodoroTimerPanel(workspace: workspace, editor: editor, showsDigits: inMenu, compact: flowFirst)
             }
             if flow && !flowFirst {
-                Divider()
+                separator
                 flowPanel(compact: true)
             }
             if controls.showsCombined {
@@ -121,7 +122,7 @@ struct TimerControlsCard: View {
                     if pomodoro && flow {
                         let label = flowFirst ? "Make Pomodoro the main timer" : "Make Flow the main timer"
                         Button(action: workspace.swapPrimaryTimer) { Image(systemName: "arrow.up.arrow.down") }
-                            .buttonStyle(KeepButtonStyle(cornerRadius: 12, animatesFeedback: false))
+                            .modifier(WorkspaceTimerStyle())
                             .accessibilityLabel(label)
                             .help(label)
                     }
@@ -130,11 +131,15 @@ struct TimerControlsCard: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, inMenu ? 13 : 16)
-        .frame(width: inMenu ? 348 : 324)
-        .background { WorkspaceGlass(radius: 26, tintOpacity: inMenu ? 0.14 : 0.32) }
+        .frame(width: inMenu ? 348 : 346)
         .background {
-            if !inMenu { RoundedRectangle(cornerRadius: 26, style: .continuous).fill(.thinMaterial) }
+            if inMenu { WorkspaceGlass(radius: 26, tintOpacity: 0.14) }
+            else { Color.clear.inkPanel(ButterInk.paper, radius: 21, depth: 5) }
         }
+    }
+
+    @ViewBuilder private var separator: some View {
+        if inMenu { Divider() } else { ButterInk.ink.frame(height: 1.5) }
     }
 
     private func pauseHidden(_ mode: FocusTimer.Mode, title: String) -> some View {
@@ -145,7 +150,7 @@ struct TimerControlsCard: View {
                 .font(.system(size: 14, weight: .semibold))
                 .frame(maxWidth: .infinity)
         }
-        .buttonStyle(KeepButtonStyle(emphasis: .primary, cornerRadius: 12, animatesFeedback: false))
+        .modifier(WorkspaceTimerStyle(primary: true))
         .disabled(!workspace.canTrack)
     }
 
@@ -158,4 +163,21 @@ struct TimerControlsCard: View {
 #Preview {
     TimerWorkspaceCard(workspace: WorkspaceModel())
     .padding().frame(width: 900)
+}
+
+extension EnvironmentValues {
+    @Entry var usesInkControls = false
+}
+
+struct WorkspaceTimerStyle: ViewModifier {
+    @Environment(\.usesInkControls) private var ink
+    var primary = false
+
+    func body(content: Content) -> some View {
+        if ink {
+            content.buttonStyle(InkButtonStyle(primary: primary))
+        } else {
+            content.buttonStyle(KeepButtonStyle(emphasis: primary ? .primary : .secondary, cornerRadius: 12, animatesFeedback: false))
+        }
+    }
 }

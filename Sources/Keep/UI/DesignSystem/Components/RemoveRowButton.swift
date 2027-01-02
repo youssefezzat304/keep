@@ -35,6 +35,7 @@ struct RemoveRowButton: View {
 struct DashboardRowMenu: View {
     let action: String
     let project: FocusProject
+    var removesProject = false
     let onSelect: () -> Void
 
     var body: some View {
@@ -45,7 +46,8 @@ struct DashboardRowMenu: View {
                 .help(description)
         } label: {
             // AppKit takes the menu button's accessible title from its image.
-            Image(systemName: "ellipsis.circle")
+            Image(systemName: removesProject ? "trash" : "xmark")
+                .foregroundStyle(removesProject ? KeepTheme.danger : ButterInk.ink)
                 .accessibilityLabel("Actions for \(project.name). \(action)")
                 .font(.system(size: 16))
                 .frame(width: 28, height: 28)

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DateRangeNavigation: View {
+    @Environment(\.dashboardScale) private var scale
     let start: Date
     let endDay: Date
     let calendar: Calendar
@@ -10,6 +11,8 @@ struct DateRangeNavigation: View {
     let move: (Int) -> Void
     let chooseDates: () -> Void
     let returnToThisWeek: (() -> Void)?
+
+    var usesInk = false
 
     private var title: String {
         let formatter = DateFormatter()
@@ -25,7 +28,7 @@ struct DateRangeNavigation: View {
         HStack(spacing: 6) {
             Button { move(-1) } label: { Image(systemName: "chevron.left") }
                 .accessibilityLabel("Previous \(unit)")
-            Button(action: chooseDates) { Text(range).font(.system(size: 12)).lineLimit(1) }
+            Button(action: chooseDates) { Text(range).font(.system(size: usesInk ? 16 * scale : 12, weight: usesInk ? .heavy : .regular)).lineLimit(1).padding(.horizontal, usesInk ? 12 : 0) }
                 .accessibilityLabel("\(pickerLabel), \(range)")
             Button { move(1) } label: { Image(systemName: "chevron.right") }
                 .accessibilityLabel("Next \(unit)")
@@ -35,7 +38,16 @@ struct DateRangeNavigation: View {
                     .accessibilityLabel("Return to this week").help("This week")
             }
         }
-        .buttonStyle(WorkspaceGlassButton())
+        .modifier(RangeStyle(usesInk: usesInk))
         .fixedSize(horizontal: true, vertical: false)
+    }
+}
+
+private struct RangeStyle: ViewModifier {
+    let usesInk: Bool
+
+    func body(content: Content) -> some View {
+        if usesInk { content.buttonStyle(InkButtonStyle()) }
+        else { content.buttonStyle(WorkspaceGlassButton()) }
     }
 }

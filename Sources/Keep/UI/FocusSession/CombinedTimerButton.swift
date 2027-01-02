@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct CombinedTimerButton: View {
+    @Environment(\.usesInkControls) private var ink
     let workspace: WorkspaceModel
     let bothRunning: Bool
     var editor = FocusTaskEditor()
@@ -20,8 +21,8 @@ struct CombinedTimerButton: View {
         } label: {
             Label(bothRunning ? "Pause both" : isBreak ? "Start focus + flow" : "Start both",
                   systemImage: bothRunning ? "pause.fill" : "play.fill")
-                .font(isDocked ? nil : .system(size: 15, weight: .semibold))
-                .foregroundStyle(isDocked ? KeepTheme.Focus.onPine : KeepTheme.Focus.pine)
+                .font(isDocked ? nil : .system(size: ink ? 18 : 15, weight: ink ? .heavy : .semibold))
+                .foregroundStyle(ink ? ButterInk.ink : isDocked ? KeepTheme.Focus.onPine : KeepTheme.Focus.pine)
                 .fixedSize()
                 .frame(minWidth: isDocked ? 126 : nil, maxWidth: isDocked ? nil : .infinity)
                 .contentShape(Rectangle())
@@ -48,7 +49,7 @@ private struct CombinedStyle: ViewModifier {
         if docked {
             content.buttonStyle(KeepButtonStyle(emphasis: .primary, cornerRadius: 18, animatesFeedback: false))
         } else {
-            content.buttonStyle(KeepButtonStyle(cornerRadius: 12, animatesFeedback: false))
+            content.modifier(WorkspaceTimerStyle())
         }
     }
 }

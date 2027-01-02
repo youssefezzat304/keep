@@ -39,3 +39,14 @@ extension FocusProject.Accent {
         }
     }
 }
+
+struct DashboardFolder: View {
+    let project: FocusProject
+
+    var body: some View {
+        Image(systemName: "folder.fill")
+            .foregroundStyle(ButterInk.paper.mix(with: project.accentColor, by: 0.48))
+            .overlay { Image(systemName: "folder").foregroundStyle(ButterInk.ink) }
+            .accessibilityHidden(true)
+    }
+}

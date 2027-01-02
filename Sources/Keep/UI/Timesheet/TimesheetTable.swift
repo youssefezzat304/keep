@@ -1,24 +1,24 @@
 import SwiftUI
 
 struct TimesheetTable: View {
+    @Environment(\.dashboardScale) private var scale
     let workspace: WorkspaceModel
     let week: TimesheetWeek
     let projection: WeeklyProjection
-    @Environment(\.self) private var environment
     @State private var review: TimesheetRemoval?
     @State private var needsReview = false
-    private let projectWidth: CGFloat = 176
-    private let totalWidth: CGFloat = 92
-    private let removeWidth: CGFloat = 36
-    private let headerHeight: CGFloat = 68
-    private let rowHeight: CGFloat = 52
-    private let totalHeight: CGFloat = 54
+    private var projectWidth: CGFloat { 188 * scale + (scale - 1) * 112 }
+    private var totalWidth: CGFloat { 92 * scale }
+    private var removeWidth: CGFloat { 36 * scale }
+    private var headerHeight: CGFloat { 68 * scale }
+    private var rowHeight: CGFloat { 52 * scale }
+    private var totalHeight: CGFloat { 54 * scale }
 
     private var projects: [FocusProject] { projection.projects }
 
     var body: some View {
         GeometryReader { geometry in
-            let tableWidth = max(846, geometry.size.width)
+            let tableWidth = max(858, geometry.size.width)
             let dayWidth = (tableWidth - projectWidth - totalWidth - removeWidth) / 7
 
             KeepScrollView(.horizontal) {
@@ -68,27 +68,45 @@ struct TimesheetTable: View {
 
     private func header(dayWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
-            Text("Project").frame(width: projectWidth + removeWidth, alignment: .leading)
+            Text("Project").frame(width: projectWidth, alignment: .leading)
             ForEach(week.days) { day in
                 DashboardDayHeader(day: day, isToday: isToday(day))
                     .frame(width: dayWidth, height: headerHeight)
                     .background(dayFill(day))
             }
-            Text("Total").frame(width: totalWidth, alignment: .trailing)
+            Text("Total").frame(width: totalWidth, alignment: .trailing).padding(.trailing, removeWidth)
         }
-        .font(.system(size: 15, weight: .medium))
+        .font(.system(size: 16 * scale, weight: .heavy))
         .frame(height: headerHeight)
     }
 
     private func projectRow(_ project: FocusProject, dayWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
             HStack(spacing: 11) {
-                Image(systemName: "folder").font(.system(size: 17))
-                    .foregroundStyle(project.labelColor(in: environment)).accessibilityHidden(true)
-                Text(project.name).font(.system(size: 15, weight: .medium))
+                DashboardFolder(project: project).font(.system(size: 19 * scale))
+                Text(project.name).font(.system(size: 16 * scale, weight: .heavy))
                     .lineLimit(1).help(project.name)
             }
             .frame(width: projectWidth, alignment: .leading)
+
+            ForEach(week.days) { day in
+                TimesheetTimeCell(
+                    seconds: projection.seconds(projectID: project.id, dayID: day.id),
+                    workspace: workspace,
+                    project: project,
+                    day: day,
+                    canEdit: workspace.canTrack
+                )
+                .frame(width: dayWidth - 4)
+                .frame(width: dayWidth, height: rowHeight)
+                .background(dayFill(day))
+            }
+
+            Text(TimesheetDuration.gridValue(projection.rowTotals[project.id, default: 0]))
+                .font(.system(size: 16 * scale, weight: .heavy))
+                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
+                .frame(width: totalWidth, alignment: .trailing)
+                .accessibilityLabel("\(project.name) total: \(TimesheetDuration.clock(projection.rowTotals[project.id, default: 0]))")
 
             let hasData = projection.rowTotals[project.id, default: 0] > 0 ||
                 projection.calendarBlocksByDay.values.contains { blocks in blocks.contains { $0.project.id == project.id } }
@@ -105,25 +123,6 @@ struct TimesheetTable: View {
             }
             .disabled(!workspace.canTrack)
             .frame(width: removeWidth)
-
-            ForEach(week.days) { day in
-                TimesheetTimeCell(
-                    seconds: projection.seconds(projectID: project.id, dayID: day.id),
-                    workspace: workspace,
-                    project: project,
-                    day: day,
-                    canEdit: workspace.canTrack
-                )
-                .frame(width: dayWidth - 4)
-                .frame(width: dayWidth, height: rowHeight)
-                .background(dayFill(day))
-            }
-
-            Text(TimesheetDuration.gridValue(projection.rowTotals[project.id, default: 0]))
-                .font(.system(size: 15, weight: .semibold))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-                .frame(width: totalWidth, alignment: .trailing)
-                .accessibilityLabel("\(project.name) total: \(TimesheetDuration.clock(projection.rowTotals[project.id, default: 0]))")
         }
         .frame(height: rowHeight)
     }
@@ -131,12 +130,12 @@ struct TimesheetTable: View {
     private func totals(dayWidth: CGFloat) -> some View {
         HStack(spacing: 0) {
             Text("Daily total")
-                .font(.system(size: 16, weight: .semibold))
-                .frame(width: projectWidth + removeWidth, alignment: .leading)
+                .font(.system(size: 17 * scale, weight: .heavy))
+                .frame(width: projectWidth, alignment: .leading)
 
             ForEach(week.days) { day in
                 Text(TimesheetDuration.gridValue(projection.dayTotals[day.id, default: 0]))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 16 * scale, weight: .heavy))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                     .frame(width: dayWidth, height: totalHeight)
                     .background(dayFill(day))
@@ -144,10 +143,11 @@ struct TimesheetTable: View {
             }
 
             Text(TimesheetDuration.gridValue(projection.total))
-                .font(.system(size: 18, weight: .bold))
+                .font(.system(size: 18 * scale, weight: .bold))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
-                .foregroundStyle(KeepTheme.Focus.pine)
+                .foregroundStyle(ButterInk.ink)
                 .frame(width: totalWidth, alignment: .trailing)
+                .padding(.trailing, removeWidth)
                 .accessibilityLabel("Week total: \(TimesheetDuration.clock(projection.total))")
         }
         .frame(height: totalHeight)
@@ -158,11 +158,11 @@ struct TimesheetTable: View {
     }
 
     private func dayFill(_ day: TimesheetDay) -> Color {
-        isToday(day) ? KeepTheme.Focus.todayColumn : .clear
+        isToday(day) ? ButterInk.butter.opacity(0.38) : .clear
     }
 
     private var divider: some View {
-        KeepTheme.Focus.secondary.opacity(0.22).frame(height: 1)
+        ButterInk.ink.opacity(0.7).frame(height: 1)
     }
 }
 
